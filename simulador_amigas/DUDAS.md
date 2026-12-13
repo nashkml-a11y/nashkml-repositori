@@ -20,6 +20,12 @@ Estado: 1, 2, 3 y 5 confirmadas tal cual; 4 confirmada con el sorteo definido ab
 5. **Qué sabe cada jugador.** Las instrucciones no incluyen el número de cartas de los demás ni el tamaño del mazo, pero en la mesa se ven.
    Propuesta: son públicos el número de cartas en cada mano, el tamaño del mazo, las migas del centro, las zonas personales y los nidos, los efectos activos y el descarte.
 
+## Decisiones tomadas durante la programación (provisionales, pendientes de confirmar)
+
+12. **Caca en el parabrisas, "quita hasta 2".** No queda claro si se puede elegir quitar solo 1 cuando hay 2 o más.
+    Aplicado: se quitan siempre min(2, migas del centro). El manual v3.1 usaba "hasta" solo por si había menos de 2.
+13. **Horda: quien no tiene Paloma con miga.** Se registra como "no acepta" y no revela su mano.
+
 ## Decisiones del simulador (no son reglas)
 
 6. **Fichas.** El total es 35 × número de vuelos, así que nunca faltan. Las migas se conservan físicamente: reserva + centro + zonas personales + nidos = constante.

@@ -1,0 +1,44 @@
+# Configuración base: manual v4.2
+
+[mazo]
+gris = 24
+miga = 21
+boda = 2
+contenedor = 2
+panadero = 2
+horda = 1
+abuelo = 2
+gaviota = 2
+cagada = 2
+estatua = 1
+escondite = 1
+blanca = 1
+cable = 1
+caca = 1
+mensajera = 1
+bandada = 1
+mesa = 1
+lluvia = 1
+perro = 1
+coja = 1
+ninos = 1
+vueltas = 1
+
+[partida]
+cartas_por_mano = 5
+bonus_cierre = 2
+# DUDAS.md n.º 6: 35 fichas por vuelo, así nunca faltan
+fichas_por_vuelo = 35
+
+# Vuelos por número de jugadores (manual: tantos como jugadores; 4 si sois 2)
+[vuelos]
+"2" = 4
+"3" = 3
+"4" = 4
+"5" = 5
+"6" = 6
+
+# SUPUESTOS para convertir turnos en minutos (no vienen del manual)
+[tiempo]
+segundos_por_turno = 10
+segundos_preparar_vuelo = 60
