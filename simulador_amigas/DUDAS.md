@@ -1,6 +1,6 @@
 # DUDAS sobre el manual v4.2
 
-Estado: pendientes de confirmar. Cada duda lleva una propuesta; no se aplica nada sin confirmación.
+Estado: 1, 2, 3 y 5 confirmadas tal cual; 4 confirmada con el sorteo definido abajo. Cada duda lleva una propuesta; no se aplica nada sin confirmación.
 
 ## Reglas sin resolver
 
@@ -10,8 +10,13 @@ Estado: pendientes de confirmar. Cada duda lleva una propuesta; no se aplica nad
    Propuesta: cierra el vuelo y cuenta como el primero en quedarse sin cartas.
 3. **Lluvia.** No se dice si se elige a la vez o por turnos.
    Propuesta: todos eligen a la vez, sin ver lo que eligen los demás. Si varios se quedan sin cartas, cierra el primero en sentido horario empezando por quien la jugó.
-4. **Mesa de restaurante (por azar).** No está claro qué pasa si hay migas para todos.
-   Propuesta: si hay al menos tantas migas como jugadores, todos cogen 1; si hay menos, se eligen al azar quiénes las cogen. Con Estatua activa no coge nadie.
+4. **Mesa de restaurante (por azar).** No está claro qué pasa si hay migas para todos. **Confirmada.**
+   Sean M las migas del centro y N los jugadores, incluido quien la juega.
+   - Con Estatua activa no hay efecto.
+   - Si M ≥ N, cada jugador coge 1 miga.
+   - Si M < N, se baraja la lista de jugadores con el generador de la partida (semilla fija, Fisher-Yates) y las M primeras personas de la lista cogen 1 miga cada una.
+   - Cada jugador tiene la misma probabilidad (M/N), sin ventaja por posición ni por haber jugado la carta.
+   - En el registro se anota el orden resultante.
 5. **Qué sabe cada jugador.** Las instrucciones no incluyen el número de cartas de los demás ni el tamaño del mazo, pero en la mesa se ven.
    Propuesta: son públicos el número de cartas en cada mano, el tamaño del mazo, las migas del centro, las zonas personales y los nidos, los efectos activos y el descarte.
 
