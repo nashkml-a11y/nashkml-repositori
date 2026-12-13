@@ -1,6 +1,8 @@
 """Uso:
   python3 -m amigas todo [--partidas 10000] [--semilla 20261213]
       Pruebas + todas las simulaciones + INFORME.md (un solo comando).
+  python3 -m amigas informe
+      Rehace INFORME.md con los resultados ya guardados.
   python3 -m amigas partida --semilla 7 --estrategias Equilibrada,Azar,Agresiva [--variante v4.2]
       Registro legible, turno a turno, de una partida.
   python3 -m amigas repetir --experimento "v4.2|mezcla|4" --indice 17
@@ -37,6 +39,7 @@ def cmd_todo(a):
             return [limpio(x) for x in o]
         return o
     datos = limpio(res)
+    datos["_meta"] = {"semilla": a.semilla, "partidas": a.partidas, "segundos": seg}
     with open(RAIZ / "resultados" / "resultados.json", "w", encoding="utf-8") as f:
         json.dump(datos, f, ensure_ascii=False, default=lambda o: list(o) if isinstance(o, tuple) else str(o),
                   indent=1)
@@ -46,6 +49,20 @@ def cmd_todo(a):
                     RAIZ / "INFORME.md", texto)
     print(f"INFORME.md escrito ({seg:.0f} s).")
     return 0
+
+
+def cmd_informe(a):
+    """Rehace INFORME.md con los resultados guardados (p. ej. tras editar INTERPRETACION.md)."""
+    with open(RAIZ / "resultados" / "resultados.json", encoding="utf-8") as f:
+        datos = json.load(f)
+    meta = datos.pop("_meta")
+    for v in datos.values():
+        r = v["resumen"]
+        r["pareja"] = {tuple(k.split(" vs ")): t for k, t in r["pareja"].items()}
+    interp = RAIZ / "INTERPRETACION.md"
+    texto = interp.read_text(encoding="utf-8") if interp.exists() else None
+    informe.generar(datos, meta, RAIZ / "INFORME.md", texto)
+    print("INFORME.md rehecho con resultados/resultados.json")
 
 
 def mostrar(cfg, clases, semilla):
@@ -90,8 +107,9 @@ def main():
     r.add_argument("--indice", type=int, required=True)
     r.add_argument("--semilla", type=int, default=20261213)
     r.add_argument("--config", default=None)
+    sub.add_parser("informe")
     a = p.parse_args()
-    return {"todo": cmd_todo, "partida": cmd_partida, "repetir": cmd_repetir}[a.cmd](a) or 0
+    return {"todo": cmd_todo, "informe": cmd_informe, "partida": cmd_partida, "repetir": cmd_repetir}[a.cmd](a) or 0
 
 
 if __name__ == "__main__":
