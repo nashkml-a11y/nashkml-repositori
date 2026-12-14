@@ -252,11 +252,12 @@ class Juego:
                 continue
             vistos.add(c)
             if c == C.GRIS:
-                if (self.centro >= 1 and not self.cable_sobre(j) and not self.estatua_grises()
+                if (self.centro >= self.cfg.reglas.get("gris_minimo", 1) and not self.cable_sobre(j) and not self.estatua_grises()
                         and not (len(mano) == 1 and self.cfg.regla("ultima_no_gris"))):
                     out.append(Jugada(c))
             elif c == C.MIGA and ((self.cable_sobre(j) and self.cfg.regla("cable_palomas"))
-                                  or (self.cfg.regla("estatua_palomas") and self.estatua_grises())):
+                                  or (self.cfg.regla("estatua_palomas") and self.estatua_grises())
+                                  or self.centro >= self.cfg.reglas.get("miga_tope", 10 ** 9)):
                 continue
             elif c in C.CON_OBJETIVO:
                 for t in range(self.n):

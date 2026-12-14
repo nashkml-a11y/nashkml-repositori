@@ -744,3 +744,15 @@ def test_variante_estatua_palomas():
     g = _mesa_cfg(_cfg(estatua_palomas=True), [[C.ESTATUA, G, G], [G, M, C.ABUELO]], centro=3)
     jugar(g, C.ESTATUA)
     assert g.legales(1) == [Jugada(C.ABUELO)]
+
+
+def test_variante_miga_tope():
+    g = _mesa_cfg(_cfg(miga_tope=2), [[M, G], [G, G]], centro=2)
+    assert g.legales(0) == [Jugada(G)]
+    g = _mesa_cfg(_cfg(miga_tope=2), [[M, G], [G, G]], centro=1)
+    assert Jugada(M) in g.legales(0)
+
+
+def test_variante_gris_minimo():
+    g = _mesa_cfg(_cfg(gris_minimo=2), [[G, G], [G, G]], centro=1)
+    assert g.legales(0) == []
