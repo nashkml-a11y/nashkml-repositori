@@ -28,7 +28,7 @@ class Vista:
     __slots__ = ("yo", "n", "mano", "centro", "zonas", "nidos", "tamanos", "mazo",
                  "descarte", "estatua", "blanca", "cable", "conocidos", "vuelo",
                  "vuelos", "inicio", "activo", "turno_vuelo", "historial_horda",
-                 "blanca_total")
+                 "blanca_total", "bonus", "pasar")
 
     def total(self, j):
         return self.nidos[j] + self.zonas[j]
@@ -85,7 +85,8 @@ class Juego:
         if not 2 <= self.n <= 6:
             raise ValueError("El juego es para 2-6 jugadores")
         self.semilla = semilla
-        self.rng = random.Random(semilla)
+        self.rng = random.Random(semilla)            # azar de efectos (Bandada, Perro, Mesa)
+        self.rng_mazo = random.Random(semilla * 7 + 1)  # barajado: no depende de cómo se juega
         self.vuelos = cfg.num_vuelos(self.n)
         self.total_fichas = cfg.fichas_por_vuelo * self.vuelos  # (D6)
         self.total_cartas = cfg.total_cartas
@@ -240,10 +241,19 @@ class Juego:
         v.turno_vuelo = self.turno_vuelo
         v.historial_horda = list(getattr(self, "_horda_hist", []))
         v.blanca_total = self.cfg.regla("blanca_total")
+        v.bonus = self.cfg.bonus(self.n)               # reglas conocidas por todos
+        v.pasar = self.cfg.reglas.get("pasar", 0)
         return v
 
     # --------------------------------------------------------------- jugadas
     def legales(self, j):
+        out = self._legales(j)
+        k = self.cfg.reglas.get("pasar", 0)
+        if out and k and self.mazo:
+            out.append(Jugada(C.PASAR))  # variante: pasar robando k cartas
+        return out
+
+    def _legales(self, j):
         mano = self.manos[j]
         out = []
         vistos = set()
@@ -273,7 +283,7 @@ class Juego:
         if len(todas) != self.total_cartas and self.vuelo > 0:
             raise InvarianteRota(f"semilla {self.semilla}: {len(todas)} cartas al recoger")
         self.mazo = self.cfg.lista_mazo()
-        self.rng.shuffle(self.mazo)
+        self.rng_mazo.shuffle(self.mazo)
         self.descarte, self.en_juego, self.activos = [], [], []
         self._descarte_cnt = Counter()
         self.manos = [[] for _ in range(self.n)]
@@ -282,7 +292,7 @@ class Juego:
             for j in range(self.n):
                 self.manos[j].append(self.mazo.pop())
         if self.vuelo == 0:
-            self.inicio_vuelo = self.rng.randrange(self.n)
+            self.inicio_vuelo = self.rng_mazo.randrange(self.n)
         elif self.cfg.regla("inicio_ultimo"):
             # Variante: empieza quien tiene menos migas en el nido (empate: el primero en
             # sentido horario desde la izquierda de quien empezó el vuelo anterior).
@@ -375,7 +385,13 @@ class Juego:
                 raise CasoNoCubierto(f"semilla {self.semilla}: jugada ilegal {jug} de {self.nom(p)}")
             if jug.carta == C.GRIS:
                 self.r.turnos_gris += 1
-            self.jugar(p, jug)
+            if jug.carta == C.PASAR:
+                self.log(f"    {self.nom(p)} pasa")
+                self.robar(p, self.cfg.reglas["pasar"], "pasa")
+                self.r.raros["pases"] += 1
+                self.cov("pasar")
+            else:
+                self.jugar(p, jug)
 
         # Fin de turno: termina el bloqueo de Cable sobre quien acaba de jugar.
         for a in [a for a in self.activos if a.carta == C.CABLE and a.obj == p]:
@@ -427,6 +443,9 @@ class Juego:
             self.mover("reserva", ("zona", cierra), self.cfg.bonus(self.n), "bonus de cierre")
             r.causa.append("cierre")
             r.robos_cerrador.append(self._robos[cierra])
+            zonas = [self.zona(j) for j in range(self.n)]
+            if zonas[cierra] < max(zonas):
+                r.raros["cierra_yendo_por_detras"] += 1
             self.cov("vuelo:cierre")
         else:
             self.log("*** bloqueo total: el vuelo termina sin bonus")
@@ -470,6 +489,8 @@ class Juego:
                 self.cov("final:empate_compartido")
         self.ganadores = cand
         self.cartas_final = cartas
+        if self.r.nidos_tras_vuelo:
+            self.r.nidos_mitad = self.r.nidos_tras_vuelo[max(1, self.vuelos // 2) - 1]
         self.terminado = True
         self.log(f"=== FINAL · nidos {nidos} · cartas {cartas} · gana "
                  f"{', '.join(self.nom(j) for j in cand)}")
@@ -506,6 +527,9 @@ class Juego:
         c, t = jug
         self.log(f"    {self.nom(p)} juega {C.NOMBRE[c]}"
                  + (f" sobre {self.nom(t)}" if t is not None else ""))
+        if len(self.manos[p]) == 1:
+            self.r.raros["ultima_carta_obligada" if len(self._legales(p)) == 1
+                        else "ultima_carta_elegida"] += 1
         self._sacar_de_mano(p, c, "jugada")
         self.en_juego.append(c)
         self.r.jugadas[c] += 1

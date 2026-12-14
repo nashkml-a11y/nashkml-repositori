@@ -59,3 +59,6 @@ ESCONDIBLES = frozenset({CONTENEDOR, CAGADA, CABLE, MENSAJERA, BANDADA,
 
 # Efectos que duran: la carta queda visible ("en juego") hasta que terminan.
 DURADERAS = frozenset({ESTATUA, BLANCA, CABLE})
+
+# Pseudo-jugada de la variante "pasar" (no es una carta)
+PASAR = "pasar"

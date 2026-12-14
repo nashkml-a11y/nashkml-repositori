@@ -84,7 +84,9 @@ def tengo(v, carta, salvo=None):
 
 class Pesos:
     def __init__(self, migas=1.0, centro=1.0, cierre=0.3, ataque=0.3, frenar=0.2,
-                 guardar=1.0, lider=1.0):
+                 guardar=1.0, lider=1.0, estrategico=False, ruido=0.01):
+        self.estrategico = estrategico  # solo cierra si le conviene; evita quedarse con 1 carta jugable
+        self.ruido = ruido
         self.migas = migas      # migas propias ganadas
         self.centro = centro    # cuánto me importa lo que quede en el centro
         self.cierre = cierre    # soltar cartas de mi mano
@@ -97,6 +99,9 @@ class Pesos:
 def valorar(v, jug, w, rng):
     c, t = jug
     yo = v.yo
+    if c == C.PASAR:
+        # Pasar: no juegas y robas. Solo compensa si todo lo demás es peor (p. ej. cerrar perdiendo).
+        return -w.cierre * v.pasar - 0.5 + rng.random() * w.ruido
     n = v.n
     est = v.estatua is not None
     mano_tras = len(v.mano) - 1
@@ -192,8 +197,38 @@ def valorar(v, jug, w, rng):
     elif c == C.VUELTAS:
         extra += 0.05
 
+    if w.estrategico:
+        extra += valor_cierre(v, jug, d_yo, d_mano, dano)
     return (w.migas * d_yo + w.centro * vc * d_centro + w.cierre * (-d_mano)
-            + w.ataque * dano + w.frenar * frena + extra + rng.random() * 0.01)
+            + w.ataque * dano + w.frenar * frena + extra + rng.random() * w.ruido)
+
+
+def ganaria_cerrando(v, d_yo, dano_obj=None):
+    """¿Si el vuelo acaba ahora conmigo cerrando, voy primero? En el último vuelo cuenta
+    el total (nido + zona); antes, las migas de la mesa en este vuelo."""
+    ultimo = v.vuelo == v.vuelos - 1
+    def puntos(j):
+        return (v.nidos[j] if ultimo else 0) + v.zonas[j]
+    mio = puntos(v.yo) + d_yo + v.bonus
+    otros = [puntos(j) - (1 if j == dano_obj else 0) for j in range(v.n) if j != v.yo]
+    return mio >= max(otros)  # empate: gana quien tiene menos cartas (yo, con 0)
+
+
+def valor_cierre(v, jug, d_yo, d_mano, dano):
+    c, t = jug
+    mano_final = len(v.mano) + d_mano
+    obj = t if (c == C.CAGADA and d_yo > 0) else None
+    if mano_final <= 0:
+        return 3.0 if ganaria_cerrando(v, d_yo, obj) else -6.0
+    if mano_final == 1:
+        resto = list(v.mano)
+        resto.remove(c)
+        queda = resto[0] if len(resto) == 1 else None
+        if ganaria_cerrando(v, d_yo, obj):
+            return 0.5
+        # me quedaría una sola carta: si se puede jugar, me obligará a cerrar yendo por detrás
+        return -0.3 if queda == C.GRIS else -0.8
+    return 0.0
 
 
 class Puntuadora(Estrategia):
@@ -223,7 +258,8 @@ class Puntuadora(Estrategia):
 class Acaparadora(Puntuadora):
     """Maximiza sus migas y guarda Abuelo y Gaviota para cuando haya mucho que coger."""
     nombre = "Acaparadora"
-    pesos = Pesos(migas=1.0, centro=1.0, cierre=0.15, ataque=0.4, frenar=0.1, guardar=2.0)
+    pesos = Pesos(migas=1.0, centro=1.0, cierre=0.15, ataque=0.4, frenar=0.1, guardar=2.0,
+                  estrategico=True)
 
     def acepta_horda(self, v):
         return tengo(v, C.ABUELO) or tengo(v, C.GAVIOTA)
@@ -255,7 +291,7 @@ class Agresiva(Puntuadora):
     """Ataca a quien va ganando."""
     nombre = "Agresiva"
     pesos = Pesos(migas=0.6, centro=0.6, cierre=0.3, ataque=1.2, frenar=0.8, guardar=0.8,
-                  lider=3.0)
+                  lider=3.0, estrategico=True)
 
     def acepta_horda(self, v):
         return tengo(v, C.ABUELO) or tengo(v, C.GAVIOTA) or voy_ganando(v)
@@ -275,10 +311,10 @@ class Equilibrada(Puntuadora):
         urgente = cerca_del_cierre(v) <= 2  # el vuelo puede acabar pronto
         if ganando:
             w = Pesos(migas=1.0, centro=0.8, cierre=1.0, ataque=0.4, frenar=0.6, guardar=1.0,
-                      lider=2.0)
+                      lider=2.0, estrategico=True)
         else:
             w = Pesos(migas=1.0, centro=1.0, cierre=0.3, ataque=0.8, frenar=0.6, guardar=2.0,
-                      lider=2.5)
+                      lider=2.5, estrategico=True)
         if urgente:
             w.guardar = 0.0   # cobrar ahora: las migas del centro se pierden al cerrar
             w.frenar *= 1.5
@@ -302,5 +338,17 @@ class Equilibrada(Puntuadora):
         return False
 
 
+class Novata(Puntuadora):
+    """Jugadora con sentido común pero sin planificar: coge migas cuando puede, se defiende
+    si la atacan, y por lo demás suelta cartas sin pensar en cuándo cerrar.
+    Sirve de rival para medir cuánto se premia saber jugar (formato duplicado)."""
+    nombre = "Novata"
+    pesos = Pesos(migas=1.0, centro=0.0, cierre=0.3, ataque=0.2, frenar=0.0, guardar=0.0,
+                  ruido=0.6)
+
+    def acepta_horda(self, v):
+        return self.rng.random() < 0.5
+
+
 TODAS = [Azar, Acaparadora, Cerradora, Agresiva, Equilibrada]
-POR_NOMBRE = {e.nombre: e for e in TODAS}
+POR_NOMBRE = {e.nombre: e for e in TODAS + [Novata]}
