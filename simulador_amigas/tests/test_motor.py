@@ -639,3 +639,108 @@ def test_reproducible_con_la_misma_semilla():
     assert a.texto == b.texto
     c = partida(CFG, cl, 43, registro_texto=True)
     assert a.texto != c.texto
+
+
+# ------------------------------------------- variantes de reglas (apagadas en v4.2)
+
+def _cfg(**reglas):
+    import dataclasses
+    return dataclasses.replace(CFG, reglas=reglas)
+
+
+def _mesa_cfg(cfg, *a, **k):
+    global CFG
+    viejo = CFG
+    CFG = cfg
+    try:
+        return mesa(*a, **k)
+    finally:
+        CFG = viejo
+
+
+def test_variante_mano_por_jugadores():
+    import dataclasses
+    cfg = dataclasses.replace(CFG, cartas_por_mano={2: 6, 3: 6, 4: 5, 5: 5, 6: 4})
+    g = partida(cfg, [E.Azar] * 2, 3)
+    assert cfg.mano(2) == 6 and cfg.mano(6) == 4
+    g = Juego(cfg, [E.Azar(random.Random(0)) for _ in range(6)], 1)
+    g.preparar_vuelo()
+    assert all(len(m) == 4 for m in g.manos)
+
+
+def test_variante_cagada_centro():
+    g = _mesa_cfg(_cfg(cagada_centro=True), [[C.CAGADA, G], [G, G]], zonas=[0, 0], centro=3)
+    jugar(g, C.CAGADA, 1)
+    assert g.zona(0) == 1 and g.centro == 2
+
+
+def test_variante_mensajera_ultima_no_intercambia():
+    g = _mesa_cfg(_cfg(mensajera_ultima=True), [[C.MENSAJERA], [G, M]])
+    assert jugar(g, C.MENSAJERA, 1)
+    assert g.r.cerrador == [0] and sorted(g.manos[1]) == sorted([G, M])
+
+
+def test_variante_blanca_total_protege_sin_gastar_carta():
+    from amigas.motor import Activo
+    g = _mesa_cfg(_cfg(blanca_total=True), [[C.PERRO, G], [C.ABUELO, M]])
+    g.activos.append(Activo(C.BLANCA, 1))
+    g.en_juego.append(C.BLANCA)
+    g.descarte.remove(C.BLANCA)
+    g._descarte_cnt[C.BLANCA] -= 1
+    jugar(g, C.PERRO, 1)
+    assert sorted(g.manos[1]) == sorted([C.ABUELO, M])
+
+
+def test_variante_estatua_grises():
+    g = _mesa_cfg(_cfg(estatua_grises=True), [[C.ESTATUA, G, G], [G, C.ABUELO, G]], centro=3)
+    jugar(g, C.ESTATUA)
+    assert Jugada(G) not in g.legales(1)
+    jugar(g, C.ABUELO)            # el centro ya no está bloqueado
+    assert g.zona(1) == 3
+
+
+def test_variante_cable_palomas():
+    g = _mesa_cfg(_cfg(cable_palomas=True), [[C.CABLE, G, G], [G, M, C.ABUELO]], centro=1)
+    jugar(g, C.CABLE, 1)
+    assert g.legales(1) == [Jugada(C.ABUELO)]
+
+
+def test_variante_ultima_no_gris():
+    g = _mesa_cfg(_cfg(ultima_no_gris=True), [[G], [G, G]], centro=2, mazo=[M])
+    assert g.legales(0) == []
+    assert not g.turno()
+    assert len(g.manos[0]) == 2
+
+
+def test_variante_inicio_ultimo():
+    import dataclasses
+    cfg = dataclasses.replace(CFG, reglas={"inicio_ultimo": True})
+    for s in range(30):
+        g = partida(cfg, [E.Azar] * 4, s)
+        for v in range(1, 4):
+            nidos = g.r.nidos_tras_vuelo[v - 1]
+            assert nidos[g.r.inicio[v]] == min(nidos)
+
+
+def test_variante_centro_reparto():
+    g = _mesa_cfg(_cfg(centro_reparto=True), [[M], [G], [G]], centro=6)
+    assert jugar(g, M)                      # centro 7: 2 para cada uno y 1 a la reserva
+    assert [g.nido(j) for j in range(3)] == [2 + 2, 2, 2]
+
+
+def test_variante_blanca_miga():
+    g = _mesa_cfg(_cfg(blanca_miga=True), [[C.BLANCA, G], [G, G]], centro=3)
+    jugar(g, C.BLANCA)
+    assert g.zona(0) == 1 and g.centro == 2
+
+
+def test_ultima_carta_sin_efecto_cuenta_como_cierre():
+    g = mesa([[C.ESCONDITE], [G, G]])
+    assert jugar(g, C.ESCONDITE)
+    assert g.r.sin_efecto[C.ESCONDITE] == 0
+
+
+def test_variante_estatua_palomas():
+    g = _mesa_cfg(_cfg(estatua_palomas=True), [[C.ESTATUA, G, G], [G, M, C.ABUELO]], centro=3)
+    jugar(g, C.ESTATUA)
+    assert g.legales(1) == [Jugada(C.ABUELO)]

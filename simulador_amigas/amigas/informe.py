@@ -146,11 +146,12 @@ def filas(res):
     def prev(n):
         return R(n, "prev_vs_azar")["pareja"][("Previsora", "Azar")]
 
-    add(s3, "Techo de habilidad: Previsora contra Azar (diagnóstico)", "informar",
-        lambda n: f"{pct(prev(n))} ({R(n, 'prev_vs_azar')['partidas']} part.)", lambda n: False,
-        "Previsora simula el resto del vuelo antes de cada jugada (amigas/previsora.py). "
-        "No es una de las cinco estrategias pedidas; sirve para saber si una estrategia "
-        "mucho mejor gana mucho más.")
+    if f"v4.2|prev_vs_azar|2" in res:
+      add(s3, "Techo de habilidad: Previsora contra Azar (diagnóstico)", "informar",
+          lambda n: f"{pct(prev(n))} ({R(n, 'prev_vs_azar')['partidas']} part.)", lambda n: False,
+          "Previsora simula el resto del vuelo antes de cada jugada (amigas/previsora.py). "
+          "No es una de las cinco estrategias pedidas; sirve para saber si una estrategia "
+          "mucho mejor gana mucho más.")
 
     # 4 -----------------------------------------------------------------
     s4 = "4. ¿Hay tensión hasta el final?"
@@ -240,15 +241,16 @@ def seccion_cartas(res):
     for n in (2, 4, 6):
         R = res[f"v4.2|mezcla|{n}"]["resumen"]
         out.append(f"\n**{n} jugadores** (mezcla; victoria de base por jugador: {num(R['cuota_base'] * 100)} %)\n")
-        out.append("| Carta | Jugadas por partida | Sin efecto | Gana quien la jugó | Diferencia (puntos) |")
-        out.append("|---|---|---|---|---|")
+        out.append("| Carta | Jugadas por partida | Sin efecto (sin Azar) | Sin efecto (con Azar) | Gana quien la jugó | Diferencia (puntos) |")
+        out.append("|---|---|---|---|---|---|")
         filas_c = sorted(R["cartas"].items(), key=lambda kv: -kv[1]["dif_pp"])
         for c, d in filas_c:
             sin = d["sin_efecto"]
             marca_sin = "⚠ " if (c != C.GRIS and sin > 0.5) else ""
             marca_dif = "⚠ " if abs(d["dif_pp"]) > 15 else ""
             sin_txt = "por diseño" if c == C.GRIS else f"{marca_sin}{num(sin * 100)} %"
-            out.append(f"| {C.NOMBRE[c]} | {num(d['por_partida'], 2)} | {sin_txt} | "
+            todos = "—" if c == C.GRIS else f"{num(d['sin_efecto_todos'] * 100)} %"
+            out.append(f"| {C.NOMBRE[c]} | {num(d['por_partida'], 2)} | {sin_txt} | {todos} | "
                        f"{pct(d['ganar'])} | {marca_dif}{num(d['dif_pp'], 1)} |")
     return "\n".join(out)
 
@@ -420,6 +422,8 @@ def generar(res, meta, ruta, interpretacion=None):
                  f"{pct(P['pareja'][('Previsora', 'Azar')])}.")
 
     L.append("\n## 5. Cartas (medido)\n")
+    L.append("\"Sin efecto\" se mide sin contar a Azar, que juega cartas al tuntún (p. ej. Escondite "
+             "en su turno); el umbral se aplica a esa columna. ")
     L.append("\"Gana quien la jugó\" = cuota de victoria de los jugadores que la jugaron al menos una vez. "
              "Es una **correlación**: quien juega más cartas (porque roba más o dura más) aparece más.\n")
     L.append(seccion_cartas(res))

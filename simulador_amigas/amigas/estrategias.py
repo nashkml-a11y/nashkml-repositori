@@ -151,9 +151,13 @@ def valorar(v, jug, w, rng):
         # Bloquea a todos: útil si hay migas y no puedo cogerlas yo.
         extra += (0.15 * v.centro) if not tengo_robo else -0.3 * v.centro
     elif c == C.ESCONDITE:
-        extra -= VALOR_GUARDAR[C.ESCONDITE] * (1 - w.cierre)
+        # En tu turno no tiene efecto: solo merece la pena para cerrar.
+        if mano_tras > 0:
+            extra -= VALOR_GUARDAR[C.ESCONDITE] + w.cierre
     elif c == C.BLANCA:
         extra += 0.15 * v.zonas[yo]
+        if getattr(v, "blanca_total", False):
+            extra += 0.3
     elif c == C.CABLE:
         frena += 0.3 * peso(t)
     elif c == C.CACA:

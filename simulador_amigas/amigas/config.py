@@ -11,13 +11,25 @@ RAIZ = Path(__file__).resolve().parent.parent
 @dataclass
 class Config:
     mazo: dict
-    cartas_por_mano: int = 5
-    bonus_cierre: int = 2
+    cartas_por_mano: object = 5   # número, o {n_jugadores: cartas}
+    bonus_cierre: object = 2      # número, o {n_jugadores: bonus}
     fichas_por_vuelo: int = 35
     vuelos: dict = field(default_factory=dict)  # n_jugadores -> vuelos
     segundos_por_turno: float = 10
     segundos_preparar_vuelo: float = 60
     nombre: str = "v4.2"
+    reglas: dict = field(default_factory=dict)  # variantes de reglas (todas apagadas en v4.2)
+
+    def mano(self, n):
+        c = self.cartas_por_mano
+        return c[n] if isinstance(c, dict) else c
+
+    def bonus(self, n):
+        b = self.bonus_cierre
+        return b[n] if isinstance(b, dict) else b
+
+    def regla(self, nombre):
+        return bool(self.reglas.get(nombre, False))
 
     @property
     def total_cartas(self):
@@ -41,7 +53,8 @@ class Config:
         if vuelos:
             vu.update(vuelos)
         return Config(m, self.cartas_por_mano, self.bonus_cierre, self.fichas_por_vuelo,
-                      vu, self.segundos_por_turno, self.segundos_preparar_vuelo, nombre)
+                      vu, self.segundos_por_turno, self.segundos_preparar_vuelo, nombre,
+                      dict(self.reglas))
 
 
 def cargar(ruta=None):
@@ -53,13 +66,21 @@ def cargar(ruta=None):
     if desconocidas:
         raise ValueError(f"Cartas desconocidas en la configuración: {desconocidas}")
     p = d.get("partida", {})
+    mano = p.get("cartas_por_mano", 5)
+    if isinstance(mano, dict):
+        mano = {int(k): int(v) for k, v in mano.items()}
+    bonus = p.get("bonus_cierre", 2)
+    if isinstance(bonus, dict):
+        bonus = {int(k): int(v) for k, v in bonus.items()}
     t = d.get("tiempo", {})
     return Config(
         mazo=mazo,
-        cartas_por_mano=p.get("cartas_por_mano", 5),
-        bonus_cierre=p.get("bonus_cierre", 2),
+        cartas_por_mano=mano,
+        bonus_cierre=bonus,
         fichas_por_vuelo=p.get("fichas_por_vuelo", 35),
         vuelos={int(k): int(v) for k, v in d["vuelos"].items()},
         segundos_por_turno=t.get("segundos_por_turno", 10),
         segundos_preparar_vuelo=t.get("segundos_preparar_vuelo", 60),
+        reglas=dict(d.get("reglas", {})),
+        nombre=d.get("nombre", "v4.2"),
     )

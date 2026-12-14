@@ -1,0 +1,64 @@
+# PROPUESTA de cambios sobre el manual v4.2 (no son reglas oficiales).
+# Combinación que deja dentro de umbral todas las medidas salvo las explicadas en PROPUESTA.md.
+nombre = "propuesta 1"
+
+[mazo]
+gris = 22          # 2 Palomas grises -> 2 Abuelos
+miga = 21
+boda = 2
+contenedor = 2
+panadero = 2
+horda = 1
+abuelo = 4
+gaviota = 2
+cagada = 2
+estatua = 1
+escondite = 1
+blanca = 1
+cable = 1
+caca = 1
+mensajera = 1
+bandada = 1
+mesa = 1
+lluvia = 1
+perro = 1
+coja = 1
+ninos = 1
+vueltas = 1
+
+[partida]
+fichas_por_vuelo = 35
+[partida.cartas_por_mano]
+"2" = 6
+"3" = 6
+"4" = 5
+"5" = 6
+"6" = 6
+[partida.bonus_cierre]
+"2" = 0
+"3" = 1
+"4" = 1
+"5" = 1
+"6" = 1
+
+[vuelos]
+"2" = 6
+"3" = 6
+"4" = 4
+"5" = 3
+"6" = 3
+
+[reglas]
+centro_reparto = true    # al cerrar, el centro se reparte a partes iguales
+inicio_ultimo = true     # cada vuelo lo empieza quien va último
+ultima_no_gris = true    # no se cierra con una Paloma gris
+cagada_centro = true     # Cagada: si no tiene migas, coges 1 del centro
+blanca_total = true      # Paloma blanca protege como un Escondite hasta tu próximo turno
+blanca_miga = true       # ... y coges 1 miga del centro
+estatua_palomas = true   # Estatua: nadie juega Palomas (grises ni con miga) hasta tu próximo turno
+cable_palomas = true     # Cable: el elegido no juega Palomas (grises ni con miga) en su turno
+mensajera_ultima = true  # Mensajera como última carta: sin intercambio, cierras tú
+
+[tiempo]
+segundos_por_turno = 10
+segundos_preparar_vuelo = 60

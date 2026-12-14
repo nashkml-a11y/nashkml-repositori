@@ -27,7 +27,8 @@ class Vista:
     """Lo que ve un jugador: su mano y la información pública de la mesa (D5)."""
     __slots__ = ("yo", "n", "mano", "centro", "zonas", "nidos", "tamanos", "mazo",
                  "descarte", "estatua", "blanca", "cable", "conocidos", "vuelo",
-                 "vuelos", "inicio", "activo", "turno_vuelo", "historial_horda")
+                 "vuelos", "inicio", "activo", "turno_vuelo", "historial_horda",
+                 "blanca_total")
 
     def total(self, j):
         return self.nidos[j] + self.zonas[j]
@@ -70,6 +71,8 @@ class Registro:
         self.jugadas = Counter()
         self.sin_efecto = Counter()
         self.jugadas_por_jugador = [set() for _ in range(n)]
+        self.jpj = [Counter() for _ in range(n)]   # jugadas por jugador y carta
+        self.spj = [Counter() for _ in range(n)]   # sin efecto por jugador y carta
         self.raros = Counter()
         self.cobertura = Counter()
 
@@ -188,7 +191,14 @@ class Juego:
             self.log(f"    {self.nom(j)} pierde {C.NOMBRE[carta]} ({motivo})")
 
     def estatua_activa(self):
+        """¿Impide la Estatua coger migas del centro? (en la variante estatua_grises, no)."""
+        if self.cfg.regla("estatua_grises") or self.cfg.regla("estatua_palomas"):
+            return False
         return any(a.carta == C.ESTATUA for a in self.activos)
+
+    def estatua_grises(self):
+        return ((self.cfg.regla("estatua_grises") or self.cfg.regla("estatua_palomas"))
+                and any(a.carta == C.ESTATUA for a in self.activos))
 
     def _bloquea_estatua(self):
         for a in self.activos:
@@ -218,7 +228,8 @@ class Juego:
         v.tamanos = [len(m) for m in self.manos]
         v.mazo = len(self.mazo)
         v.descarte = Counter(self._descarte_cnt)
-        v.estatua = next((a.dueno for a in self.activos if a.carta == C.ESTATUA), None)
+        v.estatua = (None if (self.cfg.regla("estatua_grises") or self.cfg.regla("estatua_palomas")) else
+                     next((a.dueno for a in self.activos if a.carta == C.ESTATUA), None))
         v.blanca = {a.dueno for a in self.activos if a.carta == C.BLANCA}
         v.cable = {a.obj for a in self.activos if a.carta == C.CABLE}
         v.conocidos = {i: Counter(self.conoc[j][i]) for i in range(self.n) if i != j}
@@ -228,6 +239,7 @@ class Juego:
         v.activo = self.activo
         v.turno_vuelo = self.turno_vuelo
         v.historial_horda = list(getattr(self, "_horda_hist", []))
+        v.blanca_total = self.cfg.regla("blanca_total")
         return v
 
     # --------------------------------------------------------------- jugadas
@@ -240,8 +252,12 @@ class Juego:
                 continue
             vistos.add(c)
             if c == C.GRIS:
-                if self.centro >= 1 and not self.cable_sobre(j):
+                if (self.centro >= 1 and not self.cable_sobre(j) and not self.estatua_grises()
+                        and not (len(mano) == 1 and self.cfg.regla("ultima_no_gris"))):
                     out.append(Jugada(c))
+            elif c == C.MIGA and ((self.cable_sobre(j) and self.cfg.regla("cable_palomas"))
+                                  or (self.cfg.regla("estatua_palomas") and self.estatua_grises())):
+                continue
             elif c in C.CON_OBJETIVO:
                 for t in range(self.n):
                     if t != j:
@@ -261,11 +277,16 @@ class Juego:
         self._descarte_cnt = Counter()
         self.manos = [[] for _ in range(self.n)]
         self.conoc = [[Counter() for _ in range(self.n)] for _ in range(self.n)]
-        for _ in range(self.cfg.cartas_por_mano):
+        for _ in range(self.cfg.mano(self.n)):
             for j in range(self.n):
                 self.manos[j].append(self.mazo.pop())
         if self.vuelo == 0:
             self.inicio_vuelo = self.rng.randrange(self.n)
+        elif self.cfg.regla("inicio_ultimo"):
+            # Variante: empieza quien tiene menos migas en el nido (empate: el primero en
+            # sentido horario desde la izquierda de quien empezó el vuelo anterior).
+            orden = [(self.inicio_vuelo + 1 + k) % self.n for k in range(self.n)]
+            self.inicio_vuelo = min(orden, key=lambda j: self.nido(j))
         else:
             self.inicio_vuelo = (self.inicio_vuelo + 1) % self.n
         self.activo = self.inicio_vuelo
@@ -313,10 +334,16 @@ class Juego:
         cable = [a for a in self.activos if a.carta == C.CABLE and a.obj == p]
         if cable:
             # ¿El bloqueo impide algo de verdad? (para medir "sin efecto")
-            if self.centro >= 1 and C.GRIS in self.manos[p]:
+            if ((self.centro >= 1 and C.GRIS in self.manos[p])
+                    or (self.cfg.regla("cable_palomas") and C.MIGA in self.manos[p])):
                 for a in cable:
                     a.util = True
             self.cov("cable:turno_bloqueado")
+        if self.estatua_grises() and ((self.centro >= 1 and C.GRIS in self.manos[p]) or
+                                      (self.cfg.regla("estatua_palomas") and C.MIGA in self.manos[p])):
+            for a in self.activos:
+                if a.carta == C.ESTATUA and a.dueno != p:
+                    a.util = True
 
         legales = self.legales(p)
         tipos = {j.carta for j in legales}
@@ -389,13 +416,14 @@ class Juego:
         self._a_descarte(a.carta)
         if not a.util:
             self.r.sin_efecto[a.carta] += 1
+            self.r.spj[a.dueno][a.carta] += 1
         self.log(f"    termina {C.NOMBRE[a.carta]} de {self.nom(a.dueno)} ({motivo})")
 
     def _cerrar_vuelo(self, cierra):
         r = self.r
         if cierra is not None:
             self.log(f"*** {self.nom(cierra)} se queda sin cartas y cierra el vuelo")
-            self.mover("reserva", ("zona", cierra), self.cfg.bonus_cierre, "bonus de cierre")
+            self.mover("reserva", ("zona", cierra), self.cfg.bonus(self.n), "bonus de cierre")
             r.causa.append("cierre")
             r.robos_cerrador.append(self._robos[cierra])
             self.cov("vuelo:cierre")
@@ -414,6 +442,11 @@ class Juego:
         r.centro_cogido_vuelo.append(self._centro_cogido)
         for a in list(self.activos):  # los efectos temporales desaparecen
             self._fin_activo(a, "fin del vuelo")
+        if self.cfg.regla("centro_reparto") and self.centro >= self.n:
+            # Variante: el centro se reparte a partes iguales; el resto vuelve a la reserva.
+            k = self.centro // self.n
+            for j in range(self.n):
+                self.mover("centro", ("zona", j), k, "fin del vuelo: reparto del centro")
         self.mover("centro", "reserva", self.centro, "fin del vuelo: centro a la reserva")
         gan = []
         for j in range(self.n):
@@ -443,7 +476,15 @@ class Juego:
     # ------------------------------------------------------------- escondite
     def _escondite(self, j, carta, autor):
         """Pregunta a j si usa Escondite contra `carta` de `autor`. Devuelve True si se protege."""
-        if j == autor or carta not in C.ESCONDIBLES or C.ESCONDITE not in self.manos[j]:
+        if j == autor or carta not in C.ESCONDIBLES:
+            return False
+        if self.cfg.regla("blanca_total"):
+            bl = self._blanca(j)
+            if bl:
+                bl.util = True
+                self.cov(f"blanca_total:{carta}")
+                return True
+        if C.ESCONDITE not in self.manos[j]:
             return False
         if not self.est[j].usar_escondite(self.vista(j), carta, autor):
             return False
@@ -451,6 +492,7 @@ class Juego:
         self._sacar_de_mano(j, C.ESCONDITE, f"Escondite contra {C.NOMBRE[carta]}")
         self._a_descarte(C.ESCONDITE)
         self.r.jugadas[C.ESCONDITE] += 1
+        self.r.jpj[j][C.ESCONDITE] += 1
         self.r.jugadas_por_jugador[j].add(C.ESCONDITE)
         self._marcar(j)
         if not self.manos[j]:
@@ -466,6 +508,7 @@ class Juego:
         self._sacar_de_mano(p, c, "jugada")
         self.en_juego.append(c)
         self.r.jugadas[c] += 1
+        self.r.jpj[p][c] += 1
         self.r.jugadas_por_jugador[p].add(c)
         self._marcar(p)
         self._paso += 1
@@ -474,8 +517,12 @@ class Juego:
             return
         self.en_juego.remove(c)
         self._a_descarte(c)
+        if not efecto and not self.manos[p]:
+            efecto = True  # era tu última carta: jugarla cierra el vuelo, eso es un efecto
+            self.cov("cierre_con_carta_sin_efecto")
         if not efecto:
             self.r.sin_efecto[c] += 1
+            self.r.spj[p][c] += 1
 
     def _captura(self, j, k, carta):
         if k > self._max_captura:
@@ -526,6 +573,7 @@ class Juego:
                     self._sacar_de_mano(j, C.MIGA, "Horda de palomas")
                     self._a_descarte(C.MIGA)
                     self.r.jugadas[C.MIGA] += 1
+                    self.r.jpj[j][C.MIGA] += 1
                     self.r.jugadas_por_jugador[j].add(C.MIGA)
                     self.mover("reserva", "centro", 1, f"Horda: Paloma con miga de J{j + 1}")
                     self._marcar(j)
@@ -581,6 +629,15 @@ class Juego:
             self.cov("cagada:blanca")
             return False
         if self.zona(t) == 0:
+            if self.cfg.regla("cagada_centro") and self.centro > 0:
+                if self.estatua_activa():
+                    self._bloquea_estatua()
+                    return False
+                self.mover("centro", ("zona", p), 1, "Cagada en el hombro (del centro)")
+                self._centro_cogido = True
+                self._captura(p, 1, C.CAGADA)
+                self.cov("cagada:centro")
+                return True
             self.cov("cagada:sin_migas")
             return False
         self.mover(("zona", t), ("zona", p), 1, "Cagada en el hombro")
@@ -596,7 +653,16 @@ class Juego:
         return False  # jugado en tu turno: sin efecto
 
     def _e_blanca(self, p, t):
-        self.activos.append(Activo(C.BLANCA, p))
+        a = Activo(C.BLANCA, p)
+        self.activos.append(a)
+        if self.cfg.regla("blanca_miga") and self.centro > 0:
+            if self.estatua_activa():
+                self._bloquea_estatua()
+            else:
+                self.mover("centro", ("zona", p), 1, "Paloma blanca (variante: coge 1 del centro)")
+                self._centro_cogido = True
+                self._captura(p, 1, C.BLANCA)
+                a.util = True
         return "activo"
 
     def _e_cable(self, p, t):
@@ -614,6 +680,9 @@ class Juego:
         if self._escondite(t, C.MENSAJERA, p):
             return False
         hp, ht = self.manos[p], self.manos[t]
+        if not hp and self.cfg.regla("mensajera_ultima"):
+            self.cov("mensajera:ultima_sin_intercambio")
+            return False  # era tu última carta: no hay intercambio y cierras tú
         self._paso += 1
         self.manos[p], self.manos[t] = ht, hp
         # conocimiento: p sabe que t tiene su antigua mano y viceversa

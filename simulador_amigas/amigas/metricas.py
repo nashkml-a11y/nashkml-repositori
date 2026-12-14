@@ -61,6 +61,8 @@ class Colector:
         # cartas
         self.jugadas = Counter()
         self.sin_efecto = Counter()
+        self.jugadas_int = Counter()      # sin contar a Azar (jugadas con intención)
+        self.sin_efecto_int = Counter()
         self.carta_ganar = defaultdict(list)   # carta -> cuota de victoria de quien la jugó
         self.cuota_base = []
         # estrategias
@@ -137,7 +139,7 @@ class Colector:
                 self.cierre_sin_robar.append(1 if r.robos_cerrador[v] == 0 else 0)
                 self.gana_vuelo_cerrador.append(cuota_v[c])
                 if total > 0:
-                    self.peso_bonus.append(cfg.bonus_cierre / total)
+                    self.peso_bonus.append(cfg.bonus(n) / total)
             if total > 0:
                 self.una_carta.append(1 if r.max_captura[v] > 0.5 * total else 0)
             patron = (r.causa[v],
@@ -147,6 +149,10 @@ class Colector:
 
         self.jugadas.update(r.jugadas)
         self.sin_efecto.update(r.sin_efecto)
+        for j in range(n):
+            if nombres[j] != "Azar":
+                self.jugadas_int.update(r.jpj[j])
+                self.sin_efecto_int.update(r.spj[j])
         for j in range(n):
             self.cuota_base.append(cuota[j])
             for c in r.jugadas_por_jugador[j]:
@@ -203,7 +209,10 @@ class Colector:
         for c, k in self.jugadas.items():
             ganar = media_ic(self.carta_ganar.get(c, []))
             cartas[c] = {"jugadas": k, "por_partida": k / len(self.turnos),
-                         "sin_efecto": self.sin_efecto[c] / k if k else float("nan"),
+                         "sin_efecto_todos": self.sin_efecto[c] / k if k else float("nan"),
+                         "sin_efecto": (self.sin_efecto_int[c] / self.jugadas_int[c]
+                                        if self.jugadas_int[c] else float("nan")),
+                         "jugadas_int": self.jugadas_int[c],
                          "ganar": ganar, "dif_pp": (ganar[0] - base) * 100}
         R["cartas"] = cartas
         R["estrategias"] = {e: media_ic(v) for e, v in self.est_cuota.items()}
