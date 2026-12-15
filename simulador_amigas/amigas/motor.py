@@ -28,7 +28,7 @@ class Vista:
     __slots__ = ("yo", "n", "mano", "centro", "zonas", "nidos", "tamanos", "mazo",
                  "descarte", "estatua", "blanca", "cable", "conocidos", "vuelo",
                  "vuelos", "inicio", "activo", "turno_vuelo", "historial_horda",
-                 "blanca_total", "bonus", "pasar")
+                 "blanca_total", "bonus", "pasar", "penal")
 
     def total(self, j):
         return self.nidos[j] + self.zonas[j]
@@ -242,6 +242,7 @@ class Juego:
         v.historial_horda = list(getattr(self, "_horda_hist", []))
         v.blanca_total = self.cfg.regla("blanca_total")
         v.bonus = self.cfg.bonus(self.n)               # reglas conocidas por todos
+        v.penal = self.cfg.reglas.get("cierre_penal", 0)
         v.pasar = self.cfg.reglas.get("pasar", 0)
         return v
 
@@ -436,11 +437,33 @@ class Juego:
             self.r.spj[a.dueno][a.carta] += 1
         self.log(f"    termina {C.NOMBRE[a.carta]} de {self.nom(a.dueno)} ({motivo})")
 
+    def cierre_ganador(self, j, bonus):
+        """¿Va primero quien cierra (contando el bonus)? En el último vuelo cuenta el total."""
+        ultimo = self.vuelo == self.vuelos - 1
+        pts = [(self.nido(i) if ultimo else 0) + self.zona(i) for i in range(self.n)]
+        return pts[j] + bonus >= max(pts[i] for i in range(self.n) if i != j)
+
     def _cerrar_vuelo(self, cierra):
         r = self.r
         if cierra is not None:
             self.log(f"*** {self.nom(cierra)} se queda sin cartas y cierra el vuelo")
-            self.mover("reserva", ("zona", cierra), self.cfg.bonus(self.n), "bonus de cierre")
+            bonus = self.cfg.bonus(self.n)
+            propio = cierra == self.activo
+            penal = self.cfg.reglas.get("cierre_penal", 0)
+            if not propio and self.cfg.regla("cierre_ajeno_sin_bonus"):
+                bonus = 0
+                self.log("    cierra por efecto ajeno: sin bonus")
+                r.raros["cierre_ajeno"] += 1
+            if penal and propio and not self.cierre_ganador(cierra, bonus):
+                # Variante (Cabo/Skyjo): cerrar sin ir primero se paga.
+                quita = min(penal, self.zona(cierra))
+                self.log(f"    cierra sin ir primero: sin bonus y pierde {quita} miga(s)")
+                self.mover(("zona", cierra), "reserva", quita, "penalización por cerrar sin ir primero")
+                r.raros["cierre_penalizado"] += 1
+                self.cov("cierre:penalizado")
+                bonus = 0
+            if bonus:
+                self.mover("reserva", ("zona", cierra), bonus, "bonus de cierre")
             r.causa.append("cierre")
             r.robos_cerrador.append(self._robos[cierra])
             zonas = [self.zona(j) for j in range(self.n)]

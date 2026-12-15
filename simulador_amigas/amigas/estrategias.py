@@ -219,7 +219,7 @@ def valor_cierre(v, jug, d_yo, d_mano, dano):
     mano_final = len(v.mano) + d_mano
     obj = t if (c == C.CAGADA and d_yo > 0) else None
     if mano_final <= 0:
-        return 3.0 if ganaria_cerrando(v, d_yo, obj) else -6.0
+        return 3.0 if ganaria_cerrando(v, d_yo, obj) else -6.0 - v.penal
     if mano_final == 1:
         resto = list(v.mano)
         resto.remove(c)
@@ -227,7 +227,7 @@ def valor_cierre(v, jug, d_yo, d_mano, dano):
         if ganaria_cerrando(v, d_yo, obj):
             return 0.5
         # me quedaría una sola carta: si se puede jugar, me obligará a cerrar yendo por detrás
-        return -0.3 if queda == C.GRIS else -0.8
+        return (-0.3 if queda == C.GRIS else -0.8) * (1 + v.penal / 2)
     return 0.0
 
 

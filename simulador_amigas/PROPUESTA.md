@@ -77,3 +77,29 @@ Equilibrada sube de 63–70 % a 72–78 % contra Azar: la habilidad pesa más.
   - Los bots ya no gastan el Escondite en su turno salvo para cerrar.
 
   Las cifras de v4.2 de la tabla son de la simulación anterior.
+
+## Añadido: pasar y penalización por cerrar sin ir primero (diciembre 2026)
+
+Ya están en `config/propuesta.toml`. La tabla "Antes y después" de arriba es **anterior** a estos dos cambios: hay que regenerarla.
+
+- **Pasar**: en tu turno puedes no jugar y robar 2 cartas, si queda mazo. Sirve para no tener que cerrar sin ir ganando.
+- **Cerrar sin ir primero** (como en Cabo o Skyjo): si vacías tu mano en tu turno y, contando el bonus, no eres quien más migas tiene (en el último vuelo cuenta el total), no cobras bonus y pierdes 2 migas de tu zona, que vuelven a la reserva.
+
+Índice de habilidad medido en formato duplicado (Equilibrada contra Novata, 1.500 repartos, ±IC 95 %):
+
+| | 2 jug. | 4 jug. | 6 jug. |
+|---|---|---|---|
+| v4.2 | 22,5 ± 2,6 | 19,4 ± 1,4 | 18,0 ± 1,0 |
+| propuesta + pasar 2 | 48,9 ± 2,8 | 20,0 ± 1,4 | 16,8 ± 1,0 |
+| + penalización 2 | **52,8 ± 2,7** | **22,5 ± 1,4** | **19,5 ± 1,0** |
+| + penalización 4 | 53,2 | 22,7 | 19,6 |
+| + sin bonus si te vacía otro | igual que sin ello | | |
+
+Con 4–6 jugadores, la habilidad sube con más vuelos, pero también la duración (1.000 repartos, en `analisis/habilidad_vuelos.txt`):
+
+| | vuelos | habilidad | min |
+|---|---|---|---|
+| 4 jug. | 4 / 6 / 8 | 23 / 28 / 33 % | 17 / 25 / 34 |
+| 6 jug. | 3 / 5 / 6 | 19 / 25 / 28 % | 18 / 31 / 37 |
+
+**Interpretación (no medido):** con 4–6 jugadores, ningún cambio probado acerca la habilidad al 50 %. El techo parece venir de que un jugador influye poco cuando hay otros 3–5 jugando contra la mesa. Si es así, hay que aceptar menos habilidad con muchos jugadores o cambiar cómo se interactúa. No lo he demostrado.

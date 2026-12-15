@@ -58,6 +58,8 @@ blanca_miga = true       # ... y coges 1 miga del centro
 estatua_palomas = true   # Estatua: nadie juega Palomas (grises ni con miga) hasta tu próximo turno
 cable_palomas = true     # Cable: el elegido no juega Palomas (grises ni con miga) en su turno
 mensajera_ultima = true  # Mensajera como última carta: sin intercambio, cierras tú
+pasar = 2                # en vez de jugar, puedes pasar robando 2 (si queda mazo)
+cierre_penal = 2         # si cierras en tu turno sin ir primero: sin bonus y pierdes 2 migas (como Cabo)
 
 [tiempo]
 segundos_por_turno = 10

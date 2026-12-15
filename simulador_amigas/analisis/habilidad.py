@@ -14,11 +14,14 @@ def con(cfg, nombre, **reglas):
     return dataclasses.replace(cfg, nombre=nombre, reglas={**cfg.reglas, **reglas})
 
 VARS = [con(base, "v4.2"),
-        con(base, "v4.2 + pasar robando 2", pasar=2),
-        con(base, "v4.2 + con miga solo si centro < 3", miga_tope=3),
-        con(base, "v4.2 + centro < 3 + pasar robando 2", miga_tope=3, pasar=2),
-        con(prop, "propuesta"),
-        con(prop, "propuesta + pasar robando 2", pasar=2)]
+        con(prop, "propuesta + pasar robando 2", pasar=2),
+        con(prop, "propuesta + pasar 2 + cerrar sin ir primero: -2", pasar=2, cierre_penal=2),
+        con(prop, "propuesta + pasar 2 + cerrar sin ir primero: -4", pasar=2, cierre_penal=4),
+        con(prop, "propuesta + pasar 2 + -2 + sin bonus si te vacían", pasar=2, cierre_penal=2, cierre_ajeno_sin_bonus=True),
+        con(prop, "propuesta + pasar 2 + -4 + sin bonus si te vacían", pasar=2, cierre_penal=4, cierre_ajeno_sin_bonus=True)]
+SOLO = sys.argv[2].split(",") if len(sys.argv) > 2 else None
+if SOLO:
+    VARS = [VARS[int(i)] for i in SOLO]
 R = int(sys.argv[1]) if len(sys.argv) > 1 else 1500
 with Pool() as pool:
     for cfg in VARS:

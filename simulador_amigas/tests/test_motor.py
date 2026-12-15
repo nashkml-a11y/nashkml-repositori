@@ -756,3 +756,23 @@ def test_variante_miga_tope():
 def test_variante_gris_minimo():
     g = _mesa_cfg(_cfg(gris_minimo=2), [[G, G], [G, G]], centro=1)
     assert g.legales(0) == []
+
+
+def test_variante_cierre_penal_si_no_va_primero():
+    g = _mesa_cfg(_cfg(cierre_penal=2), [[G], [G, G]], zonas=[1, 5], centro=1)
+    assert jugar(g, G)
+    assert g.r.ganancia[-1] == [0, 5]            # sin bonus y pierde lo que tenía (máx. 2)
+    assert g.r.raros["cierre_penalizado"] == 1
+
+
+def test_variante_cierre_penal_no_afecta_si_va_primero():
+    g = _mesa_cfg(_cfg(cierre_penal=2), [[G], [G, G]], zonas=[4, 5], centro=1)
+    assert jugar(g, G)
+    assert g.r.ganancia[-1] == [4 + CFG.bonus(2), 5]
+
+
+def test_variante_cierre_ajeno_sin_bonus():
+    g = _mesa_cfg(_cfg(cierre_ajeno_sin_bonus=True, cierre_penal=2),
+                  [[C.LLUVIA, G, G], [G]], zonas=[0, 1], centro=1)
+    assert jugar(g, C.LLUVIA)
+    assert g.r.cerrador == [1] and g.r.ganancia[-1][1] == 1   # ni bonus ni penalización

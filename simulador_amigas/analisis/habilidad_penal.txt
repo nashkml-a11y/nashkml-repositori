@@ -1,0 +1,36 @@
+
+### v4.2
+  2 jug.: HABILIDAD  22.5 % ± 2.6 | gana la buena 61.3 % (azar puro 50 %) | remonta yendo última: buena 29.6 % vs novata 15.6 % | quien cierra gana el vuelo  92 % | turnos muertos  2.3 % | min 10.3 | pases/partida 0.0 | cierra yendo por detrás   5 %
+        lo decide el juego (gana la fuerte en los 2 asientos): 27 % · lo deciden las cartas (gana el mismo asiento las 2 veces): 69 % · gana la floja en los 2 asientos: 4 %
+  4 jug.: HABILIDAD  19.4 % ± 1.4 | gana la buena 39.5 % (azar puro 25 %) | remonta yendo última: buena 14.4 % vs novata  4.9 % | quien cierra gana el vuelo  72 % | turnos muertos  1.2 % | min 14.6 | pases/partida 0.0 | cierra yendo por detrás  20 %
+  6 jug.: HABILIDAD  18.0 % ± 1.0 | gana la buena 31.6 % (azar puro 17 %) | remonta yendo última: buena  8.0 % vs novata  2.9 % | quien cierra gana el vuelo  52 % | turnos muertos  1.0 % | min 27.7 | pases/partida 0.0 | cierra yendo por detrás  40 %
+
+### propuesta + pasar robando 2
+  2 jug.: HABILIDAD  48.9 % ± 2.8 | gana la buena 74.4 % (azar puro 50 %) | remonta yendo última: buena 42.5 % vs novata 10.0 % | quien cierra gana el vuelo  65 % | turnos muertos  9.9 % | min 21.4 | pases/partida 1.9 | cierra yendo por detrás  17 %
+        lo decide el juego (gana la fuerte en los 2 asientos): 52 % · lo deciden las cartas (gana el mismo asiento las 2 veces): 46 % · gana la floja en los 2 asientos: 3 %
+  4 jug.: HABILIDAD  20.0 % ± 1.4 | gana la buena 40.0 % (azar puro 25 %) | remonta yendo última: buena 12.2 % vs novata  5.1 % | quien cierra gana el vuelo  47 % | turnos muertos  7.6 % | min 16.8 | pases/partida 0.8 | cierra yendo por detrás  36 %
+  6 jug.: HABILIDAD  16.8 % ± 1.0 | gana la buena 30.7 % (azar puro 17 %) | remonta yendo última: buena 15.5 % vs novata  5.8 % | quien cierra gana el vuelo  27 % | turnos muertos  5.9 % | min 18.4 | pases/partida 0.8 | cierra yendo por detrás  59 %
+
+### propuesta + pasar 2 + cerrar sin ir primero: -2
+  2 jug.: HABILIDAD  52.8 % ± 2.7 | gana la buena 76.4 % (azar puro 50 %) | remonta yendo última: buena 44.2 % vs novata  9.2 % | quien cierra gana el vuelo  64 % | turnos muertos 10.1 % | min 21.5 | pases/partida 2.0 | cierra yendo por detrás  18 %
+        lo decide el juego (gana la fuerte en los 2 asientos): 55 % · lo deciden las cartas (gana el mismo asiento las 2 veces): 43 % · gana la floja en los 2 asientos: 2 %
+  4 jug.: HABILIDAD  22.5 % ± 1.4 | gana la buena 41.9 % (azar puro 25 %) | remonta yendo última: buena 14.6 % vs novata  5.4 % | quien cierra gana el vuelo  43 % | turnos muertos  7.7 % | min 16.8 | pases/partida 1.0 | cierra yendo por detrás  41 %
+  6 jug.: HABILIDAD  19.5 % ± 1.0 | gana la buena 32.9 % (azar puro 17 %) | remonta yendo última: buena 21.2 % vs novata  4.2 % | quien cierra gana el vuelo  23 % | turnos muertos  5.9 % | min 18.4 | pases/partida 1.0 | cierra yendo por detrás  63 %
+
+### propuesta + pasar 2 + cerrar sin ir primero: -4
+  2 jug.: HABILIDAD  53.2 % ± 2.7 | gana la buena 76.6 % (azar puro 50 %) | remonta yendo última: buena 45.0 % vs novata  9.0 % | quien cierra gana el vuelo  64 % | turnos muertos 10.0 % | min 21.5 | pases/partida 2.1 | cierra yendo por detrás  18 %
+        lo decide el juego (gana la fuerte en los 2 asientos): 55 % · lo deciden las cartas (gana el mismo asiento las 2 veces): 43 % · gana la floja en los 2 asientos: 2 %
+  4 jug.: HABILIDAD  22.7 % ± 1.4 | gana la buena 42.0 % (azar puro 25 %) | remonta yendo última: buena 14.0 % vs novata  5.4 % | quien cierra gana el vuelo  43 % | turnos muertos  7.7 % | min 16.8 | pases/partida 1.0 | cierra yendo por detrás  41 %
+  6 jug.: HABILIDAD  19.6 % ± 1.0 | gana la buena 33.0 % (azar puro 17 %) | remonta yendo última: buena 24.4 % vs novata  4.5 % | quien cierra gana el vuelo  23 % | turnos muertos  5.9 % | min 18.4 | pases/partida 1.1 | cierra yendo por detrás  64 %
+
+### propuesta + pasar 2 + -2 + sin bonus si te vacían
+  2 jug.: HABILIDAD  52.8 % ± 2.7 | gana la buena 76.4 % (azar puro 50 %) | remonta yendo última: buena 44.2 % vs novata  9.2 % | quien cierra gana el vuelo  64 % | turnos muertos 10.1 % | min 21.5 | pases/partida 2.0 | cierra yendo por detrás  18 %
+        lo decide el juego (gana la fuerte en los 2 asientos): 55 % · lo deciden las cartas (gana el mismo asiento las 2 veces): 43 % · gana la floja en los 2 asientos: 2 %
+  4 jug.: HABILIDAD  22.5 % ± 1.4 | gana la buena 41.9 % (azar puro 25 %) | remonta yendo última: buena 14.3 % vs novata  5.2 % | quien cierra gana el vuelo  42 % | turnos muertos  7.7 % | min 16.8 | pases/partida 1.0 | cierra yendo por detrás  42 %
+  6 jug.: HABILIDAD  19.7 % ± 1.1 | gana la buena 33.1 % (azar puro 17 %) | remonta yendo última: buena 25.0 % vs novata  4.5 % | quien cierra gana el vuelo  23 % | turnos muertos  5.9 % | min 18.4 | pases/partida 1.0 | cierra yendo por detrás  64 %
+
+### propuesta + pasar 2 + -4 + sin bonus si te vacían
+  2 jug.: HABILIDAD  53.2 % ± 2.7 | gana la buena 76.6 % (azar puro 50 %) | remonta yendo última: buena 45.0 % vs novata  9.0 % | quien cierra gana el vuelo  64 % | turnos muertos 10.0 % | min 21.5 | pases/partida 2.1 | cierra yendo por detrás  18 %
+        lo decide el juego (gana la fuerte en los 2 asientos): 55 % · lo deciden las cartas (gana el mismo asiento las 2 veces): 43 % · gana la floja en los 2 asientos: 2 %
+  4 jug.: HABILIDAD  22.7 % ± 1.4 | gana la buena 42.0 % (azar puro 25 %) | remonta yendo última: buena 13.9 % vs novata  5.1 % | quien cierra gana el vuelo  41 % | turnos muertos  7.7 % | min 16.8 | pases/partida 1.0 | cierra yendo por detrás  42 %
+  6 jug.: HABILIDAD  19.8 % ± 1.1 | gana la buena 33.1 % (azar puro 17 %) | remonta yendo última: buena 29.4 % vs novata  4.8 % | quien cierra gana el vuelo  22 % | turnos muertos  5.9 % | min 18.4 | pases/partida 1.1 | cierra yendo por detrás  65 %
