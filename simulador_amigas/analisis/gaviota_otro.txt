@@ -1,0 +1,28 @@
+
+### propuesta
+  2 jug.: HABILIDAD  50.4 % ± 2.8 | min 13.7 | Gaviota sin efecto 15.7 % | remonta buena 43.6 % / novata 10.0 %
+  3 jug.: HABILIDAD  57.8 % ± 1.8 | min 16.5 | Gaviota sin efecto 21.2 % | remonta buena 40.5 % / novata  4.0 %
+  4 jug.: HABILIDAD  49.6 % ± 1.5 | min 19.3 | Gaviota sin efecto 21.8 % | remonta buena 28.0 % / novata  3.0 %
+  5 jug.: HABILIDAD  51.0 % ± 1.3 | min 17.7 | Gaviota sin efecto 20.6 % | remonta buena 36.2 % / novata  4.2 %
+  6 jug.: HABILIDAD  49.3 % ± 1.2 | min 19.9 | Gaviota sin efecto 20.9 % | remonta buena 34.0 % / novata  2.8 %
+
+### propuesta + Gaviota contra otro
+  2 jug.: HABILIDAD  38.2 % ± 3.1 | min 13.3 | Gaviota sin efecto 40.1 % | remonta buena 38.6 % / novata 12.6 %
+  3 jug.: HABILIDAD  49.9 % ± 2.0 | min 16.1 | Gaviota sin efecto 37.5 % | remonta buena 30.8 % / novata  6.3 %
+  4 jug.: HABILIDAD  41.3 % ± 1.5 | min 19.0 | Gaviota sin efecto 37.4 % | remonta buena 24.3 % / novata  4.4 %
+  5 jug.: HABILIDAD  41.2 % ± 1.3 | min 17.5 | Gaviota sin efecto 35.3 % | remonta buena 31.5 % / novata  5.3 %
+  6 jug.: HABILIDAD  40.0 % ± 1.2 | min 19.7 | Gaviota sin efecto 35.0 % | remonta buena 28.4 % / novata  3.7 %
+
+### v4.2
+  2 jug.: HABILIDAD  22.9 % ± 2.6 | min  7.1 | Gaviota sin efecto 20.4 % | remonta buena 32.3 % / novata 16.0 %
+  3 jug.: HABILIDAD  19.2 % ± 1.8 | min  6.2 | Gaviota sin efecto 18.7 % | remonta buena 24.2 % / novata 11.0 %
+  4 jug.: HABILIDAD  20.8 % ± 1.4 | min  9.3 | Gaviota sin efecto 19.0 % | remonta buena 15.6 % / novata  5.9 %
+  5 jug.: HABILIDAD  19.5 % ± 1.1 | min 12.9 | Gaviota sin efecto 17.8 % | remonta buena 16.2 % / novata  5.1 %
+  6 jug.: HABILIDAD  18.4 % ± 1.0 | min 16.9 | Gaviota sin efecto 18.3 % | remonta buena  9.6 % / novata  2.8 %
+
+### v4.2 + Gaviota contra otro
+  2 jug.: HABILIDAD  18.1 % ± 2.7 | min  7.1 | Gaviota sin efecto 54.7 % | remonta buena 28.2 % / novata 18.0 %
+  3 jug.: HABILIDAD  15.4 % ± 1.8 | min  6.2 | Gaviota sin efecto 51.7 % | remonta buena 15.6 % / novata 10.5 %
+  4 jug.: HABILIDAD  12.9 % ± 1.4 | min  9.3 | Gaviota sin efecto 51.3 % | remonta buena 10.4 % / novata  6.8 %
+  5 jug.: HABILIDAD  14.0 % ± 1.1 | min 12.8 | Gaviota sin efecto 50.8 % | remonta buena 12.3 % / novata  6.3 %
+  6 jug.: HABILIDAD  11.8 % ± 0.9 | min 16.8 | Gaviota sin efecto 51.8 % | remonta buena  9.4 % / novata  4.4 %

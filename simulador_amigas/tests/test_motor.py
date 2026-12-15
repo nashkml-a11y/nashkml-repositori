@@ -785,3 +785,21 @@ def test_ajuste_mazo_por_jugadores():
     g = Juego(cfg, [E.Azar(random.Random(0)) for _ in range(6)], 1)
     assert g.cfg.mazo[C.PERRO] == 0 and g.cfg.mazo[C.ABUELO] == CFG.mazo[C.ABUELO] + 1
     partida(cfg, [E.Azar] * 6, 5)          # invariantes con el mazo ajustado
+
+
+def test_variante_gaviota_contra_otro():
+    g = _mesa_cfg(_cfg(gaviota_otro=True), [[C.GAVIOTA, G], [G, G]], centro=1, zonas=[0, 4])
+    assert Jugada(C.GAVIOTA, 1) in g.legales(0) and Jugada(C.GAVIOTA) not in g.legales(0)
+    jugar(g, C.GAVIOTA, 1)
+    assert g.zona(1) == 1 and g.centro == 4 and g.zona(0) == 0
+
+
+def test_variante_gaviota_contra_otro_escondite_y_blanca():
+    g = _mesa_cfg(_cfg(gaviota_otro=True), [[C.GAVIOTA, G], [C.ESCONDITE, G, G]], centro=1, zonas=[0, 4],
+                  ests=[Guion(), Guion(escondite=True)])
+    jugar(g, C.GAVIOTA, 1)
+    assert g.zona(1) == 4 and g.centro == 1
+    g = _mesa_cfg(_cfg(gaviota_otro=True), [[C.GAVIOTA, G], [G, G]], centro=1, zonas=[0, 4])
+    _activar_blanca(g, 1)
+    jugar(g, C.GAVIOTA, 1)
+    assert g.zona(1) == 4 and g.r.cobertura["gaviota:blanca"] == 1

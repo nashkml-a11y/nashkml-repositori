@@ -28,7 +28,7 @@ class Vista:
     __slots__ = ("yo", "n", "mano", "centro", "zonas", "nidos", "tamanos", "mazo",
                  "descarte", "estatua", "blanca", "cable", "conocidos", "vuelo",
                  "vuelos", "inicio", "activo", "turno_vuelo", "historial_horda",
-                 "blanca_total", "bonus", "pasar", "penal")
+                 "blanca_total", "bonus", "pasar", "penal", "gaviota_otro")
 
     def total(self, j):
         return self.nidos[j] + self.zonas[j]
@@ -243,6 +243,7 @@ class Juego:
         v.blanca_total = self.cfg.regla("blanca_total")
         v.bonus = self.cfg.bonus(self.n)               # reglas conocidas por todos
         v.penal = self.cfg.reglas.get("cierre_penal", 0)
+        v.gaviota_otro = self.cfg.regla("gaviota_otro")
         v.pasar = self.cfg.reglas.get("pasar", 0)
         return v
 
@@ -270,7 +271,7 @@ class Juego:
                                   or (self.cfg.regla("estatua_palomas") and self.estatua_grises())
                                   or self.centro >= self.cfg.reglas.get("miga_tope", 10 ** 9)):
                 continue
-            elif c in C.CON_OBJETIVO:
+            elif c in C.CON_OBJETIVO or (c == C.GAVIOTA and self.cfg.regla("gaviota_otro")):
                 for t in range(self.n):
                     if t != j:
                         out.append(Jugada(c, t))
@@ -521,7 +522,8 @@ class Juego:
     # ------------------------------------------------------------- escondite
     def _escondite(self, j, carta, autor):
         """Pregunta a j si usa Escondite contra `carta` de `autor`. Devuelve True si se protege."""
-        if j == autor or carta not in C.ESCONDIBLES:
+        if j == autor or (carta not in C.ESCONDIBLES
+                          and not (carta == C.GAVIOTA and self.cfg.regla("gaviota_otro"))):
             return False
         if self.cfg.regla("blanca_total"):
             bl = self._blanca(j)
@@ -651,6 +653,24 @@ class Juego:
             self._bloquea_estatua()
             self.cov("gaviota:estatua")
             return False
+        if self.cfg.regla("gaviota_otro"):
+            # Variante: "Elige otro jugador: intercambia todas sus migas con las del centro".
+            if self._escondite(t, C.GAVIOTA, p):
+                return False
+            z, c = self.zona(t), self.centro
+            bl = self._blanca(t)
+            if bl and z > 0:
+                bl.util = True
+                self.cov("gaviota:blanca")
+                return False
+            if z == 0 and c == 0:
+                return False
+            self.mover(("zona", t), "centro", z, "Gaviota atracadora (sus migas al centro)")
+            self.mover("centro", ("zona", t), c, "Gaviota atracadora (las del centro para el elegido)")
+            if c:
+                self._centro_cogido = True
+            self.cov("gaviota:intercambio")
+            return True
         z, c = self.zona(p), self.centro
         bl = self._blanca(p)
         if bl and z > 0:

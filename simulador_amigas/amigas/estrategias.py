@@ -106,7 +106,7 @@ def valorar(v, jug, w, rng):
     est = v.estatua is not None
     mano_tras = len(v.mano) - 1
     lider = lider_rival(v)
-    tengo_robo = tengo(v, C.ABUELO, c) or tengo(v, C.GAVIOTA, c)
+    tengo_robo = tengo(v, C.ABUELO, c) or (tengo(v, C.GAVIOTA, c) and not v.gaviota_otro)
     # Valor de una miga que se queda en el centro: buena si podré cogerla.
     vc = 0.5 if tengo_robo else -0.35
 
@@ -142,6 +142,12 @@ def valorar(v, jug, w, rng):
             d_yo = v.centro
             d_centro = -v.centro
         extra -= w.guardar * VALOR_GUARDAR[C.ABUELO] / 3
+    elif c == C.GAVIOTA and v.gaviota_otro:
+        # Contra otro: le cambio su zona por el centro. Me conviene si él tiene más que el centro.
+        if not (est or (t in v.blanca and v.zonas[t] > 0)):
+            dif = v.zonas[t] - v.centro
+            dano += dif * peso(t)
+            d_centro = dif
     elif c == C.GAVIOTA:
         bloqueada = est or (yo in v.blanca and v.zonas[yo] > 0)
         if not bloqueada:
@@ -244,6 +250,8 @@ class Puntuadora(Estrategia):
     def usar_escondite(self, v, carta, autor):
         if len(v.mano) == 1:
             return True  # (D2) usarlo como última carta cierra el vuelo con bonus
+        if carta == C.GAVIOTA:  # variante Gaviota contra otro: me protejo si pierdo migas
+            return v.zonas[v.yo] > v.centro and v.yo not in v.blanca
         return self._escondite(v, carta, autor)
 
     def _escondite(self, v, carta, autor):
