@@ -1,6 +1,6 @@
 # ¿Jugamos A-migas? — Informe del simulador
 
-Generado por `python3 -m amigas todo`: 450.000 partidas simuladas, semilla base 20261213, 10.000 partidas por caso y 2.000 repartos por caso en formato duplicado (17 min de cálculo).
+Generado por `python3 -m amigas todo`: 450.000 partidas simuladas, semilla base 20261213, 10.000 partidas por caso y 2.000 repartos por caso en formato duplicado (18 min de cálculo).
 
 **Qué se compara.** La **propuesta** (`config/propuesta.toml`, reglas en la sección 1) es el juego que se recomienda. El **manual v4.2** (`config/v42.toml`) aparece al lado como referencia, y las variantes que pedía el encargo están en la sección 7. Las reglas las decide el autor: la propuesta no cambia el manual por sí sola.
 
@@ -12,13 +12,13 @@ Generado por `python3 -m amigas todo`: 450.000 partidas simuladas, semilla base 
 
 | | 2 jug. | 3 jug. | 4 jug. | 5 jug. | 6 jug. |
 |---|---|---|---|---|---|
-| Cartas en el mazo (propuesta · v4.2) | 71 · 71 | 66 · 71 | 63 · 71 | 63 · 71 | 63 · 71 |
+| Cartas en el mazo (propuesta · v4.2) | 71 · 71 | 63 · 71 | 63 · 71 | 63 · 71 | 63 · 71 |
 | Vuelos | 6 · 4 | 6 · 3 | 7 · 4 | 5 · 5 | 5 · 6 |
 | Minutos por partida | 15 · 7 | 18 · 6 | 21 · 10 | 19 · 13 | 21 · 18 |
-| **Índice de habilidad** (objetivo ~50 %) | **56 %** · 21 % | **55 %** · 17 % | **50 %** · 19 % | **47 %** · 19 % | **46 %** · 19 % |
-| Gana el vuelo quien cierra | 63 % · 90 % | 57 % · 78 % | 43 % · 65 % | 32 % · 55 % | 27 % · 45 % |
+| **Índice de habilidad** (objetivo ~50 %) | **56 %** · 21 % | **61 %** · 17 % | **50 %** · 19 % | **47 %** · 19 % | **46 %** · 19 % |
+| Gana el vuelo quien cierra | 63 % · 90 % | 56 % · 78 % | 43 % · 65 % | 32 % · 55 % | 27 % · 45 % |
 
-Medidas fuera de umbral: **propuesta 3**, manual v4.2 10 (contadas con los mismos umbrales).
+Medidas fuera de umbral: **propuesta 4**, manual v4.2 10 (contadas con los mismos umbrales).
 
 ## 1. Reglas propuestas (cambios sobre el manual v4.2)
 
@@ -30,15 +30,14 @@ Son cambios sobre el manual v4.2 y viven en `config/propuesta.toml`. El manual (
 
 | | 2 jug. | 3 jug. | 4 jug. | 5 jug. | 6 jug. |
 |---|---|---|---|---|---|
-| Cartas en el mazo | 71 | 66 | 63 | 63 | 63 |
+| Cartas en el mazo | 71 | 63 | 63 | 63 | 63 |
 | Cartas por mano | 6 | 6 | 5 | 6 | 6 |
 | Vuelos | 6 | 6 | 7 | 5 | 5 |
 | Bonus de cierre | 0 | +1 | +1 | +1 | +1 |
 | Al nido tras los vuelos | 3.º y 6.º | 3.º y 6.º | 4.º y 7.º | 3.º y 5.º | 3.º y 5.º |
 
-1. **Composición del mazo.** Respecto al manual, 2 Palomas grises pasan a ser Abuelos: quedan 22 grises y 4 Abuelos, y siguen siendo 71 cartas.
-   - Con **3 o más jugadores**, se retiran 2 Contenedores de basura, Lluvia, Horda de palomas, Perro al ataque y Paloma mensajera, y se añade un 5.º Abuelo. Quedan 66 cartas.
-   - Con **4, 5 o 6 jugadores**, se retiran además Mesa de restaurante, Estatua llena de cacas y Bandada. Quedan 63 cartas.
+1. **Composición del mazo.** Mazo base de 63 cartas: 22 Palomas grises, 21 Palomas con miga, 5 Abuelos del banco, 2 Bodas, 2 Panaderos, 2 Gaviotas, 2 Cagadas y 1 de Escondite, Paloma blanca, Cable de luz, Caca en el parabrisas, Paloma coja, Niños corriendo y Palomas dando vueltas. Se usa con 3 a 6 jugadores.
+   - Con **2 jugadores** se añaden las 9 **cartas de duelo** (2 Contenedores de basura, Horda de palomas, Estatua llena de cacas, Paloma mensajera, Bandada en la plaza, Mesa de restaurante, Lluvia y Perro al ataque) y se retira 1 Abuelo: 71 cartas, la misma composición que el manual v4.2 salvo 2 Palomas grises convertidas en Abuelos.
 2. **Al cerrar el vuelo, las migas del centro se reparten** a partes iguales entre todos. Lo que sobra vuelve a la reserva.
 3. **Cada vuelo, desde el 2.º, lo empieza quien tiene menos migas (nido + zona personal).** Si hay empate, empieza el primero a la izquierda de quien empezó el vuelo anterior.
 4. **No se puede cerrar con una Paloma gris**: no se puede jugar como última carta.
@@ -46,13 +45,13 @@ Son cambios sobre el manual v4.2 y viven en `config/propuesta.toml`. El manual (
 6. **Cerrar sin ir primero se paga** (como en Cabo o Skyjo). Si vacías tu mano en tu turno y no eres quien más migas tiene, contando el bonus, no cobras el bonus y devuelves 2 migas de tu zona a la reserva. En el último vuelo cuenta el total, nido más zona. Si te vacía la mano el efecto de otro jugador, cierras sin penalización.
 
 7. **Última carta del mazo** (como en Hanabi). Cuando alguien roba la última carta del mazo, cada jugador, también quien la robó, juega un último turno. Si nadie cierra en esa vuelta, el vuelo termina sin bonus.
-8. **Al nido solo a mitad de partida y al final.** En los demás vuelos, las migas de la zona personal se quedan donde están y siguen expuestas a la Gaviota y a la Cagada. Para no perder la cuenta, una tira de vuelos con marcador. Hacen falta unas 100 fichas de miga.
+8. **Al nido solo a mitad de partida y al final.** En los demás vuelos, las migas de la zona personal se quedan donde están y siguen expuestas a la Gaviota y a la Cagada. Para no perder la cuenta, una tira de vuelos con marcador. Hacen falta 100 fichas de valor 1 y 10 de valor 5.
 
 **Cartas que casi nunca tenían efecto**
 
 9. **Paloma blanca.** Coges 1 miga del centro y, hasta tu próximo turno, no puedes perder migas y ninguna carta de otro jugador te afecta, como un Escondite que no se gasta.
 10. **Cagada en el hombro.** Si el elegido no tiene migas, coges 1 del centro.
-11. **Estatua llena de cacas.** Hasta tu próximo turno nadie puede jugar Palomas, ni grises ni con miga. Ya no bloquea el centro. Solo se usa con 2 o 3 jugadores.
+11. **Estatua llena de cacas.** Hasta tu próximo turno nadie puede jugar Palomas, ni grises ni con miga. Ya no bloquea el centro. Solo se usa con 2 jugadores.
 12. **En el cable de luz.** El elegido no puede jugar Palomas, ni grises ni con miga, en su próximo turno.
 13. **Paloma mensajera.** Si era tu última carta, no hay intercambio y cierras tú. Solo se usa con 2 jugadores.
 
@@ -63,8 +62,9 @@ Son cambios sobre el manual v4.2 y viven en `config/propuesta.toml`. El manual (
 
 1. **Vuelos ganados por quien cierra** (revisar si > 60 %) — en 2 jugadores. 2 jug.: 62,5 % ± 0,3.
 2. **Equilibrada contra Azar (enfrentamientos ganados)** (revisar si < 60 % o > 90 %) — en 2 jugadores. 2 jug.: 94,8 % ± 0,4.
-3. **Acaparadora gana a todas las demás estrategias en todas las mesas** (enfrentamientos > 50 % con el margen de error incluido).
-4. **Reglas que no se han activado nunca** en 450.000 partidas: `gaviota:blanca`.
+3. **Índice de habilidad (0 % = todo cartas, 100 % = todo juego)** (revisar si fuera de 40–60 %) — en 3 jugadores. 3 jug.: 60,5 % ± 1,5.
+4. **Acaparadora gana a todas las demás estrategias en todas las mesas** (enfrentamientos > 50 % con el margen de error incluido).
+5. **Reglas que no se han activado nunca** en 450.000 partidas: `gaviota:blanca`.
 
 **En el manual v4.2**, con los mismos umbrales:
 
@@ -81,30 +81,29 @@ Son cambios sobre el manual v4.2 y viven en `config/propuesta.toml`. El manual (
 
 ### Casos raros contados en la propuesta (medido)
 
-- Cierres penalizados (cerrar sin ir primero): 296.706 veces.
-- Veces que alguien pasa robando 2: 3.830.421 veces.
-- Escondite usado como última carta: cierra quien se esconde: 15.404 veces.
+- Cierres penalizados (cerrar sin ir primero): 297.802 veces.
+- Veces que alguien pasa robando 2: 3.831.119 veces.
+- Escondite usado como última carta: cierra quien se esconde: 15.431 veces.
 - Perro deja sin cartas a su objetivo, que cierra: 4.742 veces.
-- Varias manos vacías a la vez al resolver un efecto: 3.029 veces.
+- Varias manos vacías a la vez al resolver un efecto: 2.999 veces.
 
 ## 3. Lo que funciona en la propuesta (medido, dentro del umbral en todas las mesas)
 
-- **Turnos por vuelo: media (P5–P95, máx.)** (revisar si P95 > 3 × media): 2 jug. 18,4 (9–46, 103); 3 jug. 23,9 (16–49, 98); 4 jug. 24,1 (17–45, 89); 5 jug. 33,1 (26–50, 83); 6 jug. 39,1 (31–57, 76).
-- **Minutos estimados por partida: media (P5–P95)** (revisar si fuera de 15–30): 2 jug. 15,2 (11,8–22,9); 3 jug. 17,9 (14,8–24,8); 4 jug. 21,1 (18,0–27,4); 5 jug. 18,8 (16,8–21,8); 6 jug. 21,3 (19,1–24,1).
-- **Turnos muertos (solo robar o nada)** (revisar si > 20 %): 2 jug. 5,9 % ± 0,1; 3 jug. 6,2 % ± 0,1; 4 jug. 5,7 % ± 0,1; 5 jug. 3,6 % ± 0,0; 6 jug. 3,2 % ± 0,0.
-- **Vuelos con racha ≥ 4 turnos muertos seguidos de un jugador** (revisar si > 5 %): 2 jug. 0,16 % ± 0,03; 3 jug. 0,10 % ± 0,02; 4 jug. 0,02 % ± 0,01; 5 jug. 0,00 % ± 0,00; 6 jug. 0,01 % ± 0,01.
+- **Turnos por vuelo: media (P5–P95, máx.)** (revisar si P95 > 3 × media): 2 jug. 18,4 (9–46, 103); 3 jug. 23,5 (16–48, 95); 4 jug. 24,1 (17–45, 89); 5 jug. 33,1 (26–50, 83); 6 jug. 39,1 (31–57, 76).
+- **Minutos estimados por partida: media (P5–P95)** (revisar si fuera de 15–30): 2 jug. 15,2 (11,8–22,9); 3 jug. 17,7 (14,7–24,4); 4 jug. 21,1 (18,0–27,4); 5 jug. 18,8 (16,8–21,8); 6 jug. 21,3 (19,1–24,1).
+- **Turnos muertos (solo robar o nada)** (revisar si > 20 %): 2 jug. 5,9 % ± 0,1; 3 jug. 5,2 % ± 0,1; 4 jug. 5,7 % ± 0,1; 5 jug. 3,6 % ± 0,0; 6 jug. 3,2 % ± 0,0.
+- **Vuelos con racha ≥ 4 turnos muertos seguidos de un jugador** (revisar si > 5 %): 2 jug. 0,16 % ± 0,03; 3 jug. 0,05 % ± 0,02; 4 jug. 0,02 % ± 0,01; 5 jug. 0,00 % ± 0,00; 6 jug. 0,01 % ± 0,01.
 - **Vuelos acabados por bloqueo total** (revisar si > 1 %): 2 jug. 0,00 % ± 0,00; 3 jug. 0,00 % ± 0,00; 4 jug. 0,00 % ± 0,00; 5 jug. 0,00 % ± 0,00; 6 jug. 0,00 % ± 0,00.
-- **Victorias de quien empieza la partida (estrategias iguales)** (revisar si se aleja > 5 puntos de 1/N): 2 jug. 49,8 % ± 1,0 (igualado 50,0 %); 3 jug. 33,5 % ± 0,9 (igualado 33,3 %); 4 jug. 25,6 % ± 0,9 (igualado 25,0 %); 5 jug. 20,5 % ± 0,8 (igualado 20,0 %); 6 jug. 16,4 % ± 0,7 (igualado 16,7 %).
-- **Vuelos ganados por quien empieza ese vuelo (estrategias iguales)** (revisar si se aleja > 5 puntos de 1/N): 2 jug. 50,5 % ± 0,4 (igualado 50,0 %); 3 jug. 33,5 % ± 0,4 (igualado 33,3 %); 4 jug. 25,6 % ± 0,3 (igualado 25,0 %); 5 jug. 21,7 % ± 0,3 (igualado 20,0 %); 6 jug. 18,8 % ± 0,3 (igualado 16,7 %).
-- **Victorias de quien empieza la partida (mezcla)** (revisar si se aleja > 5 puntos de 1/N): 2 jug. 49,1 % ± 1,0; 3 jug. 33,2 % ± 0,9; 4 jug. 25,4 % ± 0,9; 5 jug. 19,9 % ± 0,8; 6 jug. 16,9 % ± 0,7.
-- **Peso del bonus de cierre sobre las migas repartidas en el vuelo** (revisar si > 40 %): 2 jug. 0,0 % ± 0,0; 3 jug. 17,8 % ± 0,1; 4 jug. 19,2 % ± 0,1; 5 jug. 12,8 % ± 0,1; 6 jug. 10,9 % ± 0,1.
+- **Victorias de quien empieza la partida (estrategias iguales)** (revisar si se aleja > 5 puntos de 1/N): 2 jug. 49,8 % ± 1,0 (igualado 50,0 %); 3 jug. 33,2 % ± 0,9 (igualado 33,3 %); 4 jug. 25,6 % ± 0,9 (igualado 25,0 %); 5 jug. 20,5 % ± 0,8 (igualado 20,0 %); 6 jug. 16,4 % ± 0,7 (igualado 16,7 %).
+- **Vuelos ganados por quien empieza ese vuelo (estrategias iguales)** (revisar si se aleja > 5 puntos de 1/N): 2 jug. 50,5 % ± 0,4 (igualado 50,0 %); 3 jug. 33,9 % ± 0,4 (igualado 33,3 %); 4 jug. 25,6 % ± 0,3 (igualado 25,0 %); 5 jug. 21,7 % ± 0,3 (igualado 20,0 %); 6 jug. 18,8 % ± 0,3 (igualado 16,7 %).
+- **Victorias de quien empieza la partida (mezcla)** (revisar si se aleja > 5 puntos de 1/N): 2 jug. 49,1 % ± 1,0; 3 jug. 33,6 % ± 0,9; 4 jug. 25,4 % ± 0,9; 5 jug. 19,9 % ± 0,8; 6 jug. 16,9 % ± 0,7.
+- **Peso del bonus de cierre sobre las migas repartidas en el vuelo** (revisar si > 40 %): 2 jug. 0,0 % ± 0,0; 3 jug. 17,2 % ± 0,1; 4 jug. 19,2 % ± 0,1; 5 jug. 12,8 % ± 0,1; 6 jug. 10,9 % ± 0,1.
 - **Turnos con una sola jugada posible (carta + objetivo)** (revisar si > 40 %): 2 jug. 0,0 % ± 0,0; 3 jug. 0,0 % ± 0,0; 4 jug. 0,0 % ± 0,0; 5 jug. 0,0 % ± 0,0; 6 jug. 0,2 % ± 0,0.
-- **Partidas decididas antes del último vuelo** (revisar si > 25 %): 2 jug. 8,9 % ± 0,6 (umbral ventaja > 16); 3 jug. 12,7 % ± 0,7 (umbral ventaja > 10); 4 jug. 15,8 % ± 0,7 (umbral ventaja > 8); 5 jug. 8,0 % ± 0,5 (umbral ventaja > 9); 6 jug. 8,2 % ± 0,5 (umbral ventaja > 9).
-- **Vuelos en los que una carta da > 50 % de las migas del vuelo** (revisar si > 50 %): 2 jug. 30,2 % ± 0,4; 3 jug. 23,4 % ± 0,3; 4 jug. 31,3 % ± 0,3; 5 jug. 26,3 % ± 0,4; 6 jug. 22,1 % ± 0,4.
+- **Partidas decididas antes del último vuelo** (revisar si > 25 %): 2 jug. 8,9 % ± 0,6 (umbral ventaja > 16); 3 jug. 10,8 % ± 0,6 (umbral ventaja > 11); 4 jug. 15,8 % ± 0,7 (umbral ventaja > 8); 5 jug. 8,0 % ± 0,5 (umbral ventaja > 9); 6 jug. 8,2 % ± 0,5 (umbral ventaja > 9).
+- **Vuelos en los que una carta da > 50 % de las migas del vuelo** (revisar si > 50 %): 2 jug. 30,2 % ± 0,4; 3 jug. 24,9 % ± 0,3; 4 jug. 31,3 % ± 0,3; 5 jug. 26,3 % ± 0,4; 6 jug. 22,1 % ± 0,4.
 - **Partidas en las que nadie coge migas del centro** (revisar si > 5 %): 2 jug. 0,03 % ± 0,03; 3 jug. 0,00 % ± 0,00; 4 jug. 0,00 % ± 0,00; 5 jug. 0,00 % ± 0,00; 6 jug. 0,00 % ± 0,00.
-- **Patrón de vuelo más frecuente** (revisar si > 50 %): 2 jug. 32,8 % (cierre · abuelo · gana quien cierra); 3 jug. 38,1 % (cierre · abuelo · gana quien cierra); 4 jug. 33,7 % (cierre · abuelo · gana otro); 5 jug. 42,9 % (cierre · abuelo · gana otro); 6 jug. 46,0 % (cierre · abuelo · gana otro).
-- **Índice de habilidad (0 % = todo cartas, 100 % = todo juego)** (revisar si fuera de 40–60 %): 2 jug. 56,0 % ± 2,4; 3 jug. 55,5 % ± 1,5; 4 jug. 49,5 % ± 1,3; 5 jug. 46,6 % ± 1,1; 6 jug. 46,1 % ± 1,0.
-- **Remontada: gana yendo última a mitad de partida, buena / novata** (revisar si buena < 2 × novata): 2 jug. 41,2 % ± 3,2 / 7,4 % ± 1,0; 3 jug. 27,9 % ± 4,2 / 3,3 % ± 0,5; 4 jug. 24,4 % ± 4,8 / 2,4 % ± 0,4; 5 jug. 28,6 % ± 5,4 / 3,0 % ± 0,4; 6 jug. 34,5 % ± 5,9 / 2,6 % ± 0,4.
+- **Patrón de vuelo más frecuente** (revisar si > 50 %): 2 jug. 32,8 % (cierre · abuelo · gana quien cierra); 3 jug. 38,3 % (cierre · abuelo · gana quien cierra); 4 jug. 33,7 % (cierre · abuelo · gana otro); 5 jug. 42,9 % (cierre · abuelo · gana otro); 6 jug. 46,0 % (cierre · abuelo · gana otro).
+- **Remontada: gana yendo última a mitad de partida, buena / novata** (revisar si buena < 2 × novata): 2 jug. 41,2 % ± 3,2 / 7,4 % ± 1,0; 3 jug. 36,1 % ± 4,9 / 2,5 % ± 0,4; 4 jug. 24,4 % ± 4,8 / 2,4 % ± 0,4; 5 jug. 28,6 % ± 5,4 / 3,0 % ± 0,4; 6 jug. 34,5 % ± 5,9 / 2,6 % ± 0,4.
 - **Contradicciones**: ninguna partida ha llegado a un caso no cubierto por el manual, DUDAS.md o la propuesta, ni ha roto los invariantes (número exacto de cartas del mazo; migas constantes y cada movimiento con su motivo), comprobados en cada turno.
 
 ## 4. Tablas completas (medido; mezcla de estrategias salvo que se indique)
@@ -116,13 +115,13 @@ Cada celda: **propuesta** · <sub>v4.2</sub>.
 
 | Medida | Revisar si | 2 jug. | 3 jug. | 4 jug. | 5 jug. | 6 jug. |
 |---|---|---|---|---|---|---|
-| Turnos por vuelo: media (P5–P95, máx.) | P95 > 3 × media | 18,4 (9–46, 103) · <sub>v4.2: 9,4 (7–13, 37)</sub> | 23,9 (16–49, 98) · <sub>v4.2: 12,9 (10–17, 34)</sub> | 24,1 (17–45, 89) · <sub>v4.2: 16,5 (12–22, 34)</sub> | 33,1 (26–50, 83) · <sub>v4.2: 20,2 (14–27, 39)</sub> | 39,1 (31–57, 76) · <sub>v4.2: 23,8 (16–32, 41)</sub> |
-| Turnos por partida: media (P5–P95, máx.) | informar | 110,3 (69–203, 429) · <sub>v4.2: 37,7 (32–45, 73)</sub> | 143,2 (106–225, 401) · <sub>v4.2: 38,8 (32–46, 63)</sub> | 169,0 (132–245, 429) · <sub>v4.2: 66,1 (56–76, 89)</sub> | 165,6 (141–201, 280) · <sub>v4.2: 100,8 (87–115, 136)</sub> | 195,4 (169–229, 282) · <sub>v4.2: 142,7 (123–162, 180)</sub> |
-| Minutos estimados por partida: media (P5–P95) | fuera de 15–30 | 15,2 (11,8–22,9) · <sub>v4.2: ⚠ 7,1 (6,7–7,8)</sub> | 17,9 (14,8–24,8) · <sub>v4.2: ⚠ 6,2 (5,7–6,8)</sub> | 21,1 (18,0–27,4) · <sub>v4.2: ⚠ 9,5 (8,7–10,3)</sub> | 18,8 (16,8–21,8) · <sub>v4.2: ⚠ 13,4 (12,2–14,6)</sub> | 21,3 (19,1–24,1) · <sub>v4.2: 17,9 (16,2–19,5)</sub> |
-| Turnos muertos (solo robar o nada) | > 20 % | 5,9 % ± 0,1 · <sub>v4.2: 2,0 % ± 0,1</sub> | 6,2 % ± 0,1 · <sub>v4.2: 1,3 % ± 0,0</sub> | 5,7 % ± 0,1 · <sub>v4.2: 1,1 % ± 0,0</sub> | 3,6 % ± 0,0 · <sub>v4.2: 0,9 % ± 0,0</sub> | 3,2 % ± 0,0 · <sub>v4.2: 0,9 % ± 0,0</sub> |
-| Vuelos con racha ≥ 4 turnos muertos seguidos de un jugador | > 5 % | 0,16 % ± 0,03 · <sub>v4.2: 0,11 % ± 0,03</sub> | 0,10 % ± 0,02 · <sub>v4.2: 0,01 % ± 0,01</sub> | 0,02 % ± 0,01 · <sub>v4.2: 0,00 % ± 0,00</sub> | 0,00 % ± 0,00 · <sub>v4.2: 0,00 % ± 0,00</sub> | 0,01 % ± 0,01 · <sub>v4.2: 0,00 % ± 0,00</sub> |
+| Turnos por vuelo: media (P5–P95, máx.) | P95 > 3 × media | 18,4 (9–46, 103) · <sub>v4.2: 9,4 (7–13, 37)</sub> | 23,5 (16–48, 95) · <sub>v4.2: 12,9 (10–17, 34)</sub> | 24,1 (17–45, 89) · <sub>v4.2: 16,5 (12–22, 34)</sub> | 33,1 (26–50, 83) · <sub>v4.2: 20,2 (14–27, 39)</sub> | 39,1 (31–57, 76) · <sub>v4.2: 23,8 (16–32, 41)</sub> |
+| Turnos por partida: media (P5–P95, máx.) | informar | 110,3 (69–203, 429) · <sub>v4.2: 37,7 (32–45, 73)</sub> | 140,8 (104–221, 424) · <sub>v4.2: 38,8 (32–46, 63)</sub> | 169,0 (132–245, 429) · <sub>v4.2: 66,1 (56–76, 89)</sub> | 165,6 (141–201, 280) · <sub>v4.2: 100,8 (87–115, 136)</sub> | 195,4 (169–229, 282) · <sub>v4.2: 142,7 (123–162, 180)</sub> |
+| Minutos estimados por partida: media (P5–P95) | fuera de 15–30 | 15,2 (11,8–22,9) · <sub>v4.2: ⚠ 7,1 (6,7–7,8)</sub> | 17,7 (14,7–24,4) · <sub>v4.2: ⚠ 6,2 (5,7–6,8)</sub> | 21,1 (18,0–27,4) · <sub>v4.2: ⚠ 9,5 (8,7–10,3)</sub> | 18,8 (16,8–21,8) · <sub>v4.2: ⚠ 13,4 (12,2–14,6)</sub> | 21,3 (19,1–24,1) · <sub>v4.2: 17,9 (16,2–19,5)</sub> |
+| Turnos muertos (solo robar o nada) | > 20 % | 5,9 % ± 0,1 · <sub>v4.2: 2,0 % ± 0,1</sub> | 5,2 % ± 0,1 · <sub>v4.2: 1,3 % ± 0,0</sub> | 5,7 % ± 0,1 · <sub>v4.2: 1,1 % ± 0,0</sub> | 3,6 % ± 0,0 · <sub>v4.2: 0,9 % ± 0,0</sub> | 3,2 % ± 0,0 · <sub>v4.2: 0,9 % ± 0,0</sub> |
+| Vuelos con racha ≥ 4 turnos muertos seguidos de un jugador | > 5 % | 0,16 % ± 0,03 · <sub>v4.2: 0,11 % ± 0,03</sub> | 0,05 % ± 0,02 · <sub>v4.2: 0,01 % ± 0,01</sub> | 0,02 % ± 0,01 · <sub>v4.2: 0,00 % ± 0,00</sub> | 0,00 % ± 0,00 · <sub>v4.2: 0,00 % ± 0,00</sub> | 0,01 % ± 0,01 · <sub>v4.2: 0,00 % ± 0,00</sub> |
 | Vuelos acabados por bloqueo total | > 1 % | 0,00 % ± 0,00 · <sub>v4.2: 0,00 % ± 0,00</sub> | 0,00 % ± 0,00 · <sub>v4.2: 0,00 % ± 0,00</sub> | 0,00 % ± 0,00 · <sub>v4.2: 0,00 % ± 0,00</sub> | 0,00 % ± 0,00 · <sub>v4.2: 0,00 % ± 0,00</sub> | 0,00 % ± 0,00 · <sub>v4.2: 0,00 % ± 0,00</sub> |
-| Vuelos en los que se agota el mazo | informar | 1,30 % ± 0,09 · <sub>v4.2: 0,00 % ± 0,00</sub> | 1,84 % ± 0,11 · <sub>v4.2: 0,00 % ± 0,00</sub> | 1,40 % ± 0,09 · <sub>v4.2: 0,00 % ± 0,00</sub> | 1,45 % ± 0,10 · <sub>v4.2: 0,00 % ± 0,00</sub> | 5,54 % ± 0,20 · <sub>v4.2: 0,00 % ± 0,00</sub> |
+| Vuelos en los que se agota el mazo | informar | 1,30 % ± 0,09 · <sub>v4.2: 0,00 % ± 0,00</sub> | 2,21 % ± 0,12 · <sub>v4.2: 0,00 % ± 0,00</sub> | 1,40 % ± 0,09 · <sub>v4.2: 0,00 % ± 0,00</sub> | 1,45 % ± 0,10 · <sub>v4.2: 0,00 % ± 0,00</sub> | 5,54 % ± 0,20 · <sub>v4.2: 0,00 % ± 0,00</sub> |
 
 - Minutos estimados por partida: media (P5–P95): 5 s por turno (dato del autor) y 60 s por preparar cada vuelo (supuesto).
 - Vuelos en los que se agota el mazo: En la propuesta, al robar la última carta se juega una vuelta más y el vuelo acaba: agotar el mazo es un final previsto, no un atasco. El atasco lo mide «bloqueo total».
@@ -131,12 +130,12 @@ Cada celda: **propuesta** · <sub>v4.2</sub>.
 
 | Medida | Revisar si | 2 jug. | 3 jug. | 4 jug. | 5 jug. | 6 jug. |
 |---|---|---|---|---|---|---|
-| Vuelos cerrados por quien no robó ninguna carta | informar | 37,5 % ± 0,4 · <sub>v4.2: 72,2 % ± 0,4</sub> | 43,2 % ± 0,4 · <sub>v4.2: 75,4 % ± 0,5</sub> | 48,7 % ± 0,4 · <sub>v4.2: 72,1 % ± 0,4</sub> | 41,3 % ± 0,4 · <sub>v4.2: 65,6 % ± 0,4</sub> | 37,2 % ± 0,4 · <sub>v4.2: 59,3 % ± 0,4</sub> |
-| Victorias de quien empieza la partida (estrategias iguales) | se aleja > 5 puntos de 1/N | 49,8 % ± 1,0 (igualado 50,0 %) · <sub>v4.2: 48,7 % ± 1,0 (igualado 50,0 %)</sub> | 33,5 % ± 0,9 (igualado 33,3 %) · <sub>v4.2: 33,1 % ± 0,9 (igualado 33,3 %)</sub> | 25,6 % ± 0,9 (igualado 25,0 %) · <sub>v4.2: 24,6 % ± 0,8 (igualado 25,0 %)</sub> | 20,5 % ± 0,8 (igualado 20,0 %) · <sub>v4.2: 20,1 % ± 0,8 (igualado 20,0 %)</sub> | 16,4 % ± 0,7 (igualado 16,7 %) · <sub>v4.2: 16,8 % ± 0,7 (igualado 16,7 %)</sub> |
-| Vuelos ganados por quien empieza ese vuelo (estrategias iguales) | se aleja > 5 puntos de 1/N | 50,5 % ± 0,4 (igualado 50,0 %) · <sub>v4.2: ⚠ 61,5 % ± 0,5 (igualado 50,0 %)</sub> | 33,5 % ± 0,4 (igualado 33,3 %) · <sub>v4.2: ⚠ 46,4 % ± 0,5 (igualado 33,3 %)</sub> | 25,6 % ± 0,3 (igualado 25,0 %) · <sub>v4.2: ⚠ 36,7 % ± 0,4 (igualado 25,0 %)</sub> | 21,7 % ± 0,3 (igualado 20,0 %) · <sub>v4.2: ⚠ 29,1 % ± 0,4 (igualado 20,0 %)</sub> | 18,8 % ± 0,3 (igualado 16,7 %) · <sub>v4.2: ⚠ 23,6 % ± 0,3 (igualado 16,7 %)</sub> |
-| Victorias de quien empieza la partida (mezcla) | se aleja > 5 puntos de 1/N | 49,1 % ± 1,0 · <sub>v4.2: 48,6 % ± 1,0</sub> | 33,2 % ± 0,9 · <sub>v4.2: 32,3 % ± 0,9</sub> | 25,4 % ± 0,9 · <sub>v4.2: 25,2 % ± 0,8</sub> | 19,9 % ± 0,8 · <sub>v4.2: 20,5 % ± 0,8</sub> | 16,9 % ± 0,7 · <sub>v4.2: 17,2 % ± 0,7</sub> |
-| Vuelos ganados por quien cierra | > 60 % | ⚠ 62,5 % ± 0,3 · <sub>v4.2: ⚠ 90,3 % ± 0,3</sub> | 57,1 % ± 0,4 · <sub>v4.2: ⚠ 77,6 % ± 0,4</sub> | 42,8 % ± 0,3 · <sub>v4.2: ⚠ 65,2 % ± 0,4</sub> | 32,2 % ± 0,4 · <sub>v4.2: 54,5 % ± 0,4</sub> | 26,9 % ± 0,4 · <sub>v4.2: 44,8 % ± 0,4</sub> |
-| Peso del bonus de cierre sobre las migas repartidas en el vuelo | > 40 % | 0,0 % ± 0,0 · <sub>v4.2: ⚠ 76,4 % ± 0,3</sub> | 17,8 % ± 0,1 · <sub>v4.2: ⚠ 63,8 % ± 0,3</sub> | 19,2 % ± 0,1 · <sub>v4.2: ⚠ 52,8 % ± 0,3</sub> | 12,8 % ± 0,1 · <sub>v4.2: ⚠ 44,0 % ± 0,2</sub> | 10,9 % ± 0,1 · <sub>v4.2: 36,3 % ± 0,2</sub> |
+| Vuelos cerrados por quien no robó ninguna carta | informar | 37,5 % ± 0,4 · <sub>v4.2: 72,2 % ± 0,4</sub> | 44,6 % ± 0,4 · <sub>v4.2: 75,4 % ± 0,5</sub> | 48,7 % ± 0,4 · <sub>v4.2: 72,1 % ± 0,4</sub> | 41,3 % ± 0,4 · <sub>v4.2: 65,6 % ± 0,4</sub> | 37,2 % ± 0,4 · <sub>v4.2: 59,3 % ± 0,4</sub> |
+| Victorias de quien empieza la partida (estrategias iguales) | se aleja > 5 puntos de 1/N | 49,8 % ± 1,0 (igualado 50,0 %) · <sub>v4.2: 48,7 % ± 1,0 (igualado 50,0 %)</sub> | 33,2 % ± 0,9 (igualado 33,3 %) · <sub>v4.2: 33,1 % ± 0,9 (igualado 33,3 %)</sub> | 25,6 % ± 0,9 (igualado 25,0 %) · <sub>v4.2: 24,6 % ± 0,8 (igualado 25,0 %)</sub> | 20,5 % ± 0,8 (igualado 20,0 %) · <sub>v4.2: 20,1 % ± 0,8 (igualado 20,0 %)</sub> | 16,4 % ± 0,7 (igualado 16,7 %) · <sub>v4.2: 16,8 % ± 0,7 (igualado 16,7 %)</sub> |
+| Vuelos ganados por quien empieza ese vuelo (estrategias iguales) | se aleja > 5 puntos de 1/N | 50,5 % ± 0,4 (igualado 50,0 %) · <sub>v4.2: ⚠ 61,5 % ± 0,5 (igualado 50,0 %)</sub> | 33,9 % ± 0,4 (igualado 33,3 %) · <sub>v4.2: ⚠ 46,4 % ± 0,5 (igualado 33,3 %)</sub> | 25,6 % ± 0,3 (igualado 25,0 %) · <sub>v4.2: ⚠ 36,7 % ± 0,4 (igualado 25,0 %)</sub> | 21,7 % ± 0,3 (igualado 20,0 %) · <sub>v4.2: ⚠ 29,1 % ± 0,4 (igualado 20,0 %)</sub> | 18,8 % ± 0,3 (igualado 16,7 %) · <sub>v4.2: ⚠ 23,6 % ± 0,3 (igualado 16,7 %)</sub> |
+| Victorias de quien empieza la partida (mezcla) | se aleja > 5 puntos de 1/N | 49,1 % ± 1,0 · <sub>v4.2: 48,6 % ± 1,0</sub> | 33,6 % ± 0,9 · <sub>v4.2: 32,3 % ± 0,9</sub> | 25,4 % ± 0,9 · <sub>v4.2: 25,2 % ± 0,8</sub> | 19,9 % ± 0,8 · <sub>v4.2: 20,5 % ± 0,8</sub> | 16,9 % ± 0,7 · <sub>v4.2: 17,2 % ± 0,7</sub> |
+| Vuelos ganados por quien cierra | > 60 % | ⚠ 62,5 % ± 0,3 · <sub>v4.2: ⚠ 90,3 % ± 0,3</sub> | 56,1 % ± 0,4 · <sub>v4.2: ⚠ 77,6 % ± 0,4</sub> | 42,8 % ± 0,3 · <sub>v4.2: ⚠ 65,2 % ± 0,4</sub> | 32,2 % ± 0,4 · <sub>v4.2: 54,5 % ± 0,4</sub> | 26,9 % ± 0,4 · <sub>v4.2: 44,8 % ± 0,4</sub> |
+| Peso del bonus de cierre sobre las migas repartidas en el vuelo | > 40 % | 0,0 % ± 0,0 · <sub>v4.2: ⚠ 76,4 % ± 0,3</sub> | 17,2 % ± 0,1 · <sub>v4.2: ⚠ 63,8 % ± 0,3</sub> | 19,2 % ± 0,1 · <sub>v4.2: ⚠ 52,8 % ± 0,3</sub> | 12,8 % ± 0,1 · <sub>v4.2: ⚠ 44,0 % ± 0,2</sub> | 10,9 % ± 0,1 · <sub>v4.2: 36,3 % ± 0,2</sub> |
 
 - Vuelos cerrados por quien no robó ninguna carta: Ya no es umbral (decisión del autor): el cierre se controla con la penalización y con pasar.
 
@@ -146,19 +145,19 @@ Cada celda: **propuesta** · <sub>v4.2</sub>.
 |---|---|---|---|---|---|---|
 | Turnos con una sola jugada posible (carta + objetivo) | > 40 % | 0,0 % ± 0,0 · <sub>v4.2: 29,3 % ± 0,2</sub> | 0,0 % ± 0,0 · <sub>v4.2: 23,9 % ± 0,1</sub> | 0,0 % ± 0,0 · <sub>v4.2: 21,5 % ± 0,1</sub> | 0,0 % ± 0,0 · <sub>v4.2: 19,8 % ± 0,1</sub> | 0,2 % ± 0,0 · <sub>v4.2: 18,6 % ± 0,1</sub> |
 | Turnos con un solo tipo de carta jugable | informar | 0,0 % ± 0,0 · <sub>v4.2: 29,3 % ± 0,2</sub> | 0,0 % ± 0,0 · <sub>v4.2: 24,7 % ± 0,1</sub> | 0,0 % ± 0,0 · <sub>v4.2: 22,2 % ± 0,1</sub> | 0,0 % ± 0,0 · <sub>v4.2: 20,4 % ± 0,1</sub> | 0,2 % ± 0,0 · <sub>v4.2: 19,0 % ± 0,1</sub> |
-| Turnos en los que se juega una Paloma gris | informar | 24,3 % ± 0,1 · <sub>v4.2: 31,8 % ± 0,1</sub> | 26,2 % ± 0,1 · <sub>v4.2: 31,6 % ± 0,2</sub> | 27,2 % ± 0,1 · <sub>v4.2: 31,5 % ± 0,1</sub> | 28,7 % ± 0,1 · <sub>v4.2: 31,5 % ± 0,1</sub> | 28,8 % ± 0,1 · <sub>v4.2: 31,2 % ± 0,1</sub> |
-| Equilibrada contra Azar (enfrentamientos ganados) | < 60 % o > 90 % | ⚠ 94,8 % ± 0,4 · <sub>v4.2: 63,8 % ± 0,9</sub> | 89,3 % ± 0,4 · <sub>v4.2: 63,8 % ± 0,7</sub> | 84,8 % ± 0,4 · <sub>v4.2: 66,5 % ± 0,5</sub> | 79,2 % ± 0,3 · <sub>v4.2: 68,5 % ± 0,4</sub> | 77,6 % ± 0,3 · <sub>v4.2: 70,2 % ± 0,3</sub> |
+| Turnos en los que se juega una Paloma gris | informar | 24,3 % ± 0,1 · <sub>v4.2: 31,8 % ± 0,1</sub> | 28,2 % ± 0,1 · <sub>v4.2: 31,6 % ± 0,2</sub> | 27,2 % ± 0,1 · <sub>v4.2: 31,5 % ± 0,1</sub> | 28,7 % ± 0,1 · <sub>v4.2: 31,5 % ± 0,1</sub> | 28,8 % ± 0,1 · <sub>v4.2: 31,2 % ± 0,1</sub> |
+| Equilibrada contra Azar (enfrentamientos ganados) | < 60 % o > 90 % | ⚠ 94,8 % ± 0,4 · <sub>v4.2: 63,8 % ± 0,9</sub> | 88,7 % ± 0,4 · <sub>v4.2: 63,8 % ± 0,7</sub> | 84,8 % ± 0,4 · <sub>v4.2: 66,5 % ± 0,5</sub> | 79,2 % ± 0,3 · <sub>v4.2: 68,5 % ± 0,4</sub> | 77,6 % ± 0,3 · <sub>v4.2: 70,2 % ± 0,3</sub> |
 
 ### 4. ¿Hay tensión hasta el final?
 
 | Medida | Revisar si | 2 jug. | 3 jug. | 4 jug. | 5 jug. | 6 jug. |
 |---|---|---|---|---|---|---|
-| Partidas decididas antes del último vuelo | > 25 % | 8,9 % ± 0,6 (umbral ventaja > 16) · <sub>v4.2: 15,2 % ± 0,7 (umbral ventaja > 6)</sub> | 12,7 % ± 0,7 (umbral ventaja > 10) · <sub>v4.2: 3,4 % ± 0,4 (umbral ventaja > 7)</sub> | 15,8 % ± 0,7 (umbral ventaja > 8) · <sub>v4.2: 6,8 % ± 0,5 (umbral ventaja > 7)</sub> | 8,0 % ± 0,5 (umbral ventaja > 9) · <sub>v4.2: 7,6 % ± 0,5 (umbral ventaja > 8)</sub> | 8,2 % ± 0,5 (umbral ventaja > 9) · <sub>v4.2: 11,2 % ± 0,6 (umbral ventaja > 8)</sub> |
-| El líder tras el penúltimo vuelo gana la partida | informar | 90,5 % ± 0,6 · <sub>v4.2: 80,8 % ± 0,8</sub> | 84,2 % ± 0,7 · <sub>v4.2: 75,7 % ± 0,9</sub> | 83,2 % ± 0,8 · <sub>v4.2: 75,8 % ± 0,9</sub> | 77,0 % ± 0,9 · <sub>v4.2: 77,5 % ± 0,9</sub> | 73,6 % ± 0,9 · <sub>v4.2: 79,9 % ± 0,8</sub> |
-| Remontadas (gana quien iba último a mitad de partida) | informar | 13,8 % ± 0,7 · <sub>v4.2: 16,7 % ± 0,7</sub> | 8,3 % ± 0,5 · <sub>v4.2: 28,5 % ± 0,9</sub> | 6,4 % ± 0,5 · <sub>v4.2: 11,0 % ± 0,6</sub> | 7,7 % ± 0,5 · <sub>v4.2: 11,9 % ± 0,6</sub> | 6,2 % ± 0,5 · <sub>v4.2: 5,4 % ± 0,4</sub> |
-| Cambios de líder por partida (máx.) | informar | 1,1 ± 0,0 (11) · <sub>v4.2: 0,2 ± 0,0 (6)</sub> | 1,7 ± 0,0 (9) · <sub>v4.2: 0,3 ± 0,0 (5)</sub> | 2,1 ± 0,0 (10) · <sub>v4.2: 0,7 ± 0,0 (5)</sub> | 2,8 ± 0,0 (10) · <sub>v4.2: 1,1 ± 0,0 (6)</sub> | 3,4 ± 0,0 (12) · <sub>v4.2: 1,5 ± 0,0 (8)</sub> |
-| Diferencia final 1.º–2.º: media (mediana, P90) | informar | 8,8 ± 0,2 (7, 18) · <sub>v4.2: 4,2 ± 0,1 (4, 9)</sub> | 6,3 ± 0,1 (5, 13) · <sub>v4.2: 3,0 ± 0,0 (2, 7)</sub> | 5,3 ± 0,1 (4, 11) · <sub>v4.2: 3,4 ± 0,1 (3, 7)</sub> | 4,4 ± 0,1 (4, 10) · <sub>v4.2: 3,8 ± 0,1 (3, 8)</sub> | 4,3 ± 0,1 (3, 10) · <sub>v4.2: 4,4 ± 0,1 (3, 10)</sub> |
-| Vuelos en los que una carta da > 50 % de las migas del vuelo | > 50 % | 30,2 % ± 0,4 · <sub>v4.2: 12,7 % ± 0,3</sub> | 23,4 % ± 0,3 · <sub>v4.2: 20,6 % ± 0,5</sub> | 31,3 % ± 0,3 · <sub>v4.2: 26,9 % ± 0,4</sub> | 26,3 % ± 0,4 · <sub>v4.2: 30,8 % ± 0,4</sub> | 22,1 % ± 0,4 · <sub>v4.2: 33,3 % ± 0,4</sub> |
+| Partidas decididas antes del último vuelo | > 25 % | 8,9 % ± 0,6 (umbral ventaja > 16) · <sub>v4.2: 15,2 % ± 0,7 (umbral ventaja > 6)</sub> | 10,8 % ± 0,6 (umbral ventaja > 11) · <sub>v4.2: 3,4 % ± 0,4 (umbral ventaja > 7)</sub> | 15,8 % ± 0,7 (umbral ventaja > 8) · <sub>v4.2: 6,8 % ± 0,5 (umbral ventaja > 7)</sub> | 8,0 % ± 0,5 (umbral ventaja > 9) · <sub>v4.2: 7,6 % ± 0,5 (umbral ventaja > 8)</sub> | 8,2 % ± 0,5 (umbral ventaja > 9) · <sub>v4.2: 11,2 % ± 0,6 (umbral ventaja > 8)</sub> |
+| El líder tras el penúltimo vuelo gana la partida | informar | 90,5 % ± 0,6 · <sub>v4.2: 80,8 % ± 0,8</sub> | 83,4 % ± 0,8 · <sub>v4.2: 75,7 % ± 0,9</sub> | 83,2 % ± 0,8 · <sub>v4.2: 75,8 % ± 0,9</sub> | 77,0 % ± 0,9 · <sub>v4.2: 77,5 % ± 0,9</sub> | 73,6 % ± 0,9 · <sub>v4.2: 79,9 % ± 0,8</sub> |
+| Remontadas (gana quien iba último a mitad de partida) | informar | 13,8 % ± 0,7 · <sub>v4.2: 16,7 % ± 0,7</sub> | 8,1 % ± 0,5 · <sub>v4.2: 28,5 % ± 0,9</sub> | 6,4 % ± 0,5 · <sub>v4.2: 11,0 % ± 0,6</sub> | 7,7 % ± 0,5 · <sub>v4.2: 11,9 % ± 0,6</sub> | 6,2 % ± 0,5 · <sub>v4.2: 5,4 % ± 0,4</sub> |
+| Cambios de líder por partida (máx.) | informar | 1,1 ± 0,0 (11) · <sub>v4.2: 0,2 ± 0,0 (6)</sub> | 1,7 ± 0,0 (11) · <sub>v4.2: 0,3 ± 0,0 (5)</sub> | 2,1 ± 0,0 (10) · <sub>v4.2: 0,7 ± 0,0 (5)</sub> | 2,8 ± 0,0 (10) · <sub>v4.2: 1,1 ± 0,0 (6)</sub> | 3,4 ± 0,0 (12) · <sub>v4.2: 1,5 ± 0,0 (8)</sub> |
+| Diferencia final 1.º–2.º: media (mediana, P90) | informar | 8,8 ± 0,2 (7, 18) · <sub>v4.2: 4,2 ± 0,1 (4, 9)</sub> | 6,5 ± 0,1 (5, 14) · <sub>v4.2: 3,0 ± 0,0 (2, 7)</sub> | 5,3 ± 0,1 (4, 11) · <sub>v4.2: 3,4 ± 0,1 (3, 7)</sub> | 4,4 ± 0,1 (4, 10) · <sub>v4.2: 3,8 ± 0,1 (3, 8)</sub> | 4,3 ± 0,1 (3, 10) · <sub>v4.2: 4,4 ± 0,1 (3, 10)</sub> |
+| Vuelos en los que una carta da > 50 % de las migas del vuelo | > 50 % | 30,2 % ± 0,4 · <sub>v4.2: 12,7 % ± 0,3</sub> | 24,9 % ± 0,3 · <sub>v4.2: 20,6 % ± 0,5</sub> | 31,3 % ± 0,3 · <sub>v4.2: 26,9 % ± 0,4</sub> | 26,3 % ± 0,4 · <sub>v4.2: 30,8 % ± 0,4</sub> | 22,1 % ± 0,4 · <sub>v4.2: 33,3 % ± 0,4</sub> |
 | Partidas en las que nadie coge migas del centro | > 5 % | 0,03 % ± 0,03 · <sub>v4.2: ⚠ 7,88 % ± 0,53</sub> | 0,00 % ± 0,00 · <sub>v4.2: 4,41 % ± 0,40</sub> | 0,00 % ± 0,00 · <sub>v4.2: 0,27 % ± 0,10</sub> | 0,00 % ± 0,00 · <sub>v4.2: 0,00 % ± 0,00</sub> | 0,00 % ± 0,00 · <sub>v4.2: 0,00 % ± 0,00</sub> |
 
 - Partidas decididas antes del último vuelo: Decidida = el líder tras el penúltimo vuelo aventaja al 2.º en más que el P99 de lo que un jugador gana en un vuelo.
@@ -168,7 +167,7 @@ Cada celda: **propuesta** · <sub>v4.2</sub>.
 
 | Medida | Revisar si | 2 jug. | 3 jug. | 4 jug. | 5 jug. | 6 jug. |
 |---|---|---|---|---|---|---|
-| Patrón de vuelo más frecuente | > 50 % | 32,8 % (cierre · abuelo · gana quien cierra) · <sub>v4.2: ⚠ 52,7 % (cierre · ninguna · gana quien cierra)</sub> | 38,1 % (cierre · abuelo · gana quien cierra) · <sub>v4.2: 35,0 % (cierre · ninguna · gana quien cierra)</sub> | 33,7 % (cierre · abuelo · gana otro) · <sub>v4.2: 22,5 % (cierre · gaviota · gana quien cierra)</sub> | 42,9 % (cierre · abuelo · gana otro) · <sub>v4.2: 21,5 % (cierre · gaviota · gana quien cierra)</sub> | 46,0 % (cierre · abuelo · gana otro) · <sub>v4.2: 24,9 % (cierre · gaviota · gana otro)</sub> |
+| Patrón de vuelo más frecuente | > 50 % | 32,8 % (cierre · abuelo · gana quien cierra) · <sub>v4.2: ⚠ 52,7 % (cierre · ninguna · gana quien cierra)</sub> | 38,3 % (cierre · abuelo · gana quien cierra) · <sub>v4.2: 35,0 % (cierre · ninguna · gana quien cierra)</sub> | 33,7 % (cierre · abuelo · gana otro) · <sub>v4.2: 22,5 % (cierre · gaviota · gana quien cierra)</sub> | 42,9 % (cierre · abuelo · gana otro) · <sub>v4.2: 21,5 % (cierre · gaviota · gana quien cierra)</sub> | 46,0 % (cierre · abuelo · gana otro) · <sub>v4.2: 24,9 % (cierre · gaviota · gana otro)</sub> |
 
 - Patrón de vuelo más frecuente: Patrón = cómo acaba el vuelo · carta que más migas dio de golpe · si gana el vuelo quien cierra.
 
@@ -176,9 +175,9 @@ Cada celda: **propuesta** · <sub>v4.2</sub>.
 
 | Medida | Revisar si | 2 jug. | 3 jug. | 4 jug. | 5 jug. | 6 jug. |
 |---|---|---|---|---|---|---|
-| Índice de habilidad (0 % = todo cartas, 100 % = todo juego) | fuera de 40–60 % | 56,0 % ± 2,4 · <sub>v4.2: ⚠ 21,4 % ± 2,3</sub> | 55,5 % ± 1,5 · <sub>v4.2: ⚠ 16,9 % ± 1,6</sub> | 49,5 % ± 1,3 · <sub>v4.2: ⚠ 19,2 % ± 1,2</sub> | 46,6 % ± 1,1 · <sub>v4.2: ⚠ 19,1 % ± 1,0</sub> | 46,1 % ± 1,0 · <sub>v4.2: ⚠ 18,8 % ± 0,9</sub> |
-| Victorias de la buena jugadora (azar puro = 1/N) | informar | 78,0 % ± 1,2 (1/N = 50 %) · <sub>v4.2: 60,7 % ± 1,1 (1/N = 50 %)</sub> | 70,3 % ± 1,0 (1/N = 33 %) · <sub>v4.2: 44,6 % ± 1,0 (1/N = 33 %)</sub> | 62,2 % ± 1,0 (1/N = 25 %) · <sub>v4.2: 39,4 % ± 0,9 (1/N = 25 %)</sub> | 57,3 % ± 0,9 (1/N = 20 %) · <sub>v4.2: 35,3 % ± 0,8 (1/N = 20 %)</sub> | 55,0 % ± 0,8 (1/N = 17 %) · <sub>v4.2: 32,3 % ± 0,7 (1/N = 17 %)</sub> |
-| Remontada: gana yendo última a mitad de partida, buena / novata | buena < 2 × novata | 41,2 % ± 3,2 / 7,4 % ± 1,0 · <sub>v4.2: ⚠ 27,5 % ± 2,4 / 15,0 % ± 1,6</sub> | 27,9 % ± 4,2 / 3,3 % ± 0,5 · <sub>v4.2: ⚠ 21,8 % ± 2,8 / 11,7 % ± 1,5</sub> | 24,4 % ± 4,8 / 2,4 % ± 0,4 · <sub>v4.2: 13,1 % ± 2,1 / 6,0 % ± 0,8</sub> | 28,6 % ± 5,4 / 3,0 % ± 0,4 · <sub>v4.2: 11,6 % ± 2,4 / 5,1 % ± 0,7</sub> | 34,5 % ± 5,9 / 2,6 % ± 0,4 · <sub>v4.2: 9,4 % ± 1,9 / 3,1 % ± 0,5</sub> |
+| Índice de habilidad (0 % = todo cartas, 100 % = todo juego) | fuera de 40–60 % | 56,0 % ± 2,4 · <sub>v4.2: ⚠ 21,4 % ± 2,3</sub> | ⚠ 60,5 % ± 1,5 · <sub>v4.2: ⚠ 16,9 % ± 1,6</sub> | 49,5 % ± 1,3 · <sub>v4.2: ⚠ 19,2 % ± 1,2</sub> | 46,6 % ± 1,1 · <sub>v4.2: ⚠ 19,1 % ± 1,0</sub> | 46,1 % ± 1,0 · <sub>v4.2: ⚠ 18,8 % ± 0,9</sub> |
+| Victorias de la buena jugadora (azar puro = 1/N) | informar | 78,0 % ± 1,2 (1/N = 50 %) · <sub>v4.2: 60,7 % ± 1,1 (1/N = 50 %)</sub> | 73,7 % ± 1,0 (1/N = 33 %) · <sub>v4.2: 44,6 % ± 1,0 (1/N = 33 %)</sub> | 62,2 % ± 1,0 (1/N = 25 %) · <sub>v4.2: 39,4 % ± 0,9 (1/N = 25 %)</sub> | 57,3 % ± 0,9 (1/N = 20 %) · <sub>v4.2: 35,3 % ± 0,8 (1/N = 20 %)</sub> | 55,0 % ± 0,8 (1/N = 17 %) · <sub>v4.2: 32,3 % ± 0,7 (1/N = 17 %)</sub> |
+| Remontada: gana yendo última a mitad de partida, buena / novata | buena < 2 × novata | 41,2 % ± 3,2 / 7,4 % ± 1,0 · <sub>v4.2: ⚠ 27,5 % ± 2,4 / 15,0 % ± 1,6</sub> | 36,1 % ± 4,9 / 2,5 % ± 0,4 · <sub>v4.2: ⚠ 21,8 % ± 2,8 / 11,7 % ± 1,5</sub> | 24,4 % ± 4,8 / 2,4 % ± 0,4 · <sub>v4.2: 13,1 % ± 2,1 / 6,0 % ± 0,8</sub> | 28,6 % ± 5,4 / 3,0 % ± 0,4 · <sub>v4.2: 11,6 % ± 2,4 / 5,1 % ± 0,7</sub> | 34,5 % ± 5,9 / 2,6 % ± 0,4 · <sub>v4.2: 9,4 % ± 1,9 / 3,1 % ± 0,5</sub> |
 
 - Índice de habilidad (0 % = todo cartas, 100 % = todo juego): Cada reparto se juega N veces con las mismas cartas; Equilibrada (buena) se sienta cada vez en un asiento y el resto son Novatas. Índice = (victorias de la buena − 1/N) / (1 − 1/N).
 
@@ -187,7 +186,7 @@ Cada celda: **propuesta** · <sub>v4.2</sub>.
 ### Patrones de vuelo más frecuentes (propuesta)
 
 - 2 jug.: cierre · abuelo · gana quien cierra 32,8 %; cierre · ninguna · gana quien cierra 15,9 %; cierre · gaviota · gana quien cierra 14,5 %
-- 3 jug.: cierre · abuelo · gana quien cierra 38,1 %; cierre · abuelo · gana otro 22,4 %; cierre · gaviota · gana quien cierra 14,6 %
+- 3 jug.: cierre · abuelo · gana quien cierra 38,3 %; cierre · abuelo · gana otro 23,8 %; cierre · gaviota · gana quien cierra 14,8 %
 - 4 jug.: cierre · abuelo · gana otro 33,7 %; cierre · abuelo · gana quien cierra 31,2 %; cierre · gaviota · gana quien cierra 12,0 %
 - 5 jug.: cierre · abuelo · gana otro 42,9 %; cierre · abuelo · gana quien cierra 25,2 %; cierre · gaviota · gana otro 17,1 %
 - 6 jug.: cierre · abuelo · gana otro 46,0 %; cierre · abuelo · gana quien cierra 20,6 %; cierre · gaviota · gana otro 19,1 %
@@ -209,11 +208,11 @@ Cada celda: **propuesta** · <sub>v4.2</sub>.
 
 | Estrategia | Victorias × N | Azar | Acaparadora | Cerradora | Agresiva | Equilibrada |
 |---|---|---|---|---|---|---|
-| Azar | 0,18 ± 0,02 | — | 10 % ± 1 | 51 % ± 2 | 13 % ± 1 | 12 % ± 1 |
-| Acaparadora | 1,55 ± 0,04 | 90 % ± 1 | — | 80 % ± 1 | 54 % ± 2 | 54 % ± 2 |
-| Cerradora | 0,49 ± 0,03 | 49 % ± 2 | 20 % ± 1 | — | 22 % ± 1 | 20 % ± 1 |
-| Agresiva | 1,40 ± 0,04 | 87 % ± 1 | 46 % ± 2 | 78 % ± 1 | — | 50 % ± 2 |
-| Equilibrada | 1,38 ± 0,04 | 88 % ± 1 | 46 % ± 2 | 80 % ± 1 | 50 % ± 2 | — |
+| Azar | 0,19 ± 0,02 | — | 11 % ± 1 | 51 % ± 2 | 14 % ± 1 | 13 % ± 1 |
+| Acaparadora | 1,55 ± 0,04 | 89 % ± 1 | — | 81 % ± 1 | 55 % ± 2 | 54 % ± 2 |
+| Cerradora | 0,47 ± 0,03 | 49 % ± 2 | 19 % ± 1 | — | 23 % ± 1 | 19 % ± 1 |
+| Agresiva | 1,37 ± 0,04 | 86 % ± 1 | 45 % ± 2 | 77 % ± 1 | — | 48 % ± 2 |
+| Equilibrada | 1,43 ± 0,04 | 87 % ± 1 | 46 % ± 2 | 81 % ± 1 | 52 % ± 2 | — |
 
 **4 jugadores** — cuota de victoria por asiento × N (1,00 = reparto igualado) y enfrentamientos (fila gana a columna):
 
@@ -245,7 +244,7 @@ Cada celda: **propuesta** · <sub>v4.2</sub>.
 | Agresiva | 1,36 ± 0,04 | 76 % ± 1 | 45 % ± 1 | 80 % ± 1 | — | 48 % ± 1 |
 | Equilibrada | 1,38 ± 0,04 | 79 % ± 1 | 47 % ± 1 | 82 % ± 1 | 52 % ± 1 | — |
 
-**Equilibrada contra Azar** (asientos alternos): 2 jug. 94,8 % ± 0,4; 3 jug. 89,3 % ± 0,4; 4 jug. 84,8 % ± 0,4; 5 jug. 79,2 % ± 0,3; 6 jug. 77,6 % ± 0,3.
+**Equilibrada contra Azar** (asientos alternos): 2 jug. 94,8 % ± 0,4; 3 jug. 88,7 % ± 0,4; 4 jug. 84,8 % ± 0,4; 5 jug. 79,2 % ± 0,3; 6 jug. 77,6 % ± 0,3.
 
 ## 6. Cartas en la propuesta (medido)
 
@@ -353,7 +352,7 @@ Cada celda: **propuesta** · <sub>v4.2</sub>.
 
 ## 8. Cobertura de reglas (medido, todas las partidas)
 
-`gris` 14583217, `turno:roba` 2097443, `turno:nada` 36678, `cable:turno_bloqueado` 877473, `cierre:varias_manos` 46470, `vuelo:cierre` 2194081, `vuelo:bloqueo` 89919, `final:desempate_cartas` 41683, `final:empate_compartido` 5541, `escondite:en_turno` 342388, `contenedor:escondido` 17351, `panadero:sin_mazo` 13907, `horda:acepta` 623290, `horda:rechaza` 516485, `abuelo:estatua` 19595, `gaviota:estatua` 17803, `gaviota:blanca` 0, `gaviota:intercambio` 1368711, `cagada:blanca` 8525, `cagada:sin_migas` 562492, `mensajera:ultima_carta` 30020, `bandada:mano_vacia` 8676, `mesa:estatua` 21989, `mesa:centro_vacio` 160882, `mesa:todos` 74139, `mesa:sorteo` 207091, `lluvia:descarta` 1474132, `ninos:no_hay_para_todos` 10585, `pasar` 3830421, `cierre:penalizado` 296706, `escondite:bandada` 7412, `escondite:cable` 11828, `escondite:cagada` 75417, `escondite:coja` 22372, `escondite:contenedor` 15299, `escondite:lluvia` 14815, `escondite:mensajera` 7393, `escondite:ninos` 62434, `escondite:perro` 6122, `escondite:vueltas` 7837
+`gris` 14661070, `turno:roba` 2037292, `turno:nada` 36840, `cable:turno_bloqueado` 880513, `cierre:varias_manos` 46440, `vuelo:cierre` 2192459, `vuelo:bloqueo` 91541, `final:desempate_cartas` 41644, `final:empate_compartido` 5562, `escondite:en_turno` 344253, `contenedor:escondido` 17351, `panadero:sin_mazo` 14242, `horda:acepta` 623290, `horda:rechaza` 516485, `abuelo:estatua` 19595, `gaviota:estatua` 17803, `gaviota:blanca` 0, `gaviota:intercambio` 1373462, `cagada:blanca` 8525, `cagada:sin_migas` 561909, `mensajera:ultima_carta` 30020, `bandada:mano_vacia` 7072, `mesa:estatua` 21989, `mesa:centro_vacio` 131875, `mesa:todos` 58434, `mesa:sorteo` 169524, `lluvia:descarta` 1474132, `ninos:no_hay_para_todos` 10748, `pasar` 3831119, `cierre:penalizado` 297802, `escondite:bandada` 5242, `escondite:cable` 11929, `escondite:cagada` 76066, `escondite:coja` 22503, `escondite:contenedor` 15299, `escondite:lluvia` 14815, `escondite:mensajera` 7393, `escondite:ninos` 62783, `escondite:perro` 6122, `escondite:vueltas` 7897
 
 ## 9. Interpretación (OPINIÓN, no medido)
 
@@ -361,7 +360,7 @@ _Esto es **opinión** sobre las cifras del informe. No es una medida. Las reglas
 
 ### Lo que se buscaba y lo que se ha conseguido
 
-1. **Mitad estrategia y mitad suerte: conseguido.** Con la propuesta, el índice de habilidad queda entre el 46 % y el 56 % de 2 a 6 jugadores. En el manual v4.2 estaba entre el 17 % y el 21 %. El índice compara el mismo reparto jugado con la buena jugadora en cada asiento, así que separa "me han tocado buenas cartas" de "he jugado bien".
+1. **Mitad estrategia y mitad suerte: conseguido.** Con la propuesta, el índice de habilidad queda entre el 46 % y el 61 % de 2 a 6 jugadores. En el manual v4.2 estaba entre el 17 % y el 21 %. El índice compara el mismo reparto jugado con la buena jugadora en cada asiento, así que separa "me han tocado buenas cartas" de "he jugado bien".
 2. **Dar la vuelta al marcador jugando bien: conseguido.** Cuando la buena jugadora va última a mitad de partida, gana el 24–41 % de las veces; la novata, el 2–7 %.
 3. **Cerrar ya no es una carrera.** Quien cierra gana el vuelo el 27–63 % de las veces (en la v4.2, el 45–90 %), y el bonus casi no pesa. Correr a cerrar (Cerradora) es la peor estrategia después de Azar.
 4. **Botines más grandes.** Las migas pasan al nido solo a mitad de partida y al final, así que lo que hay en juego se multiplica por 2 o 3 respecto a pasar al nido cada vuelo, sin perder habilidad. Esto responde a la sensación de partida "monótona" con 2 jugadores. Si se nota en la mesa, no lo puedo medir.
@@ -370,10 +369,11 @@ _Esto es **opinión** sobre las cifras del informe. No es una medida. Las reglas
 
 ### Lo que sigue fuera de umbral
 
-1. **Con 2 jugadores, quien cierra gana el vuelo el 63 % de las veces (umbral 60 %).** No creo que sea un problema. Con 2 jugadores no hay bonus y cerrar sin ir primero se castiga, así que quien cierra suele ser quien ya iba ganando. Eso es lo que buscaba el autor: "no cerraré si no voy ganando". El umbral se pensó cuando cerrar era una carrera.
-2. **Con 2 jugadores, Equilibrada gana a Azar el 95 % de las veces (umbral 90 %).** El umbral avisa de un juego "resuelto". Pero el índice de habilidad (56 %) dice que las cartas siguen decidiendo casi la mitad de las partidas entre jugadores que piensan. Que un buen jugador gane casi siempre a quien juega al azar es lo esperable cuando la habilidad pesa la mitad. Para mí, ese umbral está pensado para el juego anterior.
-3. **"Acaparadora gana a todas".** Gana el 53–59 % de sus enfrentamientos. Con mi criterio (más del 50 % contando el margen de error), eso ya cuenta como dominar. Con el de más del 55 % contra todas, no domina. Qué cuenta como dominar lo decide el autor. Que acumular migas sea lo que mejor funciona encaja con el lema del manual.
-4. **"Tu Paloma blanca te impide jugar Gaviota" no ocurre nunca, y no puede ocurrir.** La Blanca se retira al empezar tu turno y la Gaviota solo se juega en tu turno. En el reglamento v5 se ha quitado esa frase.
+1. **Con 3 jugadores, el índice de habilidad es 60,5 % ± 1,5 (umbral 40–60 %).** Está en el borde: el margen de error cubre el 60 %. Con el mazo de 71 cartas bajaba al 42 % y con 66 quedaba en el 56 %. Se ha preferido 63 para tener solo dos versiones del mazo. La alternativa medida es el mazo de 66 cartas con 3 jugadores. No lo recomiendo: añade una tercera versión del mazo para bajar medio punto por encima del umbral.
+2. **Con 2 jugadores, quien cierra gana el vuelo el 63 % de las veces (umbral 60 %).** No creo que sea un problema. Con 2 jugadores no hay bonus y cerrar sin ir primero se castiga, así que quien cierra suele ser quien ya iba ganando. Eso es lo que buscaba el autor: "no cerraré si no voy ganando". El umbral se pensó cuando cerrar era una carrera.
+3. **Con 2 jugadores, Equilibrada gana a Azar el 95 % de las veces (umbral 90 %).** El umbral avisa de un juego "resuelto". Pero el índice de habilidad (56 %) dice que las cartas siguen decidiendo casi la mitad de las partidas entre jugadores que piensan. Que un buen jugador gane casi siempre a quien juega al azar es lo esperable cuando la habilidad pesa la mitad. Para mí, ese umbral está pensado para el juego anterior.
+4. **"Acaparadora gana a todas".** Gana el 53–59 % de sus enfrentamientos. Con mi criterio (más del 50 % contando el margen de error), eso ya cuenta como dominar. Con el de más del 55 % contra todas, no domina. Qué cuenta como dominar lo decide el autor. Que acumular migas sea lo que mejor funciona encaja con el lema del manual.
+5. **"Tu Paloma blanca te impide jugar Gaviota" no ocurre nunca, y no puede ocurrir.** La Blanca se retira al empezar tu turno y la Gaviota solo se juega en tu turno. En el reglamento v5 se ha quitado esa frase.
 
 ### Riesgos que el simulador no puede medir
 
