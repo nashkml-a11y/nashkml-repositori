@@ -823,3 +823,29 @@ def test_variante_mazo_ultima_vuelta():
     assert not g.turno()                 # J2: último turno
     assert g.turno()                     # J1: último turno -> fin del vuelo
     assert g.r.cerrador == [None] and g.r.causa == ["mazo"]
+
+
+def test_variante_pasar_limite_de_mano():
+    cfg = _cfg(pasar=2, pasar_limite=8)
+    g = _mesa_cfg(cfg, [[G] * 6, [G]], mazo=[G] * 5, centro=1)
+    assert Jugada(C.PASAR) in g.legales(0)
+    g = _mesa_cfg(cfg, [[G] * 7, [G]], mazo=[G] * 5, centro=1)
+    assert Jugada(C.PASAR) not in g.legales(0)
+
+
+def test_variante_pasar_no_seguido():
+    g = _mesa_cfg(_cfg(pasar=2, pasar_no_seguido=True), [[G, G], [M, M, M]], mazo=[G] * 6, centro=1)
+    assert jugar(g, C.PASAR) is False and len(g.manos[0]) == 4
+    assert jugar(g, M) is False
+    assert Jugada(C.PASAR) not in g.legales(0)      # acaba de pasar
+    assert jugar(g, G) is False
+    assert jugar(g, M) is False
+    assert Jugada(C.PASAR) in g.legales(0)          # ya jugó entre medias
+
+
+@pytest.mark.parametrize("modo,quita", [("exceso", 8 - CFG.mano(2)), ("todas", 5)])
+def test_variante_mano_penal(modo, quita):
+    g = _mesa_cfg(_cfg(mano_penal=modo), [[G], [G] * 8], zonas=[0, 5], centro=1)
+    assert jugar(g, G)
+    assert g.r.ganancia[-1][1] == 5 - min(quita, 5)   # la zona empezó en 5 (montada a mano)
+    assert g.r.raros["mano_penalizada"] == 1

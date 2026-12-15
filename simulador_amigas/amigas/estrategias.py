@@ -101,7 +101,11 @@ def valorar(v, jug, w, rng):
     yo = v.yo
     if c == C.PASAR:
         # Pasar: no juegas y robas. Solo compensa si todo lo demás es peor (p. ej. cerrar perdiendo).
-        return -w.cierre * v.pasar - 0.5 + rng.random() * w.ruido
+        coste = 0.0
+        if v.mano_penal:  # variante: las cartas de más en la mano al cerrar restan migas
+            base = v.mano_ini if v.mano_penal == "exceso" else 0
+            coste = max(0, len(v.mano) + v.pasar - base) - max(0, len(v.mano) - base)
+        return -w.cierre * v.pasar - 0.5 - coste + rng.random() * w.ruido
     n = v.n
     est = v.estatua is not None
     mano_tras = len(v.mano) - 1

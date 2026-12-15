@@ -28,7 +28,7 @@ class Vista:
     __slots__ = ("yo", "n", "mano", "centro", "zonas", "nidos", "tamanos", "mazo",
                  "descarte", "estatua", "blanca", "cable", "conocidos", "vuelo",
                  "vuelos", "inicio", "activo", "turno_vuelo", "historial_horda",
-                 "blanca_total", "bonus", "pasar", "penal", "gaviota_otro")
+                 "blanca_total", "bonus", "pasar", "penal", "gaviota_otro", "mano_penal", "mano_ini")
 
     def total(self, j):
         return self.nidos[j] + self.zonas[j]
@@ -251,13 +251,17 @@ class Juego:
         v.penal = self.cfg.reglas.get("cierre_penal", 0)
         v.gaviota_otro = self.cfg.regla("gaviota_otro")
         v.pasar = self.cfg.reglas.get("pasar", 0)
+        v.mano_penal = self.cfg.reglas.get("mano_penal")
+        v.mano_ini = self.cfg.mano(self.n)
         return v
 
     # --------------------------------------------------------------- jugadas
     def legales(self, j):
         out = self._legales(j)
         k = self.cfg.reglas.get("pasar", 0)
-        if out and k and self.mazo:
+        lim = self.cfg.reglas.get("pasar_limite", 0)
+        if (out and k and self.mazo and not (lim and len(self.manos[j]) + k > lim)
+                and not (self.cfg.regla("pasar_no_seguido") and self._pasado[j])):
             out.append(Jugada(C.PASAR))  # variante: pasar robando k cartas
         return out
 
@@ -295,6 +299,7 @@ class Juego:
         self.descarte, self.en_juego, self.activos = [], [], []
         self._descarte_cnt = Counter()
         self.manos = [[] for _ in range(self.n)]
+        self._pasado = [False] * self.n
         self.conoc = [[Counter() for _ in range(self.n)] for _ in range(self.n)]
         for _ in range(self.cfg.mano(self.n)):
             for j in range(self.n):
@@ -381,6 +386,7 @@ class Juego:
             self._racha_max = max(self._racha_max, self._racha[p])
             if self.mazo:
                 self.robar(p, 1, "no puede jugar")
+                self._pasado[p] = False
                 self._sin_accion = 0
                 self.cov("turno:roba")
             else:
@@ -398,9 +404,11 @@ class Juego:
             if jug.carta == C.PASAR:
                 self.log(f"    {self.nom(p)} pasa")
                 self.robar(p, self.cfg.reglas["pasar"], "pasa")
+                self._pasado[p] = True
                 self.r.raros["pases"] += 1
                 self.cov("pasar")
             else:
+                self._pasado[p] = False
                 self.jugar(p, jug)
 
         # Fin de turno: termina el bloqueo de Cable sobre quien acaba de jugar.
@@ -498,6 +506,15 @@ class Juego:
         r.max_captura.append(self._max_captura)
         r.carta_top.append(self._carta_top)
         r.centro_cogido_vuelo.append(self._centro_cogido)
+        mp = self.cfg.reglas.get("mano_penal")
+        if mp:  # Variante: las cartas que te quedan en la mano (o las que pasan de la mano inicial) restan
+            for j in range(self.n):
+                exceso = len(self.manos[j]) - (self.cfg.mano(self.n) if mp == "exceso" else 0)
+                quita = min(max(0, exceso), self.zona(j))
+                if quita:
+                    self.mover(("zona", j), "reserva", quita, "cartas en la mano al cerrar")
+                    r.raros["mano_penalizada"] += 1
+                    self.cov("mano:penalizada")
         for a in list(self.activos):  # los efectos temporales desaparecen
             self._fin_activo(a, "fin del vuelo")
         # Variante banca_cada = K: las zonas solo pasan al nido cada K vuelos (y en el último).
