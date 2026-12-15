@@ -1,0 +1,8 @@
+3 jug. · 71 cartas: HABILIDAD 42.3 % ± 2.0 | min 15.6 | remonta buena 24 % / novata 4 %
+3 jug. · 66 cartas (actual): HABILIDAD 55.6 % ± 1.9 | min 16.6 | remonta buena 34 % / novata 3 %
+3 jug. · 63 cartas: HABILIDAD 59.2 % ± 1.8 | min 16.3 | remonta buena 29 % / novata 3 %
+2 jug.: migas fuera de la reserva a la vez: media del máximo 39 | P99 88 | máximo 114
+3 jug.: migas fuera de la reserva a la vez: media del máximo 45 | P99 83 | máximo 104
+4 jug.: migas fuera de la reserva a la vez: media del máximo 50 | P99 90 | máximo 113
+5 jug.: migas fuera de la reserva a la vez: media del máximo 49 | P99 68 | máximo 80
+6 jug.: migas fuera de la reserva a la vez: media del máximo 56 | P99 76 | máximo 89
