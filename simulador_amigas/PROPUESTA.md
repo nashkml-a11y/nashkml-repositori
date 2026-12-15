@@ -103,3 +103,25 @@ Con 4–6 jugadores, la habilidad sube con más vuelos, pero también la duraci�
 | 6 jug. | 3 / 5 / 6 | 19 / 25 / 28 % | 18 / 31 / 37 |
 
 **Interpretación (no medido):** con 4–6 jugadores, ningún cambio probado acerca la habilidad al 50 %. El techo parece venir de que un jugador influye poco cuando hay otros 3–5 jugando contra la mesa. Si es así, hay que aceptar menos habilidad con muchos jugadores o cambiar cómo se interactúa. No lo he demostrado.
+
+## Añadido: mazo según el número de jugadores (diciembre 2026)
+
+**Con 3 o más jugadores** se retiran 2 Contenedores, la Lluvia, la Horda, el Perro y la Mensajera, y se añade 1 Abuelo, con lo que quedan 66 cartas. Con 2 jugadores se juega con las 71. Muchos juegos publicados hacen esto, como 7 Wonders o Sushi Go Party.
+
+Para elegir las cartas, primero quité cada tipo, o añadí una copia, con 4 y 6 jugadores (`analisis/mazo_por_jugadores.txt`). Luego medí las combinaciones (`analisis/mazo_combinado.txt`) y las repetí con repartos nuevos (`analisis/mazo_validar.txt`, `analisis/mazo_3jug.txt`).
+
+Índice de habilidad en formato duplicado, sobre la propuesta con pasar 2 y penalización 2 (1.500 repartos, IC 95 % de ±1–3 puntos):
+
+| jugadores | mazo completo | mazo reducido | min (completo → reducido) |
+|---|---|---|---|
+| 2 | **51 %** | 65 % | 21 → 23 |
+| 3 | 39 % | **55 %** | 25 → 27 |
+| 4 | 25 % | **35 %** | 17 → 19 |
+| 5 | 22 % | **36 %** | 17 → 19 |
+| 6 | 19 % | **35 %** | 18 → 22 |
+
+Con un vuelo más, 4–6 jugadores llegan al 40–42 %, pero la partida dura 23–29 min.
+
+En los umbrales (`analisis/umbrales_mazo.txt`, 2.000 partidas por caso), ninguna medida empeora, excepto los vuelos en los que se agota el mazo con 6 jugadores: pasan del 2,9 % al 4,7 %, y ya estaban fuera de umbral.
+
+**Interpretación (no medido):** las cartas retiradas reparten azar o dan migas a quien juega después. Con muchos jugadores, eso diluye las decisiones. El Abuelo premia elegir el momento. Solo se ha medido con bots, Equilibrada contra Novata.

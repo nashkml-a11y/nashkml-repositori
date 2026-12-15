@@ -776,3 +776,12 @@ def test_variante_cierre_ajeno_sin_bonus():
                   [[C.LLUVIA, G, G], [G]], zonas=[0, 1], centro=1)
     assert jugar(g, C.LLUVIA)
     assert g.r.cerrador == [1] and g.r.ganancia[-1][1] == 1   # ni bonus ni penalización
+
+
+def test_ajuste_mazo_por_jugadores():
+    import dataclasses
+    cfg = dataclasses.replace(CFG, ajuste_mazo={6: {C.PERRO: -1, C.ABUELO: +1}})
+    assert cfg.para(4) is cfg
+    g = Juego(cfg, [E.Azar(random.Random(0)) for _ in range(6)], 1)
+    assert g.cfg.mazo[C.PERRO] == 0 and g.cfg.mazo[C.ABUELO] == CFG.mazo[C.ABUELO] + 1
+    partida(cfg, [E.Azar] * 6, 5)          # invariantes con el mazo ajustado

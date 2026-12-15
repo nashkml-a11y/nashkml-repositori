@@ -79,7 +79,7 @@ class Registro:
 
 class Juego:
     def __init__(self, cfg, estrategias, semilla, registro_texto=False, comprobar=True):
-        self.cfg = cfg
+        self.cfg = cfg = cfg.para(len(estrategias))   # mazo ajustado al nº de jugadores
         self.est = estrategias
         self.n = len(estrategias)
         if not 2 <= self.n <= 6:

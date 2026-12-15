@@ -1,0 +1,44 @@
+
+### 4 jugadores · referencia 22.7 % ± 2.0 · min 16.7
+  boda        | quitar  +0.9 | +1      +2.2
+  contenedor  | quitar  +3.1 | +1      +1.7
+  panadero    | quitar  +0.9 | +1      +1.9
+  horda       | quitar  +1.1 | +1      -0.8
+  abuelo      | quitar  -3.4 | +1      +0.6
+  gaviota     | quitar  +0.4 | +1      +1.4
+  cagada      | quitar  +0.1 | +1      +0.2
+  estatua     | quitar  +1.4 | +1      +1.2
+  escondite   | quitar  +0.9 | +1      +0.0
+  blanca      | quitar  +1.2 | +1      +0.2
+  cable       | quitar  +0.2 | +1      -0.0
+  caca        | quitar  -1.0 | +1      +0.1
+  mensajera   | quitar  +1.8 | +1      +0.4
+  bandada     | quitar  +0.4 | +1      +1.3
+  mesa        | quitar  +1.1 | +1      +2.0
+  lluvia      | quitar  +2.8 | +1      -1.8
+  perro       | quitar  -0.1 | +1      -0.6
+  coja        | quitar  -1.0 | +1      +1.4
+  ninos       | quitar  +0.1 | +1      +1.6
+  vueltas     | quitar  +3.0 | +1      +0.3
+
+### 6 jugadores · referencia 18.7 % ± 1.4 · min 18.4
+  boda        | quitar  -0.4 | +1      +0.4
+  contenedor  | quitar  +3.9 | +1      -0.8
+  panadero    | quitar  +0.7 | +1      +1.3
+  horda       | quitar  +3.3 | +1      -0.9
+  abuelo      | quitar  -6.4 | +1      +1.3
+  gaviota     | quitar  -1.7 | +1      +0.1
+  cagada      | quitar  -1.5 | +1      +0.7
+  estatua     | quitar  +2.2 | +1      -0.3
+  escondite   | quitar  -0.2 | +1      -0.3
+  blanca      | quitar  +0.3 | +1      +0.1
+  cable       | quitar  +1.5 | +1      +0.4
+  caca        | quitar  +0.4 | +1      +0.0
+  mensajera   | quitar  +2.3 | +1      -3.0
+  bandada     | quitar  -0.3 | +1      +0.6
+  mesa        | quitar  +0.3 | +1      +0.5
+  lluvia      | quitar  +3.2 | +1      -1.9
+  perro       | quitar  +2.8 | +1      -0.7
+  coja        | quitar  +0.8 | +1      +0.2
+  ninos       | quitar  +0.3 | +1      -0.1
+  vueltas     | quitar  +1.2 | +1      +0.1

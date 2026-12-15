@@ -50,7 +50,12 @@ def construir(base, spec):
 
 def _bloque(args):
     spec, tipo, n, s0, a, b = args
-    cfg = construir(config.cargar(), spec)
+    if "ruta" in spec:   # configuración completa desde un fichero (+ ajuste de mazo opcional)
+        cfg = dataclasses.replace(config.cargar(spec["ruta"]), nombre=spec["nombre"])
+        if "ajuste_mazo" in spec:
+            cfg = dataclasses.replace(cfg, ajuste_mazo=spec["ajuste_mazo"])
+    else:
+        cfg = construir(config.cargar(), spec)
     col = Colector()
     for i in range(a, b):
         s = s0 + i

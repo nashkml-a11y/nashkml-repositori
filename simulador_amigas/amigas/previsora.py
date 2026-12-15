@@ -67,7 +67,7 @@ class Previsora(E.Equilibrada):
         for o in v.cable:
             activos.append(Activo(C.CABLE, (o - 1) % n, o)); en_juego.append(C.CABLE)
         vistas = Counter(v.mano) + v.descarte + Counter(en_juego)
-        ocultas = Counter(cfg.mazo) - vistas
+        ocultas = Counter(cfg.para(n).mazo) - vistas
         manos = [None] * n
         manos[v.yo] = list(v.mano)
         for j in range(n):

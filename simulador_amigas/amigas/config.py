@@ -1,5 +1,6 @@
 """Carga de configuración (mazo, jugadores, vuelos, cartas por mano)."""
 import tomllib
+import dataclasses
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -19,6 +20,19 @@ class Config:
     segundos_preparar_vuelo: float = 60
     nombre: str = "v4.2"
     reglas: dict = field(default_factory=dict)  # variantes de reglas (todas apagadas en v4.2)
+    ajuste_mazo: dict = field(default_factory=dict)  # {n_jugadores: {carta: +/-copias}}
+
+    def para(self, n):
+        """La configuración con el mazo ajustado a n jugadores (sin ajuste: la misma)."""
+        aj = self.ajuste_mazo.get(n)
+        if not aj:
+            return self
+        m = dict(self.mazo)
+        for k, v in aj.items():
+            m[k] = m.get(k, 0) + v
+            if m[k] < 0:
+                raise ValueError(f"Ajuste de mazo imposible: {k} quedaría en {m[k]}")
+        return dataclasses.replace(self, mazo=m, ajuste_mazo={})
 
     def mano(self, n):
         c = self.cartas_por_mano
@@ -54,7 +68,7 @@ class Config:
             vu.update(vuelos)
         return Config(m, self.cartas_por_mano, self.bonus_cierre, self.fichas_por_vuelo,
                       vu, self.segundos_por_turno, self.segundos_preparar_vuelo, nombre,
-                      dict(self.reglas))
+                      dict(self.reglas), dict(self.ajuste_mazo))
 
 
 def cargar(ruta=None):
@@ -83,4 +97,6 @@ def cargar(ruta=None):
         segundos_preparar_vuelo=t.get("segundos_preparar_vuelo", 60),
         reglas=dict(d.get("reglas", {})),
         nombre=d.get("nombre", "v4.2"),
+        ajuste_mazo={int(n): {k: int(v) for k, v in aj.items()}
+                     for n, aj in d.get("ajuste_mazo", {}).items()},
     )

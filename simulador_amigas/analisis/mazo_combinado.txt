@@ -1,0 +1,8 @@
+4 jug. · referencia                                 (71 cartas): HABILIDAD  22.5 % ± 1.4 | min 16.8 | turnos muertos  7.7 % | quien cierra gana el vuelo  43 % | remonta: buena 14.6 % vs novata  5.4 %
+4 jug. · sin Contenedor ni Lluvia                   (68 cartas): HABILIDAD  27.1 % ± 1.4 | min 17.8 | turnos muertos  9.4 % | quien cierra gana el vuelo  47 % | remonta: buena 18.8 % vs novata  4.6 %
+4 jug. · + sin Vueltas ni Mensajera                 (66 cartas): HABILIDAD  30.3 % ± 1.5 | min 17.9 | turnos muertos  9.6 % | quien cierra gana el vuelo  46 % | remonta: buena 15.6 % vs novata  3.9 %
+4 jug. · B + 6 vuelos                               (66 cartas): HABILIDAD  36.1 % ± 1.5 | min 26.9 | turnos muertos  9.7 % | quien cierra gana el vuelo  47 % | remonta: buena 19.1 % vs novata  3.9 %
+6 jug. · referencia                                 (71 cartas): HABILIDAD  19.5 % ± 1.0 | min 18.4 | turnos muertos  5.9 % | quien cierra gana el vuelo  23 % | remonta: buena 21.2 % vs novata  4.2 %
+6 jug. · sin Contenedor ni Lluvia                   (68 cartas): HABILIDAD  23.7 % ± 1.1 | min 20.4 | turnos muertos  7.3 % | quien cierra gana el vuelo  26 % | remonta: buena 26.3 % vs novata  5.9 %
+6 jug. · + sin Horda/Perro/Mensajera, +1 Abuelo     (66 cartas): HABILIDAD  35.4 % ± 1.2 | min 21.8 | turnos muertos  6.8 % | quien cierra gana el vuelo  26 % | remonta: buena 22.8 % vs novata  4.7 %
+6 jug. · B + 5 vuelos                               (66 cartas): HABILIDAD  45.6 % ± 1.2 | min 36.3 | turnos muertos  6.9 % | quien cierra gana el vuelo  27 % | remonta: buena 31.2 % vs novata  2.7 %

@@ -1,0 +1,11 @@
+4 jug. · referencia                   (71 cartas, 4 vuelos): HABILIDAD  24.7 % ± 1.5 | min 16.9 | turnos muertos  7.7 % | remonta: buena 14.8 % vs novata  5.2 %
+4 jug. · B4                           (66 cartas, 4 vuelos): HABILIDAD  31.0 % ± 1.5 | min 17.9 | turnos muertos  9.4 % | remonta: buena 20.0 % vs novata  4.1 %
+4 jug. · B6 en 4 jug.                 (66 cartas, 4 vuelos): HABILIDAD  35.4 % ± 1.5 | min 18.6 | turnos muertos  9.2 % | remonta: buena 22.2 % vs novata  3.7 %
+4 jug. · B6 + sin Vueltas             (65 cartas, 4 vuelos): HABILIDAD  35.7 % ± 1.5 | min 18.8 | turnos muertos  9.4 % | remonta: buena 19.5 % vs novata  3.9 %
+4 jug. · B6 + sin Vueltas, 5 vuelos   (65 cartas, 5 vuelos): HABILIDAD  40.5 % ± 1.5 | min 23.4 | turnos muertos  9.5 % | remonta: buena 27.9 % vs novata  4.3 %
+5 jug. · referencia                   (71 cartas, 3 vuelos): HABILIDAD  22.2 % ± 1.2 | min 16.6 | turnos muertos  5.9 % | remonta: buena 25.9 % vs novata  6.8 %
+5 jug. · B6                           (66 cartas, 3 vuelos): HABILIDAD  36.5 % ± 1.3 | min 18.9 | turnos muertos  7.0 % | remonta: buena 34.8 % vs novata  5.3 %
+5 jug. · B6, 4 vuelos                 (66 cartas, 4 vuelos): HABILIDAD  41.8 % ± 1.3 | min 25.2 | turnos muertos  7.1 % | remonta: buena 20.6 % vs novata  2.1 %
+6 jug. · referencia                   (71 cartas, 3 vuelos): HABILIDAD  19.3 % ± 1.1 | min 18.5 | turnos muertos  5.8 % | remonta: buena 21.1 % vs novata  5.1 %
+6 jug. · B6                           (66 cartas, 3 vuelos): HABILIDAD  35.2 % ± 1.2 | min 21.8 | turnos muertos  6.8 % | remonta: buena 28.0 % vs novata  4.5 %
+6 jug. · B6, 4 vuelos                 (66 cartas, 4 vuelos): HABILIDAD  40.4 % ± 1.1 | min 29.1 | turnos muertos  6.8 % | remonta: buena 20.1 % vs novata  2.1 %

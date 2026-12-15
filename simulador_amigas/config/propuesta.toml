@@ -64,3 +64,33 @@ cierre_penal = 2         # si cierras en tu turno sin ir primero: sin bonus y pi
 [tiempo]
 segundos_por_turno = 10
 segundos_preparar_vuelo = 60
+
+# Con 3 o más jugadores se retiran 6 cartas que reparten azar y se añade 1 Abuelo (66 cartas).
+[ajuste_mazo.3]
+contenedor = -2
+lluvia = -1
+horda = -1
+perro = -1
+mensajera = -1
+abuelo = 1
+[ajuste_mazo.4]
+contenedor = -2
+lluvia = -1
+horda = -1
+perro = -1
+mensajera = -1
+abuelo = 1
+[ajuste_mazo.5]
+contenedor = -2
+lluvia = -1
+horda = -1
+perro = -1
+mensajera = -1
+abuelo = 1
+[ajuste_mazo.6]
+contenedor = -2
+lluvia = -1
+horda = -1
+perro = -1
+mensajera = -1
+abuelo = 1
