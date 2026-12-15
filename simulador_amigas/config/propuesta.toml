@@ -44,9 +44,9 @@ fichas_por_vuelo = 35
 [vuelos]
 "2" = 6
 "3" = 6
-"4" = 4
-"5" = 3
-"6" = 3
+"4" = 7
+"5" = 5
+"6" = 5
 
 [reglas]
 centro_reparto = true    # al cerrar, el centro se reparte a partes iguales
@@ -62,7 +62,7 @@ pasar = 2                # en vez de jugar, puedes pasar robando 2 (si queda maz
 cierre_penal = 2         # si cierras en tu turno sin ir primero: sin bonus y pierdes 2 migas (como Cabo)
 
 [tiempo]
-segundos_por_turno = 10
+segundos_por_turno = 5         # media de un jugador real, dato del autor
 segundos_preparar_vuelo = 60
 
 # Con 3 jugadores se retiran 6 cartas que reparten azar y se añade 1 Abuelo (66 cartas).

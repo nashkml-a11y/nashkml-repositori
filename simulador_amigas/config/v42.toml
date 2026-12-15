@@ -40,5 +40,5 @@ fichas_por_vuelo = 35
 
 # SUPUESTOS para convertir turnos en minutos (no vienen del manual)
 [tiempo]
-segundos_por_turno = 10
+segundos_por_turno = 5         # media de un jugador real, dato del autor
 segundos_preparar_vuelo = 60

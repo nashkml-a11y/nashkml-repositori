@@ -146,3 +146,22 @@ En los umbrales (`analisis/umbrales_mazo2.txt`) ninguna medida empeora, excepto 
 - 4–6 jugadores: 63 cartas.
 
 **Riesgo no medido:** con 4–6 jugadores quedan 12 tipos de carta especial de los 20 originales. El juego pierde variedad y sorpresa, y el simulador no puede decir si eso lo hace menos divertido. Hay que probarlo con personas.
+
+### Vuelos y duración (con 5 s por turno, dato del autor)
+
+El autor dio dos datos: un jugador tarda de media **5 s en tirar una carta**, y es normal que la partida dure más cuando hay más jugadores. Antes suponía 10 s por turno. El minuto por vuelo para preparar la mesa sigue siendo una suposición mía.
+
+| jugadores | cartas | vuelos | habilidad | min |
+|---|---|---|---|---|
+| 2 | 71 | 6 | 49 % ± 2,8 | 14 |
+| 3 | 66 | 6 | 54 % ± 1,9 | 17 |
+| 4 | 63 | **7** | 50 % ± 1,5 | 19 |
+| 5 | 63 | **5** | 50 % ± 1,3 | 18 |
+| 6 | 63 | **5** | 48 % ± 1,1 | 20 |
+
+Datos en `analisis/vuelos_63_5s.txt`.
+
+Los umbrales están en `analisis/umbrales_final.txt`. Lo que cambia respecto a la tabla anterior:
+
+- **Remontadas:** con 5 y 6 jugadores caen por debajo del 10 % (6–7 %). Es el precio de la habilidad: con más vuelos, ir último a mitad de partida pesa más.
+- **Mazo agotado con 6 jugadores:** sigue fuera de umbral (5,4 %).
