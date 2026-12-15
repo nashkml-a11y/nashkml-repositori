@@ -1,0 +1,362 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>¿Jugamos A-migas? — Reglamento v5.0</title>
+<style>
+  @page { size: A4; margin: 18mm 17mm 20mm 17mm; }
+  :root { --tinta:#2b2b2b; --gris:#6b6b6b; --acento:#b5651d; --suave:#f6efe6; --linea:#d9cbb8; }
+  * { box-sizing: border-box; }
+  body { font-family: "DejaVu Sans", "Helvetica", sans-serif; color: var(--tinta); font-size: 9.2pt; line-height: 1.32; margin: 0; }
+  h1 { font-size: 30pt; line-height: 1.05; margin: 0 0 4mm; letter-spacing: .5px; }
+  h2 { font-size: 14pt; color: var(--acento); margin: 0 0 2.2mm; padding-bottom: 1.5mm; border-bottom: 1.5px solid var(--linea); }
+  h3 { font-size: 10.5pt; margin: 3.2mm 0 1.2mm; }
+  p { margin: 0 0 2.2mm; }
+  .seccion { page-break-before: always; }
+  .etiqueta { font-size: 8pt; letter-spacing: 1.5px; text-transform: uppercase; color: var(--gris); margin-bottom: 1.2mm; }
+  .portada { text-align: left; padding-top: 18mm; }
+  .portada .lema { font-size: 13pt; color: var(--gris); margin-bottom: 10mm; }
+  .datos { display: flex; gap: 10mm; margin: 6mm 0 10mm; }
+  .datos div { border-top: 3px solid var(--acento); padding-top: 2mm; min-width: 35mm; }
+  .datos b { font-size: 18pt; display: block; }
+  .datos span { font-size: 8.5pt; letter-spacing: 1px; color: var(--gris); text-transform: uppercase; }
+  .caja { background: var(--suave); border-left: 4px solid var(--acento); padding: 2.2mm 3.5mm; margin: 2.2mm 0; break-inside: avoid; }
+  .caja b.t { display: block; margin-bottom: 1mm; }
+  .nuevo { display:inline-block; font-size: 7pt; font-weight: bold; color: #fff; background: var(--acento); border-radius: 2px; padding: 0 1.4mm; margin-left: 1.5mm; vertical-align: 1px; letter-spacing: .5px; }
+  table { border-collapse: collapse; width: 100%; margin: 2mm 0 3mm; font-size: 8.8pt; break-inside: avoid; }
+  th, td { border-bottom: 1px solid var(--linea); padding: .9mm 2mm; text-align: left; vertical-align: top; }
+  th { background: var(--suave); font-weight: bold; }
+  td.c, th.c { text-align: center; }
+  ol, ul { margin: 0 0 2.5mm; padding-left: 6mm; }
+  li { margin-bottom: .6mm; }
+  .carta { border: 1px solid var(--linea); border-radius: 2.5mm; padding: 1.6mm 3mm; margin: 0 0 1.8mm; break-inside: avoid; }
+  .carta .cab { display: flex; justify-content: space-between; align-items: baseline; }
+  .carta .nom { font-weight: bold; font-size: 9.8pt; }
+  .carta .cop { font-size: 8.5pt; color: var(--gris); white-space: nowrap; }
+  .carta .ef { font-weight: bold; margin: .4mm 0 .3mm; }
+  .carta .det { font-size: 8.6pt; color: #444; margin: 0; }
+  .carta .uso { font-size: 8.3pt; color: var(--acento); margin-top: .8mm; }
+  .dos { columns: 2; column-gap: 7mm; }
+  .faq p { margin-bottom: 2.6mm; break-inside: avoid; }
+  .faq b { display: block; }
+  .tira { font-family: "DejaVu Sans Mono", monospace; font-size: 10pt; }
+  .peq { font-size: 8.8pt; color: var(--gris); }
+</style>
+</head>
+<body>
+
+<!-- ============================================================ PORTADA -->
+<div class="portada">
+  <div class="etiqueta">Manual de juego · Reglamento v5.0</div>
+  <h1>¿JUGAMOS<br>A-MIGAS?</h1>
+  <div class="lema">Un juego de palomas urbanas, migas de pan y pequeñas maldades.</div>
+  <div class="datos">
+    <div><b>2–6</b><span>jugadores</span></div>
+    <div><b>15–25</b><span>minutos</span></div>
+    <div><b>8+</b><span>edad</span></div>
+  </div>
+
+  <h2>El objetivo</h2>
+  <p>Consigue más migas de pan que los demás. La partida se divide en <b>vuelos</b>: cada vuelo se juega por turnos hasta que alguien se queda sin cartas. Las migas que ganas en cada vuelo se guardan en tu <b>nido</b> a mitad de partida y al final. Gana quien tenga más migas en su nido cuando termina el último vuelo.</p>
+
+  <div class="caja"><b class="t">No confundas cerrar con ganar</b>
+  Vaciar tu mano termina el vuelo, pero cerrar cuando no vas primero <b>se paga</b>. Las migas deciden quién gana. ¡No todo lo que vuela acaba comiendo!</div>
+
+  <h3>Contenido</h3>
+  <table>
+    <tr><td>1. Componentes y preparación</td><td class="c">2</td></tr>
+    <tr><td>2. Tu turno</td><td class="c">3</td></tr>
+    <tr><td>3. Cartas especiales: generación y robo</td><td class="c">4</td></tr>
+    <tr><td>4. Cartas especiales: control</td><td class="c">5</td></tr>
+    <tr><td>5. Cartas especiales: caos e información</td><td class="c">6</td></tr>
+    <tr><td>6. Final del vuelo, nido y puntuación</td><td class="c">7</td></tr>
+    <tr><td>7. Dudas frecuentes y consejos</td><td class="c">8</td></tr>
+    <tr><td>8. Inventario y referencia rápida</td><td class="c">9</td></tr>
+  </table>
+  <p class="peq">Las reglas marcadas con <span class="nuevo">NUEVO</span> cambian respecto a la versión 4.2.</p>
+</div>
+
+<!-- ============================================================ 1. PREPARACIÓN -->
+<div class="seccion">
+  <div class="etiqueta">1 · Preparación</div>
+  <h2>Antes de que vuelen</h2>
+
+  <h3>Componentes</h3>
+  <ul>
+    <li><b>72 cartas</b>: 22 Palomas grises, 21 Palomas con miga y 29 cartas especiales (20 tipos). El inventario completo está en la página 9.</li>
+    <li><b>Unas 100 fichas de miga</b> <span class="nuevo">NUEVO</span>. Las que se ganan se quedan en las zonas y los nidos: lo normal es acabar con 40–55 fuera de la reserva, pero en partidas muy generosas se pasa de 100. Si se acaban, usad fichas de valor 5 para cambiar.</li>
+    <li><b>1 marcador de vuelos</b> y la tira de vuelos de la referencia rápida (página 9) <span class="nuevo">NUEVO</span>.</li>
+  </ul>
+
+  <h3>El mazo según el número de jugadores <span class="nuevo">NUEVO</span></h3>
+  <p>Antes de la partida, apartad a la caja las cartas que no se usan. No vuelven a entrar hasta la siguiente partida.</p>
+  <table>
+    <tr><th>Jugadores</th><th>Apartad</th><th class="c">Cartas en juego</th></tr>
+    <tr><td>2</td><td>1 Abuelo del banco</td><td class="c">71</td></tr>
+    <tr><td>3</td><td>2 Contenedores de basura, Lluvia, Horda de palomas, Perro al ataque y Paloma mensajera</td><td class="c">66</td></tr>
+    <tr><td>4, 5 o 6</td><td>Lo mismo que con 3, y además Mesa de restaurante, Estatua llena de cacas y Bandada en la plaza</td><td class="c">63</td></tr>
+  </table>
+
+  <h3>La partida según el número de jugadores <span class="nuevo">NUEVO</span></h3>
+  <table>
+    <tr><th>Jugadores</th><th class="c">2</th><th class="c">3</th><th class="c">4</th><th class="c">5</th><th class="c">6</th></tr>
+    <tr><td>Cartas por mano</td><td class="c">6</td><td class="c">6</td><td class="c">5</td><td class="c">6</td><td class="c">6</td></tr>
+    <tr><td>Vuelos por partida</td><td class="c">6</td><td class="c">6</td><td class="c">7</td><td class="c">5</td><td class="c">5</td></tr>
+    <tr><td>Al nido tras los vuelos</td><td class="c">3.º y 6.º</td><td class="c">3.º y 6.º</td><td class="c">4.º y 7.º</td><td class="c">3.º y 5.º</td><td class="c">3.º y 5.º</td></tr>
+    <tr><td>Bonus de cierre</td><td class="c">0</td><td class="c">+1</td><td class="c">+1</td><td class="c">+1</td><td class="c">+1</td></tr>
+  </table>
+
+  <h3>Preparar cada vuelo</h3>
+  <ol>
+    <li>Recoged todas las cartas, barajadlas en un único mazo y repartid las cartas por mano que indica la tabla. Cada uno mira su mano en secreto.</li>
+    <li>Dejad el resto boca abajo como mazo de robo, con sitio al lado para el descarte boca arriba.</li>
+    <li>El centro empieza vacío. <b>Las zonas personales se conservan</b> hasta que toque pasar al nido <span class="nuevo">NUEVO</span>.</li>
+    <li>Elegid quién empieza. En el primer vuelo, al azar. En los siguientes empieza <b>quien tiene menos migas</b> (nido + zona personal); si hay empate, el primero a la izquierda de quien empezó el vuelo anterior <span class="nuevo">NUEVO</span>. Los turnos van en sentido horario.</li>
+  </ol>
+
+  <h3>Las zonas de la mesa</h3>
+  <table>
+    <tr><th>Zona</th><th>Qué hay</th></tr>
+    <tr><td>Mazo</td><td>Cartas por robar, boca abajo</td></tr>
+    <tr><td>Descarte</td><td>Cartas usadas, boca arriba; no se vuelven a usar en ese vuelo</td></tr>
+    <tr><td>Centro</td><td>Migas que no son de nadie</td></tr>
+    <tr><td>Zona personal</td><td>Tus migas ganadas desde la última vez que pasaste al nido. Las cartas pueden quitártelas</td></tr>
+    <tr><td>Nido</td><td>Migas guardadas; ninguna carta las toca</td></tr>
+    <tr><td>Reserva</td><td>Fichas sin usar; las migas eliminadas vuelven aquí</td></tr>
+  </table>
+</div>
+
+<!-- ============================================================ 2. TU TURNO -->
+<div class="seccion">
+  <div class="etiqueta">2 · Tu turno</div>
+  <h2>Tu turno, paso a paso</h2>
+
+  <div class="caja"><b class="t">La regla de oro</b>
+  Si tienes una carta que puedas jugar, debes jugar una <b>o pasar</b> <span class="nuevo">NUEVO</span>. Si hay varias, tú eliges.</div>
+
+  <h3>¿Qué puedes hacer?</h3>
+  <ul>
+    <li><b>Paloma gris</b>: solo si hay al menos 1 miga en el centro y ninguna carta te lo impide. No tiene efecto: no gastas ni coges esa miga. <b>No puede ser tu última carta</b>: no se cierra con una Paloma gris <span class="nuevo">NUEVO</span>.</li>
+    <li><b>Paloma con miga</b>: salvo que una carta te lo impida. Coloca 1 ficha de la reserva en el centro.</li>
+    <li><b>Carta especial</b>: siempre, aunque su efecto no tenga resultado.</li>
+    <li><b>Pasar</b> <span class="nuevo">NUEVO</span>: en vez de jugar, robas 2 cartas (o 1, si solo queda una) y tu turno termina. Solo puedes pasar si queda mazo y tienes alguna carta que podrías jugar.</li>
+  </ul>
+
+  <h3>Secuencia</h3>
+  <ol>
+    <li>Elige una carta y colócala boca arriba (o anuncia que pasas).</li>
+    <li>Resuelve todo su efecto. Quien pueda y quiera usar Escondite lo declara antes de que el efecto le alcance.</li>
+    <li>Descarta la carta. Si su efecto dura, déjala visible delante de ti hasta que termine.</li>
+    <li>Comprueba las manos. Si alguien no tiene cartas, el vuelo termina (página 7). Si no, juega el siguiente. No robes carta adicional.</li>
+  </ol>
+
+  <h3>Si no puedes jugar ninguna carta</h3>
+  <p>Roba 1 carta del mazo y tu turno termina, aunque la carta nueva se pueda jugar. Si el mazo está vacío, no robas. No hay límite de cartas en mano.</p>
+
+  <h3>Cuando se roba la última carta del mazo <span class="nuevo">NUEVO</span></h3>
+  <p>Avisad en voz alta. A partir de ahí, <b>cada jugador, también quien la robó, juega un último turno</b>. Si nadie se queda sin cartas en esa vuelta, el vuelo termina <b>sin bonus</b> y se resuelve como siempre (página 7).</p>
+
+  <div class="caja"><b class="t">Ejemplo: centro vacío</b>
+  Solo tienes Palomas grises y el centro está vacío: no puedes jugar nada, así que robas una carta y termina tu turno. No puedes pasar.</div>
+
+  <div class="caja"><b class="t">Ejemplo: turno con opciones</b>
+  Hay 2 migas en el centro. Tienes una Paloma gris, una con miga y Perro al ataque. Si juegas la gris, no pasa nada: las 2 migas siguen ahí. Si prefieres guardar tus cartas, puedes pasar y robar 2.</div>
+
+  <div class="caja"><b class="t">Ejemplo: ¿cierro o paso?</b>
+  Te queda una sola carta, un Abuelo, y vas segundo en migas. Si lo juegas, coges el centro y cierras el vuelo; si aun así no vas primero, pagarás la penalización (página 7). Quizá te convenga pasar, robar 2 y esperar un centro mejor.</div>
+</div>
+
+<!-- ============================================================ 3. GENERACIÓN Y ROBO -->
+<div class="seccion">
+  <div class="etiqueta">3 · Cartas especiales</div>
+  <h2>Generación y robo</h2>
+  <p>Si faltan cartas para robar, se usan las disponibles. «Otro jugador» nunca puedes ser tú.</p>
+
+  <h3>Generación</h3>
+  <div class="carta"><div class="cab"><span class="nom">Boda de palomas</span><span class="cop">2 copias</span></div>
+    <div class="ef">Añade 2 migas al centro.</div><p class="det">Se toman de la reserva. No las cobras.</p></div>
+  <div class="carta"><div class="cab"><span class="nom">Contenedor de basura</span><span class="cop">2 copias</span></div>
+    <div class="ef">Añade 3 migas al centro. El siguiente jugador roba 2 cartas.</div><p class="det">Primero se colocan las migas; después roba quien va a tu izquierda y juega su turno con normalidad.</p>
+    <div class="uso">Solo con 2 jugadores.</div></div>
+  <div class="carta"><div class="cab"><span class="nom">Panadero descuidado</span><span class="cop">2 copias</span></div>
+    <div class="ef">Añade 1 miga al centro y roba 1 carta.</div><p class="det">No puedes jugar la carta robada en este turno. Sin mazo, solo añades la miga.</p></div>
+  <div class="carta"><div class="cab"><span class="nom">Horda de palomas</span><span class="cop">1 copia</span></div>
+    <div class="ef">Todos pueden jugar 1 Paloma con miga.</div><p class="det">Pregunta a cada jugador, tú incluido, en el orden que elijas. Cada uno acepta o no, sin revelar su mano. Quien acepta añade 1 miga al centro y descarta la carta. No es un turno extra.</p>
+    <div class="uso">Solo con 2 jugadores.</div></div>
+
+  <h3>Robo</h3>
+  <div class="carta"><div class="cab"><span class="nom">Abuelo del banco</span><span class="cop">5 copias (4 con 2 jugadores)</span></div>
+    <div class="ef">Coge todas las migas del centro.</div><p class="det">Pásalas a tu zona personal.</p></div>
+  <div class="carta"><div class="cab"><span class="nom">Gaviota atracadora</span><span class="cop">2 copias</span></div>
+    <div class="ef">Intercambia todas tus migas con todas las del centro.</div><p class="det">Solo las de tu zona personal; el nido no se toca. Vale aunque una de las dos zonas esté vacía. Si tienes 2 y el centro 5, acabas con 5 y el centro con 2.</p></div>
+  <div class="carta"><div class="cab"><span class="nom">Cagada en el hombro</span><span class="cop">2 copias</span></div>
+    <div class="ef">Elige otro jugador y coge 1 de sus migas.</div><p class="det">De su zona personal. Si no tiene, coges 1 del centro <span class="nuevo">NUEVO</span>; si el centro también está vacío, no coges nada.</p></div>
+</div>
+
+<!-- ============================================================ 4. CONTROL -->
+<div class="seccion">
+  <div class="etiqueta">4 · Cartas especiales</div>
+  <h2>Control</h2>
+
+  <div class="carta"><div class="cab"><span class="nom">Estatua llena de cacas</span><span class="cop">1 copia</span></div>
+    <div class="ef">Hasta tu próximo turno, nadie puede jugar Palomas, ni grises ni con miga. <span class="nuevo">NUEVO</span></div><p class="det">Tampoco tú. Déjala delante de ti; se retira al empezar tu siguiente turno. Las cartas especiales se pueden jugar con normalidad.</p>
+    <div class="uso">Solo con 2 o 3 jugadores.</div></div>
+  <div class="carta"><div class="cab"><span class="nom">Escondite</span><span class="cop">1 copia</span></div>
+    <div class="ef">Ignora el efecto de una carta de otro jugador que te afecte.</div><p class="det">Ver «Cómo funciona el Escondite», abajo.</p></div>
+  <div class="carta"><div class="cab"><span class="nom">Paloma blanca</span><span class="cop">1 copia</span></div>
+    <div class="ef">Coge 1 miga del centro. Hasta tu próximo turno, no puedes perder migas y ninguna carta de otro jugador te afecta. <span class="nuevo">NUEVO</span></div><p class="det">Déjala delante de ti como un escudo; se retira al empezar tu siguiente turno. Te protege de las mismas cartas que el Escondite, pero sin gastarlo. Puedes seguir ganando migas.</p></div>
+  <div class="carta"><div class="cab"><span class="nom">En el cable de luz</span><span class="cop">1 copia</span></div>
+    <div class="ef">Elige otro jugador: no puede jugar Palomas, ni grises ni con miga, en su próximo turno. <span class="nuevo">NUEVO</span></div><p class="det">Puede jugar otra carta o pasar. Si no puede hacer nada, roba 1 y termina. El bloqueo acaba con ese turno.</p></div>
+  <div class="carta"><div class="cab"><span class="nom">Caca en el parabrisas</span><span class="cop">1 copia</span></div>
+    <div class="ef">Quita 2 migas del centro.</div><p class="det">Si hay menos, quita las que haya. Vuelven a la reserva. Nadie las cobra.</p></div>
+
+  <div class="caja"><b class="t">Cómo funciona el Escondite</b>
+  <p><b>Sirve contra:</b> Contenedor de basura (no robas), Cagada en el hombro, En el cable de luz, Paloma mensajera, Bandada en la plaza, Lluvia, Perro al ataque, Paloma coja, Niños corriendo y Palomas dando vueltas.</p>
+  <p>Se juega fuera de tu turno, antes de que el efecto te alcance, y se descarta. No robas otra. Solo te protege a ti: a los demás se les aplica el efecto. En un intercambio, si te proteges, no se intercambia nada. También puedes jugarlo en tu turno, sin efecto.</p>
+  <p style="margin:0">Si el Escondite era tu última carta, al jugarlo te quedas sin cartas y cierras el vuelo.</p></div>
+</div>
+
+<!-- ============================================================ 5. CAOS E INFORMACIÓN -->
+<div class="seccion">
+  <div class="etiqueta">5 · Cartas especiales</div>
+  <h2>Caos e información</h2>
+
+  <div class="carta"><div class="cab"><span class="nom">Paloma mensajera</span><span class="cop">1 copia</span></div>
+    <div class="ef">Intercambia toda tu mano con la de otro jugador.</div><p class="det">A la vez y sin mostrarlas. Es obligatorio. Si era tu última carta, no hay intercambio: te quedas sin cartas y cierras tú <span class="nuevo">NUEVO</span>.</p>
+    <div class="uso">Solo con 2 jugadores.</div></div>
+  <div class="carta"><div class="cab"><span class="nom">Bandada en la plaza</span><span class="cop">1 copia</span></div>
+    <div class="ef">Intercambia 1 carta al azar con otro jugador.</div><p class="det">Sacad cada carta boca abajo y miradla después. Si una mano está vacía, no hay intercambio.</p>
+    <div class="uso">Solo con 2 o 3 jugadores.</div></div>
+  <div class="carta"><div class="cab"><span class="nom">Mesa de restaurante</span><span class="cop">1 copia</span></div>
+    <div class="ef">Todos intentan coger 1 miga del centro a la vez.</div><p class="det">Tú cuentas «¡tres, dos, uno, miga!». Máximo una por persona. Si dos agarran la misma, es de quien la tocó primero.</p>
+    <div class="uso">Solo con 2 o 3 jugadores.</div></div>
+  <div class="carta"><div class="cab"><span class="nom">Lluvia</span><span class="cop">1 copia</span></div>
+    <div class="ef">Todos descartan 1 carta.</div><p class="det">Incluido tú. Cada uno elige cuál, a la vez y sin ver lo que eligen los demás. Las cartas descartadas no hacen efecto.</p>
+    <div class="uso">Solo con 2 jugadores.</div></div>
+  <div class="carta"><div class="cab"><span class="nom">Perro al ataque</span><span class="cop">1 copia</span></div>
+    <div class="ef">Elige otro jugador: descarta 1 carta al azar.</div><p class="det">Se mezcla su mano boca abajo y se saca una, que va al descarte sin efecto.</p>
+    <div class="uso">Solo con 2 jugadores.</div></div>
+  <div class="carta"><div class="cab"><span class="nom">Paloma coja</span><span class="cop">1 copia</span></div>
+    <div class="ef">Elige otro jugador: roba 1 carta.</div><p class="det">Si no queda mazo, no roba.</p></div>
+  <div class="carta"><div class="cab"><span class="nom">Niños corriendo</span><span class="cop">1 copia</span></div>
+    <div class="ef">Todos roban 1 carta.</div><p class="det">Incluido tú. Si no hay para todos, se reparten en sentido horario empezando por ti.</p></div>
+
+  <h3>Información</h3>
+  <div class="carta"><div class="cab"><span class="nom">Palomas dando vueltas</span><span class="cop">1 copia</span></div>
+    <div class="ef">Mira la mano de otro jugador.</div><p class="det">Solo tú. No cambias ni te quedas ninguna carta.</p></div>
+</div>
+
+<!-- ============================================================ 6. FINAL DEL VUELO -->
+<div class="seccion">
+  <div class="etiqueta">6 · Puntuación</div>
+  <h2>Cuando se acaba el vuelo</h2>
+  <p>El vuelo termina de una de estas tres formas:</p>
+  <ul>
+    <li><b>Alguien se queda sin cartas</b>, por jugar la última o por un efecto: <b>cierra</b> el vuelo. Se comprueba después de resolver todo el efecto; una mano vacía que el propio efecto vuelve a llenar no cuenta. Si hay varias manos vacías, cierra quien se quedó primero sin cartas; si fue a la vez, el primero en sentido horario empezando por quien jugó.</li>
+    <li><b>Se acaba la última vuelta</b> después de robar la última carta del mazo <span class="nuevo">NUEVO</span>: nadie cierra.</li>
+    <li><b>Bloqueo total</b>: en una vuelta completa nadie puede jugar ni robar. Nadie cierra.</li>
+  </ul>
+
+  <h3>Resolución, en este orden</h3>
+  <ol>
+    <li><b>Bonus</b>: quien cierra recibe de la reserva el bonus de cierre (0 con 2 jugadores, +1 con 3 o más), <b>salvo</b> que tenga que pagar la penalización. Si nadie cierra, no hay bonus.</li>
+    <li><b>Centro</b> <span class="nuevo">NUEVO</span>: las migas del centro se reparten a partes iguales entre todos los jugadores, a su zona personal. Las que sobran vuelven a la reserva. <i>Ejemplo: con 3 jugadores y 7 migas, cada uno coge 2 y 1 vuelve a la reserva.</i></li>
+    <li><b>Nido</b> <span class="nuevo">NUEVO</span>: <b>solo a mitad de partida y en el último vuelo</b> (mirad la tabla de la página 2 o la tira de vuelos), cada jugador pasa todas las migas de su zona personal a su nido. En los demás vuelos, las zonas personales se quedan como están.</li>
+    <li>Avanzad el marcador de vuelos y preparad el siguiente vuelo. Los efectos temporales desaparecen.</li>
+  </ol>
+
+  <div class="caja"><b class="t">Cerrar sin ir primero se paga <span class="nuevo">NUEVO</span></b>
+  Si te quedas sin cartas <b>en tu propio turno</b> y, sumando el bonus, tienes en tu zona personal <b>menos migas que algún otro jugador</b>, no cobras el bonus y devuelves 2 migas de tu zona a la reserva (o las que tengas, si son menos). En el último vuelo se cuenta zona + nido. Si empatas con el que más tiene, no pagas.<br>
+  Si te quedas sin cartas fuera de tu turno (por un efecto de otro jugador o jugando el Escondite), no pagas y cobras el bonus.</div>
+
+  <div class="caja"><b class="t">Ejemplo (3 jugadores, bonus +1)</b>
+  Ana tiene 4 migas en su zona, Bruno 6 y Clara 3. En su turno, Ana juega su última carta: 4 + 1 = 5, menos que las 6 de Bruno. Ana no cobra el bonus y devuelve 2 migas: se queda con 2. Si Ana hubiera tenido 5 migas, 5 + 1 = 6 empataría con Bruno: cobraría el bonus y acabaría con 6.</div>
+
+  <h3>Ganar la partida</h3>
+  <p>Tras el último vuelo, y después de pasar las zonas al nido, gana quien tenga más migas en su nido. En caso de empate, quien tenga menos cartas al acabar el último vuelo. Si persiste, comparten la victoria.</p>
+</div>
+
+<!-- ============================================================ 7. DUDAS -->
+<div class="seccion">
+  <div class="etiqueta">7 · Consulta</div>
+  <h2>Dudas frecuentes</h2>
+  <div class="dos faq">
+    <p><b>¿La Paloma gris me da una miga?</b>No. No tiene efecto.</p>
+    <p><b>¿Puedo jugar el Abuelo con el centro vacío?</b>Sí. Las especiales se pueden jugar aunque no produzcan efecto.</p>
+    <p><b>¿Puedo jugar la carta que acabo de robar?</b>No en ese turno.</p>
+    <p><b>¿Puedo pasar si no tengo ninguna carta jugable?</b>No: en ese caso robas 1 y terminas, como siempre.</p>
+    <p><b>¿Puedo pasar con el mazo vacío?</b>No.</p>
+    <p><b>¿Robar al pasar cuenta para la última carta del mazo?</b>Sí. Si al pasar robas la última, empieza la última vuelta.</p>
+    <p><b>¿Puedo mirar el descarte o enseñar mi mano?</b>El descarte es público. La mano es secreta.</p>
+    <p><b>¿Puedo coger migas sin carta?</b>No. Solo cuando una carta jugada lo permite, o en el reparto del centro al final del vuelo.</p>
+    <p><b>¿Qué significa «todos»?</b>Incluye a quien juega la carta.</p>
+    <p><b>¿Puedo cerrar descartando por Lluvia o Perro?</b>Sí. Quedarte sin cartas por un efecto también cierra el vuelo, y en ese caso no pagas penalización.</p>
+    <p><b>¿Puedo perder migas de mi nido?</b>Nunca. Ninguna carta toca el nido. Solo arriesgas tu zona personal.</p>
+    <p><b>¿Cuándo es «la mitad»?</b>La tabla de la página 2 lo dice para cada número de jugadores. Usad la tira de vuelos y el marcador.</p>
+    <p><b>¿«Ir primero» cuenta el nido?</b>Solo en el último vuelo. En los demás se comparan las zonas personales.</p>
+    <p><b>¿Hasta cuándo duran la Estatua y la Paloma blanca?</b>Hasta que empieza el siguiente turno de quien la jugó.</p>
+  </div>
+
+  <h3>Consejos</h3>
+  <ul>
+    <li>Las Palomas grises sirven para soltar cartas: úsalas cuando haya migas en el centro.</li>
+    <li>Guarda el Abuelo para un centro abundante.</li>
+    <li>La Gaviota atracadora es fantástica si tienes pocas migas y peligrosa si tienes muchas. Como tu zona crece varios vuelos seguidos, vigila cuándo te arriesgas.</li>
+    <li>No cierres si no vas primero: pasa y roba, o guarda tu última carta jugable.</li>
+    <li>Justo antes de pasar al nido es cuando más migas hay en juego: protégelas con la Paloma blanca o el Escondite.</li>
+  </ul>
+</div>
+
+<!-- ============================================================ 8. INVENTARIO -->
+<div class="seccion">
+  <div class="etiqueta">8 · Inventario</div>
+  <h2>El mazo completo</h2>
+  <table>
+    <tr><th>Carta</th><th>Categoría</th><th class="c">Cantidad</th><th>Se usa con</th></tr>
+    <tr><td>Paloma gris</td><td>Base</td><td class="c">22</td><td>2–6</td></tr>
+    <tr><td>Paloma con miga</td><td>Base</td><td class="c">21</td><td>2–6</td></tr>
+    <tr><td>Boda de palomas</td><td>Generación</td><td class="c">2</td><td>2–6</td></tr>
+    <tr><td>Contenedor de basura</td><td>Generación</td><td class="c">2</td><td>2</td></tr>
+    <tr><td>Panadero descuidado</td><td>Generación</td><td class="c">2</td><td>2–6</td></tr>
+    <tr><td>Horda de palomas</td><td>Generación</td><td class="c">1</td><td>2</td></tr>
+    <tr><td>Abuelo del banco</td><td>Robo</td><td class="c">5</td><td>2–6 (4 copias con 2)</td></tr>
+    <tr><td>Gaviota atracadora</td><td>Robo</td><td class="c">2</td><td>2–6</td></tr>
+    <tr><td>Cagada en el hombro</td><td>Robo</td><td class="c">2</td><td>2–6</td></tr>
+    <tr><td>Estatua llena de cacas</td><td>Control</td><td class="c">1</td><td>2–3</td></tr>
+    <tr><td>Escondite</td><td>Control</td><td class="c">1</td><td>2–6</td></tr>
+    <tr><td>Paloma blanca</td><td>Control</td><td class="c">1</td><td>2–6</td></tr>
+    <tr><td>En el cable de luz</td><td>Control</td><td class="c">1</td><td>2–6</td></tr>
+    <tr><td>Caca en el parabrisas</td><td>Control</td><td class="c">1</td><td>2–6</td></tr>
+    <tr><td>Paloma mensajera</td><td>Caos</td><td class="c">1</td><td>2</td></tr>
+    <tr><td>Bandada en la plaza</td><td>Caos</td><td class="c">1</td><td>2–3</td></tr>
+    <tr><td>Mesa de restaurante</td><td>Caos</td><td class="c">1</td><td>2–3</td></tr>
+    <tr><td>Lluvia</td><td>Caos</td><td class="c">1</td><td>2</td></tr>
+    <tr><td>Perro al ataque</td><td>Caos</td><td class="c">1</td><td>2</td></tr>
+    <tr><td>Paloma coja</td><td>Caos</td><td class="c">1</td><td>2–6</td></tr>
+    <tr><td>Niños corriendo</td><td>Caos</td><td class="c">1</td><td>2–6</td></tr>
+    <tr><td>Palomas dando vueltas</td><td>Información</td><td class="c">1</td><td>2–6</td></tr>
+    <tr><th>TOTAL</th><th></th><th class="c">72</th><th>71 / 66 / 63 en juego</th></tr>
+  </table>
+
+  <div class="caja"><b class="t">Referencia rápida</b>
+  <b>Vuelo:</b> mano según jugadores (6; 5 con 4), centro vacío, las zonas personales se conservan.
+  <b>Turno:</b> juega una carta o pasa robando 2; si no puedes jugar, roba 1.
+  <b>Gris:</b> sin efecto; necesita una miga en el centro; no puede ser tu última carta.
+  <b>Con miga:</b> añade 1.
+  <b>Cierre:</b> primera mano vacía, bonus (0 con 2; +1 con 3+). Si cierras en tu turno sin ir primero: sin bonus y −2.
+  <b>Última carta del mazo:</b> una vuelta más y fin sin bonus.
+  <b>Fin del vuelo:</b> el centro se reparte; las zonas pasan al nido solo a mitad y al final.
+  <b>Partida:</b> gana el nido más grande.</div>
+
+  <h3>Tira de vuelos <span class="nuevo">NUEVO</span></h3>
+  <p class="peq">Avanzad el marcador al acabar cada vuelo. ◆ = al acabar ese vuelo, las zonas pasan al nido.</p>
+  <table class="tira">
+    <tr><th>Jugadores</th><th>Vuelos</th></tr>
+    <tr><td>2 y 3</td><td>1 · 2 · 3◆ · 4 · 5 · 6◆</td></tr>
+    <tr><td>4</td><td>1 · 2 · 3 · 4◆ · 5 · 6 · 7◆</td></tr>
+    <tr><td>5 y 6</td><td>1 · 2 · 3◆ · 4 · 5◆</td></tr>
+  </table>
+</div>
+
+</body>
+</html>

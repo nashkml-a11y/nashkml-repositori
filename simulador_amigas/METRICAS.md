@@ -9,7 +9,8 @@ Los umbrales son ajustables. "Revisar" significa que el informe lo marca como pr
 | Minutos estimados (5 s por turno, dato del autor; 60 s por vuelo, supuesto) | fuera de 15–30 min |
 | Turnos en los que solo se roba o no se hace nada | > 20 % |
 | Racha máxima de turnos muertos de un jugador | ≥ 4 seguidos en > 5 % de los vuelos |
-| Vuelos acabados por bloqueo total o con el mazo agotado | > 1 % |
+| Vuelos acabados por bloqueo total | > 1 % |
+| Vuelos en los que se agota el mazo | > 1 % en la v4.2; informar en la propuesta, donde al agotarse se juega una última vuelta |
 
 ## 2. ¿Es demasiado corto o se gana sin jugar?
 | Medida | Revisar si |

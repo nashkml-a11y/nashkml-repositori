@@ -98,8 +98,13 @@ def filas(res, var="v4.2"):
         lambda n: pct(R(n)["racha4"], 2), lambda n: R(n)["racha4"][0] > 0.05)
     add(s1, "Vuelos acabados por bloqueo total", "> 1 %",
         lambda n: pct(R(n)["bloqueo"], 2), lambda n: R(n)["bloqueo"][0] > 0.01)
-    add(s1, "Vuelos en los que se agota el mazo", "> 1 %",
-        lambda n: pct(R(n)["mazo_agotado"], 2), lambda n: R(n)["mazo_agotado"][0] > 0.01)
+    ultima = var == "prop"   # en la propuesta, agotar el mazo es un final previsto (última vuelta)
+    add(s1, "Vuelos en los que se agota el mazo", "informar" if ultima else "> 1 %",
+        lambda n: pct(R(n)["mazo_agotado"], 2),
+        lambda n: (not ultima) and R(n)["mazo_agotado"][0] > 0.01,
+        "En la propuesta, al robar la última carta se juega una vuelta más y el vuelo acaba: "
+        "agotar el mazo es un final previsto, no un atasco. El atasco lo mide «bloqueo total»."
+        if ultima else "")
 
     # 2 -----------------------------------------------------------------
     s2 = "2. ¿Demasiado corto? ¿Se gana sin jugar?"

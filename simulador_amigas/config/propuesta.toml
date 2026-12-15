@@ -61,6 +61,7 @@ mensajera_ultima = true  # Mensajera como última carta: sin intercambio, cierra
 pasar = 2                # en vez de jugar, puedes pasar robando 2 (si queda mazo)
 cierre_penal = 2         # si cierras en tu turno sin ir primero: sin bonus y pierdes 2 migas (como Cabo)
 mazo_ultima_vuelta = true  # al robar la última carta, una vuelta más y el vuelo acaba sin bonus (como Hanabi)
+banca_cada = "mitad"     # las zonas pasan al nido solo a mitad de partida y al final
 
 [tiempo]
 segundos_por_turno = 5         # media de un jugador real, dato del autor
