@@ -54,6 +54,8 @@ def _bloque(args):
         cfg = dataclasses.replace(config.cargar(spec["ruta"]), nombre=spec["nombre"])
         if "ajuste_mazo" in spec:
             cfg = dataclasses.replace(cfg, ajuste_mazo=spec["ajuste_mazo"])
+        if "reglas" in spec:
+            cfg = dataclasses.replace(cfg, reglas={**cfg.reglas, **spec["reglas"]})
     else:
         cfg = construir(config.cargar(), spec)
     col = Colector()

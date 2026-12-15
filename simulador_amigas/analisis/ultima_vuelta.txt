@@ -1,0 +1,33 @@
+
+### propuesta
+  2 jug.: HABILIDAD  48.2 % ± 2.9 | min 13.7 | vueltas por vuelo: media  7.7, P95 15.5, máx 54.0 | vuelos acabados por el mazo 0 | remonta buena 42.6 % / novata 10.0 %
+  3 jug.: HABILIDAD  55.4 % ± 1.8 | min 16.5 | vueltas por vuelo: media  7.0, P95 11.7, máx 35.0 | vuelos acabados por el mazo 0 | remonta buena 33.5 % / novata  4.3 %
+  4 jug.: HABILIDAD  48.6 % ± 1.5 | min 19.4 | vueltas por vuelo: media  5.3, P95  8.2, máx 22.0 | vuelos acabados por el mazo 0 | remonta buena 27.7 % / novata  3.6 %
+  5 jug.: HABILIDAD  50.2 % ± 1.3 | min 17.7 | vueltas por vuelo: media  6.1, P95  8.0, máx 18.2 | vuelos acabados por el mazo 0 | remonta buena 31.3 % / novata  2.6 %
+  6 jug.: HABILIDAD  50.3 % ± 1.1 | min 19.9 | vueltas por vuelo: media  6.0, P95  7.3, máx 16.8 | vuelos acabados por el mazo 0 | remonta buena 33.9 % / novata  2.8 %
+
+### + última vuelta al agotar el mazo
+  2 jug.: HABILIDAD  48.1 % ± 2.9 | min 13.7 | vueltas por vuelo: media  7.7, P95 15.5, máx 53.5 | vuelos acabados por el mazo 1 | remonta buena 42.5 % / novata 10.0 %
+  3 jug.: HABILIDAD  55.4 % ± 1.8 | min 16.5 | vueltas por vuelo: media  7.0, P95 11.7, máx 32.0 | vuelos acabados por el mazo 1 | remonta buena 33.5 % / novata  4.3 %
+  4 jug.: HABILIDAD  48.6 % ± 1.5 | min 19.4 | vueltas por vuelo: media  5.3, P95  8.2, máx 22.0 | vuelos acabados por el mazo 0 | remonta buena 27.7 % / novata  3.6 %
+  5 jug.: HABILIDAD  50.2 % ± 1.3 | min 17.7 | vueltas por vuelo: media  6.1, P95  8.0, máx 17.2 | vuelos acabados por el mazo 9 | remonta buena 31.3 % / novata  2.6 %
+  6 jug.: HABILIDAD  50.4 % ± 1.1 | min 19.9 | vueltas por vuelo: media  6.0, P95  7.3, máx 12.7 | vuelos acabados por el mazo 24 | remonta buena 33.9 % / novata  2.8 %
+
+### + última vuelta + al nido a mitad y al final
+  2 jug.: HABILIDAD  56.2 % ± 2.7 | min 14.0 | vueltas por vuelo: media  8.0, P95 16.5, máx 52.5 | vuelos acabados por el mazo 29 | remonta buena 45.7 % / novata  8.2 %
+  3 jug.: HABILIDAD  53.8 % ± 1.8 | min 16.6 | vueltas por vuelo: media  7.1, P95 12.3, máx 33.0 | vuelos acabados por el mazo 9 | remonta buena 26.8 % / novata  3.7 %
+  4 jug.: HABILIDAD  49.8 % ± 1.4 | min 19.4 | vueltas por vuelo: media  5.3, P95  8.2, máx 22.8 | vuelos acabados por el mazo 5 | remonta buena 25.2 % / novata  2.5 %
+  5 jug.: HABILIDAD  48.9 % ± 1.3 | min 17.7 | vueltas por vuelo: media  6.1, P95  8.0, máx 17.2 | vuelos acabados por el mazo 7 | remonta buena 28.1 % / novata  2.6 %
+  6 jug.: HABILIDAD  45.1 % ± 1.1 | min 19.9 | vueltas por vuelo: media  5.9, P95  7.3, máx 12.8 | vuelos acabados por el mazo 26 | remonta buena 25.7 % / novata  2.0 %
+
+### Umbrales (2.000 partidas por caso, estrategias mezcladas)
+[   58 s] propuesta: 2 medidas fuera de umbral
+      - Vuelos en los que se agota el mazo: 2: 1,10 % ± 0,19 | 5: 1,47 % ± 0,24 | 6: 5,41 % ± 0,44
+      - Vuelos ganados por quien cierra: 2: 69,6 % ± 0,7 | 3: 68,6 % ± 0,7
+[  117 s] + última vuelta al agotar el mazo: 2 medidas fuera de umbral
+      - Vuelos en los que se agota el mazo: 2: 1,11 % ± 0,19 | 5: 1,49 % ± 0,24 | 6: 5,50 % ± 0,45
+      - Vuelos ganados por quien cierra: 2: 69,8 % ± 0,7 | 3: 68,7 % ± 0,7
+[  179 s] + última vuelta + al nido a mitad y al final: 3 medidas fuera de umbral
+      - Vuelos en los que se agota el mazo: 2: 1,39 % ± 0,21 | 3: 2,12 % ± 0,26 | 4: 1,56 % ± 0,21 | 5: 1,50 % ± 0,24 | 6: 5,71 % ± 0,45
+      - Vuelos ganados por quien cierra: 2: 63,2 % ± 0,7
+      - Equilibrada contra Azar (enfrentamientos ganados): 2: 94,0 % ± 1,0

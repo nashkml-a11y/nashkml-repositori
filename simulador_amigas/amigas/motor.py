@@ -159,6 +159,12 @@ class Juego:
             self.manos[j].append(self.mazo.pop())
             hechos += 1
         if not self.mazo:
+            if (hechos and self._ultima_vuelta is None
+                    and self.cfg.regla("mazo_ultima_vuelta")):
+                # Variante (como Hanabi): al robar la última carta, cada jugador
+                # (también quien la robó) juega un último turno y el vuelo termina.
+                self._ultima_vuelta = self.n + 1   # se descuenta al acabar este turno
+                self.log("    ¡se ha robado la última carta! queda una vuelta")
             self._mazo_agotado = True
         self._robos[j] += hechos
         if hechos:
@@ -309,6 +315,7 @@ class Juego:
         self._racha = [0] * self.n
         self._racha_max = 0
         self._mazo_agotado = False
+        self._ultima_vuelta = None
         self._max_captura = 0
         self._carta_top = None
         self._centro_cogido = False
@@ -418,6 +425,12 @@ class Juego:
         if self._sin_accion >= self.n:
             self._cerrar_vuelo(None)
             return True
+        if self._ultima_vuelta is not None:
+            self._ultima_vuelta -= 1
+            if self._ultima_vuelta <= 0:
+                self.r.raros["fin_por_mazo"] += 1
+                self._cerrar_vuelo(None, "se acabó la última vuelta tras agotar el mazo")
+                return True
         self.activo = (p + 1) % self.n
         return False
 
@@ -445,7 +458,7 @@ class Juego:
         pts = [(self.nido(i) if ultimo else 0) + self.zona(i) for i in range(self.n)]
         return pts[j] + bonus >= max(pts[i] for i in range(self.n) if i != j)
 
-    def _cerrar_vuelo(self, cierra):
+    def _cerrar_vuelo(self, cierra, motivo=None):
         r = self.r
         if cierra is not None:
             self.log(f"*** {self.nom(cierra)} se queda sin cartas y cierra el vuelo")
@@ -473,8 +486,8 @@ class Juego:
                 r.raros["cierra_yendo_por_detras"] += 1
             self.cov("vuelo:cierre")
         else:
-            self.log("*** bloqueo total: el vuelo termina sin bonus")
-            r.causa.append("bloqueo")
+            self.log(f"*** {motivo or 'bloqueo total'}: el vuelo termina sin bonus")
+            r.causa.append("mazo" if motivo else "bloqueo")
             r.robos_cerrador.append(None)
             self.cov("vuelo:bloqueo")
         r.cerrador.append(cierra)
@@ -490,6 +503,8 @@ class Juego:
         # Variante banca_cada = K: las zonas solo pasan al nido cada K vuelos (y en el último).
         # Con centro_persiste, el centro también se queda hasta ese momento.
         k_banca = self.cfg.reglas.get("banca_cada", 1)
+        if k_banca == "mitad":     # a mitad de partida (redondeando hacia arriba) y al final
+            k_banca = -(-self.vuelos // 2)
         banca = self.vuelo == self.vuelos - 1 or (self.vuelo + 1) % k_banca == 0
         if banca or not self.cfg.regla("centro_persiste"):
             if self.cfg.regla("centro_reparto") and self.centro >= self.n:

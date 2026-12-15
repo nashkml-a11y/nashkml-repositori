@@ -813,3 +813,13 @@ def test_variante_banca_cada_y_centro_persiste():
     g.preparar_vuelo()
     assert g.zona(0) == 5 + CFG.bonus(2)  # la zona sigue en el vuelo siguiente
     g.comprobar_invariantes()
+
+
+def test_variante_mazo_ultima_vuelta():
+    # J1 roba la última carta (no puede jugar): luego J2, J1 tienen un último turno y el vuelo acaba.
+    g = _mesa_cfg(_cfg(mazo_ultima_vuelta=True), [[G, G], [M, G, G]], mazo=[G], centro=0)
+    assert not g.turno()                 # J1 roba la última
+    assert g._ultima_vuelta == 2
+    assert not g.turno()                 # J2: último turno
+    assert g.turno()                     # J1: último turno -> fin del vuelo
+    assert g.r.cerrador == [None] and g.r.causa == ["mazo"]
