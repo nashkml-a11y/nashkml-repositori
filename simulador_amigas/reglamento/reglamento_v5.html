@@ -41,6 +41,7 @@
   .faq b { display: block; }
   .tira { font-family: "DejaVu Sans Mono", monospace; font-size: 10pt; }
   .peq { font-size: 8.8pt; color: var(--gris); }
+  table.inv td, table.inv th { padding-top: .35mm; padding-bottom: .35mm; font-size: 8.3pt; }
 </style>
 </head>
 <body>
@@ -83,17 +84,18 @@
 
   <h3>Componentes</h3>
   <ul>
-    <li><b>72 cartas</b>: 22 Palomas grises, 21 Palomas con miga y 29 cartas especiales (20 tipos). El inventario completo está en la página 9.</li>
+    <li><b>Mazo base de 63 cartas</b>: 22 Palomas grises, 21 Palomas con miga y 20 cartas especiales (12 tipos).</li>
+    <li><b>9 cartas de duelo</b> <span class="nuevo">NUEVO</span>: solo se usan con 2 jugadores. El inventario completo está en la página 9.</li>
     <li><b>Fichas de miga: 100 de valor 1 y 10 de valor 5</b> <span class="nuevo">NUEVO</span>. Las que se ganan se quedan en las zonas y los nidos: lo normal es tener 40–55 fuera de la reserva a la vez, y casi nunca más de 90. Las de valor 5 sirven para cambiar en las partidas más generosas.</li>
     <li><b>1 marcador de vuelos</b> y la tira de vuelos de la referencia rápida (página 9) <span class="nuevo">NUEVO</span>.</li>
   </ul>
 
   <h3>El mazo según el número de jugadores <span class="nuevo">NUEVO</span></h3>
-  <p>Antes de la partida, apartad a la caja las cartas que no se usan. No vuelven a entrar hasta la siguiente partida.</p>
+  <p>Se juega con el mazo base. Con 2 jugadores, el mazo cambia antes de empezar y así se queda toda la partida.</p>
   <table>
-    <tr><th>Jugadores</th><th>Apartad</th><th class="c">Cartas en juego</th></tr>
-    <tr><td>2</td><td>1 Abuelo del banco</td><td class="c">71</td></tr>
-    <tr><td>3 a 6</td><td>2 Contenedores de basura, Lluvia, Horda de palomas, Perro al ataque, Paloma mensajera, Mesa de restaurante, Estatua llena de cacas y Bandada en la plaza</td><td class="c">63</td></tr>
+    <tr><th>Jugadores</th><th>Mazo</th><th class="c">Cartas en juego</th></tr>
+    <tr><td>3 a 6</td><td>Mazo base. Las cartas de duelo se quedan en la caja.</td><td class="c">63</td></tr>
+    <tr><td>2</td><td>Mazo base + las 9 cartas de duelo (2 Contenedores de basura, Horda de palomas, Estatua llena de cacas, Paloma mensajera, Bandada en la plaza, Mesa de restaurante, Lluvia y Perro al ataque). Retirad 1 Abuelo del banco.</td><td class="c">71</td></tr>
   </table>
 
   <h3>La partida según el número de jugadores <span class="nuevo">NUEVO</span></h3>
@@ -176,12 +178,12 @@
     <div class="ef">Añade 2 migas al centro.</div><p class="det">Se toman de la reserva. No las cobras.</p></div>
   <div class="carta"><div class="cab"><span class="nom">Contenedor de basura</span><span class="cop">2 copias</span></div>
     <div class="ef">Añade 3 migas al centro. El siguiente jugador roba 2 cartas.</div><p class="det">Primero se colocan las migas; después roba quien va a tu izquierda y juega su turno con normalidad.</p>
-    <div class="uso">Solo con 2 jugadores.</div></div>
+    <div class="uso">Carta de duelo: solo con 2 jugadores.</div></div>
   <div class="carta"><div class="cab"><span class="nom">Panadero descuidado</span><span class="cop">2 copias</span></div>
     <div class="ef">Añade 1 miga al centro y roba 1 carta.</div><p class="det">No puedes jugar la carta robada en este turno. Sin mazo, solo añades la miga.</p></div>
   <div class="carta"><div class="cab"><span class="nom">Horda de palomas</span><span class="cop">1 copia</span></div>
     <div class="ef">Todos pueden jugar 1 Paloma con miga.</div><p class="det">Pregunta a cada jugador, tú incluido, en el orden que elijas. Cada uno acepta o no, sin revelar su mano. Quien acepta añade 1 miga al centro y descarta la carta. No es un turno extra.</p>
-    <div class="uso">Solo con 2 jugadores.</div></div>
+    <div class="uso">Carta de duelo: solo con 2 jugadores.</div></div>
 
   <h3>Robo</h3>
   <div class="carta"><div class="cab"><span class="nom">Abuelo del banco</span><span class="cop">5 copias (4 con 2 jugadores)</span></div>
@@ -199,7 +201,7 @@
 
   <div class="carta"><div class="cab"><span class="nom">Estatua llena de cacas</span><span class="cop">1 copia</span></div>
     <div class="ef">Hasta tu próximo turno, nadie puede jugar Palomas, ni grises ni con miga. <span class="nuevo">NUEVO</span></div><p class="det">Tampoco tú. Déjala delante de ti; se retira al empezar tu siguiente turno. Las cartas especiales se pueden jugar con normalidad.</p>
-    <div class="uso">Solo con 2 jugadores.</div></div>
+    <div class="uso">Carta de duelo: solo con 2 jugadores.</div></div>
   <div class="carta"><div class="cab"><span class="nom">Escondite</span><span class="cop">1 copia</span></div>
     <div class="ef">Ignora el efecto de una carta de otro jugador que te afecte.</div><p class="det">Ver «Cómo funciona el Escondite», abajo.</p></div>
   <div class="carta"><div class="cab"><span class="nom">Paloma blanca</span><span class="cop">1 copia</span></div>
@@ -222,19 +224,19 @@
 
   <div class="carta"><div class="cab"><span class="nom">Paloma mensajera</span><span class="cop">1 copia</span></div>
     <div class="ef">Intercambia toda tu mano con la de otro jugador.</div><p class="det">A la vez y sin mostrarlas. Es obligatorio. Si era tu última carta, no hay intercambio: te quedas sin cartas y cierras tú <span class="nuevo">NUEVO</span>.</p>
-    <div class="uso">Solo con 2 jugadores.</div></div>
+    <div class="uso">Carta de duelo: solo con 2 jugadores.</div></div>
   <div class="carta"><div class="cab"><span class="nom">Bandada en la plaza</span><span class="cop">1 copia</span></div>
     <div class="ef">Intercambia 1 carta al azar con otro jugador.</div><p class="det">Sacad cada carta boca abajo y miradla después. Si una mano está vacía, no hay intercambio.</p>
-    <div class="uso">Solo con 2 jugadores.</div></div>
+    <div class="uso">Carta de duelo: solo con 2 jugadores.</div></div>
   <div class="carta"><div class="cab"><span class="nom">Mesa de restaurante</span><span class="cop">1 copia</span></div>
     <div class="ef">Todos intentan coger 1 miga del centro a la vez.</div><p class="det">Tú cuentas «¡tres, dos, uno, miga!». Máximo una por persona. Si dos agarran la misma, es de quien la tocó primero.</p>
-    <div class="uso">Solo con 2 jugadores.</div></div>
+    <div class="uso">Carta de duelo: solo con 2 jugadores.</div></div>
   <div class="carta"><div class="cab"><span class="nom">Lluvia</span><span class="cop">1 copia</span></div>
     <div class="ef">Todos descartan 1 carta.</div><p class="det">Incluido tú. Cada uno elige cuál, a la vez y sin ver lo que eligen los demás. Las cartas descartadas no hacen efecto.</p>
-    <div class="uso">Solo con 2 jugadores.</div></div>
+    <div class="uso">Carta de duelo: solo con 2 jugadores.</div></div>
   <div class="carta"><div class="cab"><span class="nom">Perro al ataque</span><span class="cop">1 copia</span></div>
     <div class="ef">Elige otro jugador: descarta 1 carta al azar.</div><p class="det">Se mezcla su mano boca abajo y se saca una, que va al descarte sin efecto.</p>
-    <div class="uso">Solo con 2 jugadores.</div></div>
+    <div class="uso">Carta de duelo: solo con 2 jugadores.</div></div>
   <div class="carta"><div class="cab"><span class="nom">Paloma coja</span><span class="cop">1 copia</span></div>
     <div class="ef">Elige otro jugador: roba 1 carta.</div><p class="det">Si no queda mazo, no roba.</p></div>
   <div class="carta"><div class="cab"><span class="nom">Niños corriendo</span><span class="cop">1 copia</span></div>
@@ -310,31 +312,35 @@
 <div class="seccion">
   <div class="etiqueta">8 · Inventario</div>
   <h2>El mazo completo</h2>
-  <table>
-    <tr><th>Carta</th><th>Categoría</th><th class="c">Cantidad</th><th>Se usa con</th></tr>
-    <tr><td>Paloma gris</td><td>Base</td><td class="c">22</td><td>2–6</td></tr>
-    <tr><td>Paloma con miga</td><td>Base</td><td class="c">21</td><td>2–6</td></tr>
-    <tr><td>Boda de palomas</td><td>Generación</td><td class="c">2</td><td>2–6</td></tr>
-    <tr><td>Contenedor de basura</td><td>Generación</td><td class="c">2</td><td>2</td></tr>
-    <tr><td>Panadero descuidado</td><td>Generación</td><td class="c">2</td><td>2–6</td></tr>
-    <tr><td>Horda de palomas</td><td>Generación</td><td class="c">1</td><td>2</td></tr>
-    <tr><td>Abuelo del banco</td><td>Robo</td><td class="c">5</td><td>2–6 (4 copias con 2)</td></tr>
-    <tr><td>Gaviota atracadora</td><td>Robo</td><td class="c">2</td><td>2–6</td></tr>
-    <tr><td>Cagada en el hombro</td><td>Robo</td><td class="c">2</td><td>2–6</td></tr>
-    <tr><td>Estatua llena de cacas</td><td>Control</td><td class="c">1</td><td>2</td></tr>
-    <tr><td>Escondite</td><td>Control</td><td class="c">1</td><td>2–6</td></tr>
-    <tr><td>Paloma blanca</td><td>Control</td><td class="c">1</td><td>2–6</td></tr>
-    <tr><td>En el cable de luz</td><td>Control</td><td class="c">1</td><td>2–6</td></tr>
-    <tr><td>Caca en el parabrisas</td><td>Control</td><td class="c">1</td><td>2–6</td></tr>
-    <tr><td>Paloma mensajera</td><td>Caos</td><td class="c">1</td><td>2</td></tr>
-    <tr><td>Bandada en la plaza</td><td>Caos</td><td class="c">1</td><td>2</td></tr>
-    <tr><td>Mesa de restaurante</td><td>Caos</td><td class="c">1</td><td>2</td></tr>
-    <tr><td>Lluvia</td><td>Caos</td><td class="c">1</td><td>2</td></tr>
-    <tr><td>Perro al ataque</td><td>Caos</td><td class="c">1</td><td>2</td></tr>
-    <tr><td>Paloma coja</td><td>Caos</td><td class="c">1</td><td>2–6</td></tr>
-    <tr><td>Niños corriendo</td><td>Caos</td><td class="c">1</td><td>2–6</td></tr>
-    <tr><td>Palomas dando vueltas</td><td>Información</td><td class="c">1</td><td>2–6</td></tr>
-    <tr><th>TOTAL</th><th></th><th class="c">72</th><th>71 con 2 jugadores; 63 con 3–6</th></tr>
+  <table class="inv">
+    <tr><th>Carta</th><th>Categoría</th><th class="c">Cantidad</th><th>Nota</th></tr>
+    <tr><th colspan="4">Mazo base (2–6 jugadores)</th></tr>
+    <tr><td>Paloma gris</td><td>Base</td><td class="c">22</td><td></td></tr>
+    <tr><td>Paloma con miga</td><td>Base</td><td class="c">21</td><td></td></tr>
+    <tr><td>Boda de palomas</td><td>Generación</td><td class="c">2</td><td></td></tr>
+    <tr><td>Panadero descuidado</td><td>Generación</td><td class="c">2</td><td></td></tr>
+    <tr><td>Abuelo del banco</td><td>Robo</td><td class="c">5</td><td>Retirad 1 con 2 jugadores</td></tr>
+    <tr><td>Gaviota atracadora</td><td>Robo</td><td class="c">2</td><td></td></tr>
+    <tr><td>Cagada en el hombro</td><td>Robo</td><td class="c">2</td><td></td></tr>
+    <tr><td>Escondite</td><td>Control</td><td class="c">1</td><td></td></tr>
+    <tr><td>Paloma blanca</td><td>Control</td><td class="c">1</td><td></td></tr>
+    <tr><td>En el cable de luz</td><td>Control</td><td class="c">1</td><td></td></tr>
+    <tr><td>Caca en el parabrisas</td><td>Control</td><td class="c">1</td><td></td></tr>
+    <tr><td>Paloma coja</td><td>Caos</td><td class="c">1</td><td></td></tr>
+    <tr><td>Niños corriendo</td><td>Caos</td><td class="c">1</td><td></td></tr>
+    <tr><td>Palomas dando vueltas</td><td>Información</td><td class="c">1</td><td></td></tr>
+    <tr><th>Subtotal mazo base</th><th></th><th class="c">63</th><th></th></tr>
+    <tr><th colspan="4">Cartas de duelo (solo 2 jugadores)</th></tr>
+    <tr><td>Contenedor de basura</td><td>Generación</td><td class="c">2</td><td></td></tr>
+    <tr><td>Horda de palomas</td><td>Generación</td><td class="c">1</td><td></td></tr>
+    <tr><td>Estatua llena de cacas</td><td>Control</td><td class="c">1</td><td></td></tr>
+    <tr><td>Paloma mensajera</td><td>Caos</td><td class="c">1</td><td></td></tr>
+    <tr><td>Bandada en la plaza</td><td>Caos</td><td class="c">1</td><td></td></tr>
+    <tr><td>Mesa de restaurante</td><td>Caos</td><td class="c">1</td><td></td></tr>
+    <tr><td>Lluvia</td><td>Caos</td><td class="c">1</td><td></td></tr>
+    <tr><td>Perro al ataque</td><td>Caos</td><td class="c">1</td><td></td></tr>
+    <tr><th>Subtotal duelo</th><th></th><th class="c">9</th><th></th></tr>
+    <tr><th>TOTAL EN LA CAJA</th><th></th><th class="c">72</th><th>63 con 3–6 jugadores; 71 con 2</th></tr>
   </table>
 
   <div class="caja"><b class="t">Referencia rápida</b>

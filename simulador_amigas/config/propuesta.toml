@@ -3,25 +3,18 @@
 nombre = "propuesta 1"
 
 [mazo]
+# Mazo base: 63 cartas (3 a 6 jugadores).
 gris = 22          # 2 Palomas grises -> 2 Abuelos
 miga = 21
 boda = 2
-contenedor = 2
 panadero = 2
-horda = 1
-abuelo = 4
+abuelo = 5
 gaviota = 2
 cagada = 2
-estatua = 1
 escondite = 1
 blanca = 1
 cable = 1
 caca = 1
-mensajera = 1
-bandada = 1
-mesa = 1
-lluvia = 1
-perro = 1
 coja = 1
 ninos = 1
 vueltas = 1
@@ -68,43 +61,15 @@ segundos_por_turno = 5         # media de un jugador real, dato del autor
 segundos_preparar_vuelo = 60
 
 # Con 3 o más jugadores se retiran 9 cartas que reparten azar y se añade 1 Abuelo (63 cartas).
-[ajuste_mazo.3]
-contenedor = -2
-lluvia = -1
-horda = -1
-perro = -1
-mensajera = -1
-abuelo = 1
-mesa = -1
-estatua = -1
-bandada = -1
-[ajuste_mazo.4]
-contenedor = -2
-lluvia = -1
-horda = -1
-perro = -1
-mensajera = -1
-abuelo = 1
-mesa = -1
-estatua = -1
-bandada = -1
-[ajuste_mazo.5]
-contenedor = -2
-lluvia = -1
-horda = -1
-perro = -1
-mensajera = -1
-abuelo = 1
-mesa = -1
-estatua = -1
-bandada = -1
-[ajuste_mazo.6]
-contenedor = -2
-lluvia = -1
-horda = -1
-perro = -1
-mensajera = -1
-abuelo = 1
-mesa = -1
-estatua = -1
-bandada = -1
+
+# Con 2 jugadores: se añaden las 9 cartas de duelo y se retira 1 Abuelo (71 cartas).
+[ajuste_mazo.2]
+contenedor = 2
+horda = 1
+estatua = 1
+mensajera = 1
+bandada = 1
+mesa = 1
+lluvia = 1
+perro = 1
+abuelo = -1

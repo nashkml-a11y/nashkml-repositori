@@ -14,8 +14,8 @@ Son cambios sobre el manual v4.2 y viven en `config/propuesta.toml`. El manual (
 | Bonus de cierre | 0 | +1 | +1 | +1 | +1 |
 | Al nido tras los vuelos | 3.º y 6.º | 3.º y 6.º | 4.º y 7.º | 3.º y 5.º | 3.º y 5.º |
 
-1. **Composición del mazo.** Respecto al manual, 2 Palomas grises pasan a ser Abuelos: quedan 22 grises y 4 Abuelos, y siguen siendo 71 cartas.
-   - Con **3 o más jugadores**, se retiran 2 Contenedores de basura, Lluvia, Horda de palomas, Perro al ataque, Paloma mensajera, Mesa de restaurante, Estatua llena de cacas y Bandada, y se añade un 5.º Abuelo. Quedan 63 cartas.
+1. **Composición del mazo.** Mazo base de 63 cartas: 22 Palomas grises, 21 Palomas con miga, 5 Abuelos del banco, 2 Bodas, 2 Panaderos, 2 Gaviotas, 2 Cagadas y 1 de Escondite, Paloma blanca, Cable de luz, Caca en el parabrisas, Paloma coja, Niños corriendo y Palomas dando vueltas. Se usa con 3 a 6 jugadores.
+   - Con **2 jugadores** se añaden las 9 **cartas de duelo** (2 Contenedores de basura, Horda de palomas, Estatua llena de cacas, Paloma mensajera, Bandada en la plaza, Mesa de restaurante, Lluvia y Perro al ataque) y se retira 1 Abuelo: 71 cartas, la misma composición que el manual v4.2 salvo 2 Palomas grises convertidas en Abuelos.
 2. **Al cerrar el vuelo, las migas del centro se reparten** a partes iguales entre todos. Lo que sobra vuelve a la reserva.
 3. **Cada vuelo, desde el 2.º, lo empieza quien tiene menos migas (nido + zona personal).** Si hay empate, empieza el primero a la izquierda de quien empezó el vuelo anterior.
 4. **No se puede cerrar con una Paloma gris**: no se puede jugar como última carta.
