@@ -1,0 +1,42 @@
+
+### propuesta actual (pasar = robar 2)
+  2 jug.: Acumuladora gana 52% (hasta 8) / 62% (hasta 12), igualado 50% | habilidad 58.0% ± 2.7% | min 14
+  3 jug.: Acumuladora gana 34% (hasta 8) / 43% (hasta 12), igualado 33% | habilidad 58.1% ± 1.8% | min 16
+  4 jug.: Acumuladora gana 29% (hasta 8) / 35% (hasta 12), igualado 25% | habilidad 47.8% ± 1.5% | min 19
+  5 jug.: Acumuladora gana 31% (hasta 8) / 46% (hasta 12), igualado 20% | habilidad 48.4% ± 1.3% | min 18
+  6 jug.: Acumuladora gana 36% (hasta 8) / 50% (hasta 12), igualado 17% | habilidad 45.8% ± 1.1% | min 20
+
+### 1. límite de mano 8 para pasar
+  2 jug.: Acumuladora gana 45% (hasta 8) / 45% (hasta 12), igualado 50% | habilidad 57.4% ± 2.7% | min 14
+  3 jug.: Acumuladora gana 29% (hasta 8) / 29% (hasta 12), igualado 33% | habilidad 57.8% ± 1.8% | min 16
+  4 jug.: Acumuladora gana 28% (hasta 8) / 28% (hasta 12), igualado 25% | habilidad 47.7% ± 1.5% | min 19
+  5 jug.: Acumuladora gana 28% (hasta 8) / 28% (hasta 12), igualado 20% | habilidad 48.1% ± 1.3% | min 18
+  6 jug.: Acumuladora gana 32% (hasta 8) / 32% (hasta 12), igualado 17% | habilidad 45.9% ± 1.2% | min 20
+
+### 2. pasar roba 1
+  2 jug.: Acumuladora gana 41% (hasta 8) / 39% (hasta 12), igualado 50% | habilidad 52.6% ± 2.8% | min 14
+  3 jug.: Acumuladora gana 23% (hasta 8) / 12% (hasta 12), igualado 33% | habilidad 56.9% ± 1.8% | min 16
+  4 jug.: Acumuladora gana 16% (hasta 8) / 4% (hasta 12), igualado 25% | habilidad 46.8% ± 1.5% | min 19
+  5 jug.: Acumuladora gana 23% (hasta 8) / 15% (hasta 12), igualado 20% | habilidad 46.7% ± 1.3% | min 18
+  6 jug.: Acumuladora gana 26% (hasta 8) / 16% (hasta 12), igualado 17% | habilidad 44.4% ± 1.1% | min 20
+
+### 3. no pasar dos turnos seguidos
+  2 jug.: Acumuladora gana 53% (hasta 8) / 63% (hasta 12), igualado 50% | habilidad 57.5% ± 2.7% | min 14
+  3 jug.: Acumuladora gana 36% (hasta 8) / 44% (hasta 12), igualado 33% | habilidad 58.2% ± 1.8% | min 16
+  4 jug.: Acumuladora gana 31% (hasta 8) / 42% (hasta 12), igualado 25% | habilidad 48.2% ± 1.5% | min 19
+  5 jug.: Acumuladora gana 31% (hasta 8) / 46% (hasta 12), igualado 20% | habilidad 47.8% ± 1.3% | min 18
+  6 jug.: Acumuladora gana 36% (hasta 8) / 46% (hasta 12), igualado 17% | habilidad 45.5% ± 1.2% | min 20
+
+### 4a. cada carta por encima de la mano inicial resta 1 miga al cerrar
+  2 jug.: Acumuladora gana 39% (hasta 8) / 26% (hasta 12), igualado 50% | habilidad 56.3% ± 2.7% | min 14
+  3 jug.: Acumuladora gana 16% (hasta 8) / 5% (hasta 12), igualado 33% | habilidad 55.9% ± 1.8% | min 16
+  4 jug.: Acumuladora gana 5% (hasta 8) / 1% (hasta 12), igualado 25% | habilidad 45.4% ± 1.5% | min 19
+  5 jug.: Acumuladora gana 13% (hasta 8) / 2% (hasta 12), igualado 20% | habilidad 46.7% ± 1.3% | min 18
+  6 jug.: Acumuladora gana 15% (hasta 8) / 2% (hasta 12), igualado 17% | habilidad 43.9% ± 1.2% | min 20
+
+### 4b. cada carta en la mano resta 1 miga al cerrar
+  2 jug.: Acumuladora gana 19% (hasta 8) / 14% (hasta 12), igualado 50% | habilidad 33.9% ± 3.0% | min 14
+  3 jug.: Acumuladora gana 3% (hasta 8) / 1% (hasta 12), igualado 33% | habilidad 48.0% ± 1.9% | min 16
+  4 jug.: Acumuladora gana 1% (hasta 8) / 0% (hasta 12), igualado 25% | habilidad 38.8% ± 1.5% | min 19
+  5 jug.: Acumuladora gana 1% (hasta 8) / 0% (hasta 12), igualado 20% | habilidad 39.5% ± 1.2% | min 18
+  6 jug.: Acumuladora gana 2% (hasta 8) / 0% (hasta 12), igualado 17% | habilidad 36.9% ± 1.1% | min 20
