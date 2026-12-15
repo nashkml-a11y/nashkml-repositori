@@ -803,3 +803,13 @@ def test_variante_gaviota_contra_otro_escondite_y_blanca():
     _activar_blanca(g, 1)
     jugar(g, C.GAVIOTA, 1)
     assert g.zona(1) == 4 and g.r.cobertura["gaviota:blanca"] == 1
+
+
+def test_variante_banca_cada_y_centro_persiste():
+    g = _mesa_cfg(_cfg(banca_cada=3, centro_persiste=True), [[C.ABUELO], [G, G]], centro=4, zonas=[1, 2])
+    g.vuelo = 0
+    assert jugar(g, C.ABUELO)            # cierra el vuelo 1 de 3: nada pasa al nido
+    assert g.zona(0) == 5 + CFG.bonus(2) and g.nido(0) == 0 and g.zona(1) == 2
+    g.preparar_vuelo()
+    assert g.zona(0) == 5 + CFG.bonus(2)  # la zona sigue en el vuelo siguiente
+    g.comprobar_invariantes()

@@ -299,7 +299,7 @@ class Juego:
             # Variante: empieza quien tiene menos migas en el nido (empate: el primero en
             # sentido horario desde la izquierda de quien empezó el vuelo anterior).
             orden = [(self.inicio_vuelo + 1 + k) % self.n for k in range(self.n)]
-            self.inicio_vuelo = min(orden, key=lambda j: self.nido(j))
+            self.inicio_vuelo = min(orden, key=lambda j: self.nido(j) + self.zona(j))
         else:
             self.inicio_vuelo = (self.inicio_vuelo + 1) % self.n
         self.activo = self.inicio_vuelo
@@ -312,6 +312,7 @@ class Juego:
         self._max_captura = 0
         self._carta_top = None
         self._centro_cogido = False
+        self._zona_ini = [self.zona(j) for j in range(self.n)]   # (variante banca_cada)
         self._lider = None
         self._delta = Counter()
         self._vacio_en = {}
@@ -486,18 +487,28 @@ class Juego:
         r.centro_cogido_vuelo.append(self._centro_cogido)
         for a in list(self.activos):  # los efectos temporales desaparecen
             self._fin_activo(a, "fin del vuelo")
-        if self.cfg.regla("centro_reparto") and self.centro >= self.n:
-            # Variante: el centro se reparte a partes iguales; el resto vuelve a la reserva.
-            k = self.centro // self.n
+        # Variante banca_cada = K: las zonas solo pasan al nido cada K vuelos (y en el último).
+        # Con centro_persiste, el centro también se queda hasta ese momento.
+        k_banca = self.cfg.reglas.get("banca_cada", 1)
+        banca = self.vuelo == self.vuelos - 1 or (self.vuelo + 1) % k_banca == 0
+        if banca or not self.cfg.regla("centro_persiste"):
+            if self.cfg.regla("centro_reparto") and self.centro >= self.n:
+                # Variante: el centro se reparte a partes iguales; el resto vuelve a la reserva.
+                k = self.centro // self.n
+                for j in range(self.n):
+                    self.mover("centro", ("zona", j), k, "fin del vuelo: reparto del centro")
+            self.mover("centro", "reserva", self.centro, "fin del vuelo: centro a la reserva")
+        else:
+            self.log(f"    el centro ({self.centro}) se queda para el siguiente vuelo")
+        gan = [self.zona(j) - self._zona_ini[j] for j in range(self.n)]
+        if banca:
             for j in range(self.n):
-                self.mover("centro", ("zona", j), k, "fin del vuelo: reparto del centro")
-        self.mover("centro", "reserva", self.centro, "fin del vuelo: centro a la reserva")
-        gan = []
-        for j in range(self.n):
-            gan.append(self.zona(j))
-            self.mover(("zona", j), ("nido", j), self.zona(j), "fin del vuelo: al nido")
+                self.mover(("zona", j), ("nido", j), self.zona(j), "fin del vuelo: al nido")
+        else:
+            self.log("    las zonas se quedan: aún no toca pasar al nido")
+            self.cov("banca:espera")
         r.ganancia.append(gan)
-        r.nidos_tras_vuelo.append([self.nido(j) for j in range(self.n)])
+        r.nidos_tras_vuelo.append([self.nido(j) + self.zona(j) for j in range(self.n)])
         self.log(f"    ganado en el vuelo: {gan} · nidos: {r.nidos_tras_vuelo[-1]}")
 
     def _final(self):
