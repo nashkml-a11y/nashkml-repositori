@@ -1,0 +1,9 @@
+4 jug. · 63 cartas · 4 vuelos: HABILIDAD 40.4 % ± 1.5 | min 18.2
+4 jug. · 63 cartas · 5 vuelos: HABILIDAD 43.4 % ± 1.5 | min 22.7
+4 jug. · 63 cartas · 6 vuelos: HABILIDAD 47.3 % ± 1.5 | min 27.2
+5 jug. · 63 cartas · 3 vuelos: HABILIDAD 40.7 % ± 1.3 | min 18.2
+5 jug. · 63 cartas · 4 vuelos: HABILIDAD 45.4 % ± 1.3 | min 24.3
+5 jug. · 63 cartas · 5 vuelos: HABILIDAD 50.1 % ± 1.3 | min 30.3
+6 jug. · 63 cartas · 3 vuelos: HABILIDAD 39.0 % ± 1.1 | min 20.9
+6 jug. · 63 cartas · 4 vuelos: HABILIDAD 44.3 % ± 1.2 | min 27.8
+6 jug. · 63 cartas · 5 vuelos: HABILIDAD 48.2 % ± 1.1 | min 34.7
