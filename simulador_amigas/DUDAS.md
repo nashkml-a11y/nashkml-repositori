@@ -23,7 +23,7 @@ Estado: 1, 2, 3 y 5 confirmadas tal cual; 4 confirmada con el sorteo definido ab
 ## Decisiones tomadas durante la programación (provisionales, pendientes de confirmar)
 
 12. **Caca en el parabrisas, "quita hasta 2".** No queda claro si se puede elegir quitar solo 1 cuando hay 2 o más.
-    Aplicado: se quitan siempre min(2, migas del centro). El manual v3.1 usaba "hasta" solo por si había menos de 2.
+    **Confirmado por el autor:** se quitan siempre min(2, migas del centro); no se elige quitar menos.
 13. **Horda: quien no tiene Paloma con miga.** Se registra como "no acepta" y no revela su mano.
 
 ## Decisiones del simulador (no son reglas)

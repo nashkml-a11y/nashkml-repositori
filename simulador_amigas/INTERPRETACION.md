@@ -1,46 +1,38 @@
-_Esta sección es **opinión** sobre las cifras de arriba (simulación del 13/12/2026, semilla 20261213). No es una medida. Donde digo "propuesta", es algo para probar en el simulador, no un cambio de reglas: las reglas las decide el autor._
+# Interpretación
 
-### Lo más importante, por orden
+_Esto es **opinión** sobre las cifras del informe. No es una medida. Las reglas las decide el autor._
 
-**1. Cada vuelo es una carrera de unos 5 turnos y el bonus de cierre decide casi todo.**
-Las cifras encajan entre sí. Entre el 58 % y el 75 % de los cierres los hace alguien que no ha robado ni una carta: juega sus 5 cartas y se acaba. Con 2 a 4 jugadores, quien cierra gana el vuelo en el 65–90 % de los casos, y el +2 del bonus supone el 53–76 % de todas las migas que se reparten. El centro se acumula pero, al cerrar, vuelve a la reserva, así que la mayor parte de lo que se genera no lo cobra nadie.
-Mi lectura: con pocos jugadores, el juego trata de vaciar la mano, no de recoger migas. Eso contradice el lema del manual ("las migas deciden quién gana").
-*Propuestas para simular:* bonus de +1; manos iniciales de 6 o 7 cartas; repartir o puntuar el centro al cerrar.
+### Lo que se buscaba y lo que se ha conseguido
 
-**2. La habilidad pesa poco.**
-Equilibrada gana a Azar el 63–70 % de los enfrentamientos. Previsora, que simula antes de cada jugada, también se queda en el 63–70 %. Cuando una estrategia mucho más cuidadosa no gana más, lo más probable es que el resultado dependa sobre todo del reparto y del turno.
-Para un juego familiar de 8+ años puede estar bien. Pero si quieres que sea "adictivo" porque las decisiones importan, aquí está el límite.
-Matiz: Previsora tiene límites (8 simulaciones por jugada y el resto de jugadores simulados como Equilibrada). Un jugador experto podría sacar algo más. No creo que llegue a dar la vuelta a la conclusión.
+1. **Mitad estrategia, mitad suerte: conseguido.** Con la propuesta, el índice de habilidad queda entre el 49 % y el 56 % de 2 a 6 jugadores. En el manual v4.2 estaba entre el 17 % y el 21 %.
+   El índice compara el mismo reparto de cartas jugado con la jugadora buena en cada asiento. Así separa "me han tocado buenas cartas" de "he jugado bien", que es la distinción que pedía el autor.
+2. **Dar la vuelta al marcador jugando bien: conseguido.** Cuando la buena va última a mitad de partida, gana el 30–42 % de las veces. La novata, en la misma situación, gana el 3–10 %.
+   Las remontadas en general (cualquier estrategia) bajan al 6–8 % con 4–6 jugadores. Es la otra cara de lo mismo: si pesa más jugar bien, quien va último suele ir último por algo.
+3. **Cerrar ya no es una carrera.** El bonus pasa de pesar el 44–76 % de las migas de cada vuelo a pesar el 0–17 %.
+   Correr a cerrar (Cerradora) es ahora la peor estrategia después de Azar. Acumular migas (Acaparadora) es la mejor, y eso es justo lo que dice el lema del manual.
+4. **Duración: 15–21 minutos**, más larga cuanta más gente juega. Los cálculos usan 5 s por turno. El minuto por vuelo para recoger y repartir lo he supuesto yo.
 
-**3. Hay cartas que casi nunca hacen nada, y la causa es la misma para todas.**
-- Paloma blanca no tiene efecto el ~100 % de las veces.
-- Cagada en el hombro: 61–86 %.
-- Estatua llena de cacas: 82–95 %.
+### Lo que sigue fuera de umbral, y qué haría
 
-Las migas personales solo entran en la zona con Abuelo, Gaviota, Mesa o Cagada, y al cerrar el vuelo pasan al nido, que ninguna carta toca. Durante el vuelo casi todo el mundo tiene la zona vacía. Por eso proteger la zona (Blanca) o robar de ella (Cagada) no sirve casi nunca. Estatua solo actúa si alguien intenta coger del centro justo en esa vuelta.
-En los números de Escondite (69–83 % sin efecto) influyen mis bots, que lo usan para soltar cartas en su turno. Esa cifra no la tomaría como un fallo del juego.
-*Propuesta:* rediseñar Blanca y Cagada para que actúen sobre algo que la gente sí tiene, como las cartas de la mano.
+1. **Con 2 y 3 jugadores, quien cierra gana el vuelo el 68–69 % de las veces (umbral 60 %).** No creo que sea un problema.
+   Con 2 jugadores el bonus es 0, y cerrar sin ir primero se castiga. Así que quien cierra suele ser quien ya iba ganando el vuelo. Es lo que el autor quería: "no cerraré si no voy ganando".
+   El umbral se puso cuando cerrar era una carrera. Ahora mide otra cosa. **Propuesta:** quitarlo, o medir solo los cierres forzados por la regla de oro.
+2. **El mazo se agota en el 5,6 % de los vuelos con 6 jugadores (1,3–1,4 % con 2 y 5).** La causa más probable es pasar robando 2.
+   Se pasa unas 12–17 veces por partida, alrededor del 10 % de los turnos. Cuando el mazo se acaba, ya no se puede pasar y la regla de oro sigue funcionando: los bloqueos totales se quedan en el 0,02–0,18 %. No se encalla.
+   **Pendiente de simular:** pasar robando 1 con 6 jugadores, o reciclar el descarte cuando se acaba el mazo.
+3. **"Acaparadora gana a todas".** Gana entre el 53 % y el 59 % de sus enfrentamientos con Equilibrada y Agresiva. Con mi criterio (más del 50 % contando el margen de error), eso ya cuenta como dominar.
+   Con el criterio que propuse antes (más del 55 % contra todas en todas las mesas), no domina: con 3 jugadores gana a Equilibrada solo el 53 %. **Decisión del autor:** qué cuenta como "dominar".
+4. **"Tu Paloma blanca te impide jugar Gaviota" no ha ocurrido nunca** en 450.000 partidas, y no puede ocurrir. Según la duda 1 de DUDAS.md, que confirmó el autor, la Blanca termina al empezar el siguiente turno de quien la jugó. Y la Gaviota solo se juega en el propio turno. Así que nunca coinciden. No es un fallo del juego. Si el manual menciona esa interacción en algún sitio, se puede quitar.
 
-**4. Reglas que no se activan nunca: no hacen falta en el manual.**
-En 222.000 partidas el mazo no se ha agotado ni una vez. Por eso no se dan nunca el bloqueo total, el Panadero sin mazo ni Niños corriendo sin cartas para todos. Se pueden quitar del reglamento, o dejar como nota, para simplificarlo.
+### Riesgos que el simulador no puede medir
 
-**5. Duración: con 2 y 3 jugadores la partida se queda corta.**
-Salen unos 10 minutos, suponiendo 10 s por turno, frente a los 15–30 de la caja. Con 6 jugadores la media está en el límite (30 min) y el 5 % más largo pasa de 33. Si ese supuesto de tiempo es correcto, la caja exagera para pocos jugadores. **Haría falta cronometrar una partida real.**
+- **Variedad.** Con 4–6 jugadores quedan 12 de los 20 tipos de carta especial. Las medidas mejoran, pero no sé si el juego pierde sorpresa o gracia. Hay que probarlo con personas.
+- **Pasar.** Pasar en el 10 % de los turnos puede sentirse lento o pasivo en la mesa, o no notarse. No lo sé.
+- **Cierres castigados.** Hay entre 0,8 y 2,7 por partida, sobre todo cuando la regla de oro obliga a jugar la última carta. Puede verse como "me ha tocado el castigo sin poder evitarlo". La opción de pasar lo suaviza, pero no lo elimina.
+- **Los bots no son personas.** La habilidad se ha medido con una buena (Equilibrada) contra novatas (Novata). Entre personas, la diferencia entre jugar bien y jugar mal puede ser mayor o menor.
 
-**6. Con 6 jugadores casi no hay remontadas (5 %).**
-Con 6 jugadores el líder tras el penúltimo vuelo gana el 77 % de las veces, y una sola carta (Abuelo o Gaviota) da más de la mitad de las migas del vuelo en un tercio de los vuelos. Hay poca tensión al final de una partida que además es la más larga.
+### Lo que haría a continuación
 
-**7. Mensajera como última carta: el bonus se lo lleva un rival.**
-Ocurre unas 0,13 veces por partida. En aproximadamente 1 de cada 5 de esos casos es **obligatorio**: si la Mensajera es tu última carta, la regla de oro te obliga a jugarla y a darle el cierre a otro. Es coherente con el manual, pero parece un efecto que el autor no ha buscado. Hay que decidir si se quiere así.
-
-### Lo que funciona
-
-- No se atasca: los turnos muertos rondan el 1–2 % y no hay bloqueos ni vuelos eternos (el más largo de 222.000 tuvo 42 turnos).
-- Que empiece un jugador distinto en cada vuelo compensa del todo la ventaja de empezar el vuelo (+10–13 puntos dentro de cada vuelo). En el total de la partida, quien empieza gana lo que le toca.
-- Ninguna estrategia domina a todas, y Azar pierde claramente. Hay algo de habilidad, aunque poca.
-- No se ha encontrado ninguna contradicción en las reglas (manual v4.2 más DUDAS.md): ningún caso sin resolver y ningún invariante roto.
-
-### Variantes
-
-- **2 Palomas grises → 2 Abuelos:** mejora un poco casi todo lo que falla. Baja el peso del bonus (por ejemplo, del 76 % al 68 % con 2 jugadores) y las victorias de quien cierra, y las partidas sin coger del centro pasan del 7 % al 2 % con 2 jugadores. También se reduce la ventaja ligada a jugar Abuelo, porque hay más. Es una buena candidata, pero no arregla el problema 1 por sí sola.
-- **2 jugadores con 6 vuelos en vez de 4:** la partida pasa a unos 15,5 min (dentro del rango) y hay más remontadas (22 % frente a 16 %). A cambio, hay más partidas decididas antes del último vuelo (27 % frente a 15 %). Mejora la duración, no la tensión.
+1. Jugar unas cuantas partidas reales de 2, 4 y 6 jugadores con la propuesta y cronometrarlas.
+2. Simular "pasar robando 1" con 5–6 jugadores para que el mazo no se agote.
+3. Decidir los dos umbrales que han quedado desfasados: quien cierra gana el vuelo, y qué cuenta como "dominar".

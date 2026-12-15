@@ -10,7 +10,15 @@ from .motor import partida
 BLOQUE = 250
 
 
-def variante_cfg(base, nombre):
+RUTAS = {"v4.2": config.RAIZ / "config" / "v42.toml",
+         "prop": config.RAIZ / "config" / "propuesta.toml"}
+
+
+def variante_cfg(nombre, ruta=None):
+    """Configuración de cada caso. `ruta` sustituye el fichero de la v4.2 (opción --config)."""
+    if nombre == "prop":
+        return config.cargar(RUTAS["prop"])
+    base = config.cargar(ruta or RUTAS["v4.2"])
     if nombre == "v4.2":
         return base
     if nombre == "abuelos":   # 2 Palomas grises -> 2 Abuelos (sigue habiendo 71 cartas)
@@ -42,7 +50,7 @@ def asientos(tipo, n, semilla, indice):
 
 def _bloque(args):
     variante, tipo, n, semilla0, inicio, fin, ruta_cfg = args
-    cfg = variante_cfg(config.cargar(ruta_cfg), variante)
+    cfg = variante_cfg(variante, ruta_cfg)
     from .previsora import Previsora
     Previsora.cfg = cfg
     col = Colector()
@@ -63,34 +71,45 @@ def ejecutar(variante, tipo, n, partidas, semilla0, pool, ruta_cfg=None):
     return col
 
 
-def plan(partidas):
-    """Lista de experimentos: (clave, variante, tipo, n, partidas)."""
+def plan(partidas, repartos=2000):
+    """Lista de experimentos: (clave, variante, tipo, n, partidas).
+    "prop" = propuesta (config/propuesta.toml); "v4.2" = manual (config/v42.toml)."""
     p = []
-    for n in range(2, 7):
-        p.append((f"v4.2|mezcla|{n}", "v4.2", "mezcla", n, partidas))
-        por = max(1, partidas // len(E.TODAS))
-        for e in E.TODAS:
-            p.append((f"v4.2|iguales:{e.nombre}|{n}", "v4.2", f"iguales:{e.nombre}", n, por))
-        p.append((f"v4.2|eq_vs_azar|{n}", "v4.2", "eq_vs_azar", n, partidas))
+    por = max(1, partidas // len(E.TODAS))
+    for var in ("prop", "v4.2"):
+        for n in range(2, 7):
+            p.append((f"{var}|mezcla|{n}", var, "mezcla", n, partidas))
+            for e in E.TODAS:
+                p.append((f"{var}|iguales:{e.nombre}|{n}", var, f"iguales:{e.nombre}", n, por))
+            p.append((f"{var}|eq_vs_azar|{n}", var, "eq_vs_azar", n, partidas))
+            p.append((f"{var}|duplicado|{n}", var, "duplicado", n, repartos))
     for n in range(2, 7):
         p.append((f"abuelos|mezcla|{n}", "abuelos", "mezcla", n, partidas))
     p.append(("6vuelos|mezcla|2", "6vuelos", "mezcla", 2, partidas))
-    por = max(1, partidas // len(E.TODAS))
     for e in E.TODAS:
         p.append((f"6vuelos|iguales:{e.nombre}|2", "6vuelos", f"iguales:{e.nombre}", 2, por))
-    # Diagnóstico (lento): techo de habilidad con una estrategia que simula antes de jugar
-    for n in range(2, 7):
-        p.append((f"v4.2|prev_vs_azar|{n}", "v4.2", "prev_vs_azar", n, max(20, partidas // 25)))
     return p
 
 
-def ejecutar_todo(partidas=10_000, semilla=20261213, procesos=None, ruta_cfg=None, avisar=print):
+def ejecutar_todo(partidas=10_000, semilla=20261213, procesos=None, ruta_cfg=None, avisar=print,
+                  repartos=2000):
+    from .duplicado import medir
     resultados = {}
     t0 = time.time()
     with Pool(procesos) as pool:
-        for k, (clave, variante, tipo, n, np_) in enumerate(plan(partidas)):
+        for k, (clave, variante, tipo, n, np_) in enumerate(plan(partidas, repartos)):
             # semillas disjuntas por experimento
             s0 = semilla * 1000 + k * 10_000_000
+            if tipo == "duplicado":
+                # Formato duplicado: Equilibrada (buena) contra Novata, mismo reparto en cada asiento.
+                d = medir(variante_cfg(variante, ruta_cfg), E.Equilibrada, E.Novata, n, np_,
+                          semilla0=s0, pool=pool)
+                resultados[clave] = {"resumen": d["resumen"], "semilla0": s0, "partidas": np_ * n,
+                                     "repartos": np_, "variante": variante, "tipo": tipo, "n": n,
+                                     "dup": {x: d[x] for x in ("indice", "victoria_fuerte", "tipos",
+                                                               "remonta_fuerte", "remonta_floja")}}
+                avisar(f"[{time.time() - t0:6.0f} s] {clave}: {np_} repartos × {n} asientos")
+                continue
             col = ejecutar(variante, tipo, n, np_, s0, pool, ruta_cfg)
             resultados[clave] = {"resumen": col.resumen(), "semilla0": s0, "partidas": np_,
                                  "variante": variante, "tipo": tipo, "n": n}

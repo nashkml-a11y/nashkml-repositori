@@ -15,7 +15,7 @@ COBERTURA_ESPERADA = (
      "horda:rechaza", "abuelo:estatua", "gaviota:estatua", "gaviota:blanca",
      "gaviota:intercambio", "cagada:blanca", "cagada:sin_migas", "mensajera:ultima_carta",
      "bandada:mano_vacia", "mesa:estatua", "mesa:centro_vacio", "mesa:todos", "mesa:sorteo",
-     "lluvia:descarta", "ninos:no_hay_para_todos"]
+     "lluvia:descarta", "ninos:no_hay_para_todos", "pasar", "cierre:penalizado"]
     + [f"escondite:{c}" for c in sorted(C.ESCONDIBLES)]
 )
 
@@ -65,8 +65,8 @@ class Fila:
         return any(self.marcas.values())
 
 
-def filas(res):
-    def R(n, tipo="mezcla", var="v4.2"):
+def filas(res, var="v4.2"):
+    def R(n, tipo="mezcla", var=var):
         return res[f"{var}|{tipo}|{n}"]["resumen"]
 
     F = []
@@ -91,7 +91,7 @@ def filas(res):
     add(s1, "Minutos estimados por partida: media (P5–P95)", "fuera de 15–30",
         lambda n: f"{num(R(n)['minutos'][0])} ({num(R(n)['minutos'][4])}–{num(R(n)['minutos'][5])})",
         lambda n: not 15 <= R(n)["minutos"][0] <= 30,
-        "Supuesto: 10 s por turno y 60 s por preparar cada vuelo (config/v42.toml).")
+        "5 s por turno (dato del autor) y 60 s por preparar cada vuelo (supuesto).")
     add(s1, "Turnos muertos (solo robar o nada)", "> 20 %",
         lambda n: pct(R(n)["muertos"]), lambda n: R(n)["muertos"][0] > 0.20)
     add(s1, "Vuelos con racha ≥ 4 turnos muertos seguidos de un jugador", "> 5 %",
@@ -103,8 +103,9 @@ def filas(res):
 
     # 2 -----------------------------------------------------------------
     s2 = "2. ¿Demasiado corto? ¿Se gana sin jugar?"
-    add(s2, "Vuelos cerrados por quien no robó ninguna carta", "> 30 %",
-        lambda n: pct(R(n)["cierre_sin_robar"]), lambda n: R(n)["cierre_sin_robar"][0] > 0.30)
+    add(s2, "Vuelos cerrados por quien no robó ninguna carta", "informar",
+        lambda n: pct(R(n)["cierre_sin_robar"]), lambda n: False,
+        "Ya no es umbral (decisión del autor): el cierre se controla con la penalización y con pasar.")
 
     def inicio_iguales(n):
         return combinar([R(n, f"iguales:{e.nombre}")["gana_inicio_partida"] for e in E.TODAS])
@@ -125,7 +126,7 @@ def filas(res):
         lambda n: abs(R(n)["gana_inicio_partida"][0] - 1 / n) > 0.05)
     add(s2, "Vuelos ganados por quien cierra", "> 60 %",
         lambda n: pct(R(n)["gana_vuelo_cerrador"]), lambda n: R(n)["gana_vuelo_cerrador"][0] > 0.60)
-    add(s2, "Peso del bonus (+2) sobre las migas repartidas en el vuelo", "> 40 %",
+    add(s2, "Peso del bonus de cierre sobre las migas repartidas en el vuelo", "> 40 %",
         lambda n: pct(R(n)["peso_bonus"]), lambda n: R(n)["peso_bonus"][0] > 0.40)
 
     # 3 -----------------------------------------------------------------
@@ -146,7 +147,7 @@ def filas(res):
     def prev(n):
         return R(n, "prev_vs_azar")["pareja"][("Previsora", "Azar")]
 
-    if f"v4.2|prev_vs_azar|2" in res:
+    if f"{var}|prev_vs_azar|2" in res:
       add(s3, "Techo de habilidad: Previsora contra Azar (diagnóstico)", "informar",
           lambda n: f"{pct(prev(n))} ({R(n, 'prev_vs_azar')['partidas']} part.)", lambda n: False,
           "Previsora simula el resto del vuelo antes de cada jugada (amigas/previsora.py). "
@@ -162,8 +163,9 @@ def filas(res):
         "un jugador gana en un vuelo.")
     add(s4, "El líder tras el penúltimo vuelo gana la partida", "informar",
         lambda n: pct(R(n)["lider_penultimo_gana"]), lambda n: False)
-    add(s4, "Remontadas (gana quien iba último a mitad de partida)", "< 10 %",
-        lambda n: pct(R(n)["remontada"]), lambda n: R(n)["remontada"][0] < 0.10)
+    add(s4, "Remontadas (gana quien iba último a mitad de partida)", "informar",
+        lambda n: pct(R(n)["remontada"]), lambda n: False,
+        "Ya no es umbral (decisión del autor): lo sustituye la remontada del buen jugador (sección 6).")
     add(s4, "Cambios de líder por partida (máx.)", "informar",
         lambda n: f"{mic(R(n)['cambios_lider'])} ({R(n)['cambios_lider'][3]})", lambda n: False)
     add(s4, "Diferencia final 1.º–2.º: media (mediana, P90)", "informar",
@@ -180,27 +182,48 @@ def filas(res):
         lambda n: f"{num(R(n)['patrones'][0][1] * 100)} % ({' · '.join(R(n)['patrones'][0][0])})",
         lambda n: R(n)["patrones"][0][1] > 0.50,
         "Patrón = cómo acaba el vuelo · carta que más migas dio de golpe · si gana el vuelo quien cierra.")
+
+    # 6 -----------------------------------------------------------------
+    if f"{var}|duplicado|2" in res:
+        s6 = "6. ¿Cuánto decide saber jugar? (formato duplicado)"
+        D = lambda n: res[f"{var}|duplicado|{n}"]["dup"]
+        add(s6, "Índice de habilidad (0 % = todo cartas, 100 % = todo juego)", "fuera de 40–60 %",
+            lambda n: pct(D(n)["indice"]), lambda n: not 0.40 <= D(n)["indice"][0] <= 0.60,
+            "Cada reparto se juega N veces con las mismas cartas; Equilibrada (buena) se sienta cada vez "
+            "en un asiento y el resto son Novatas. Índice = (victorias de la buena − 1/N) / (1 − 1/N).")
+        add(s6, "Victorias de la buena jugadora (azar puro = 1/N)", "informar",
+            lambda n: f"{pct(D(n)['victoria_fuerte'])} (1/N = {num(100 / n, 0)} %)", lambda n: False)
+        add(s6, "Remontada: gana yendo última a mitad de partida, buena / novata",
+            "buena < 2 × novata",
+            lambda n: f"{pct(D(n)['remonta_fuerte'])} / {pct(D(n)['remonta_floja'])}",
+            lambda n: D(n)["remonta_fuerte"][0] < 2 * D(n)["remonta_floja"][0])
     return F
 
 
-def tabla_filas(F, seccion):
+def tabla_filas(F, seccion, G=None):
+    """Tabla de una sección. Si se da G (filas de la v4.2), cada celda muestra
+    "propuesta · v4.2"."""
     out = [f"| Medida | Revisar si | " + " | ".join(f"{n} jug." for n in NS) + " |",
            "|---|---|" + "---|" * len(NS)]
     notas = []
+    otra = {g.nombre: g for g in (G or [])}
     for f in F:
         if f.seccion != seccion:
             continue
-        celdas = [("⚠ " if f.marcas[n] else "") + str(f.valores[n]) for n in NS]
+        g = otra.get(f.nombre)
+        celdas = [("⚠ " if f.marcas[n] else "") + str(f.valores[n])
+                  + (f" · <sub>v4.2: {'⚠ ' if g.marcas[n] else ''}{g.valores[n]}</sub>" if g else "")
+                  for n in NS]
         out.append(f"| {f.nombre} | {f.umbral} | " + " | ".join(celdas) + " |")
         if f.nota:
             notas.append(f"- {f.nombre}: {f.nota}")
     return "\n".join(out + ([""] + notas if notas else []))
 
 
-def seccion_estrategias(res):
+def seccion_estrategias(res, var="v4.2"):
     out = []
     for n in NS:
-        R = res[f"v4.2|mezcla|{n}"]["resumen"]
+        R = res[f"{var}|mezcla|{n}"]["resumen"]
         nombres = [e.nombre for e in E.TODAS]
         out.append(f"\n**{n} jugadores** — cuota de victoria por asiento × N (1,00 = reparto igualado) "
                    f"y enfrentamientos (fila gana a columna):\n")
@@ -219,14 +242,14 @@ def seccion_estrategias(res):
     return "\n".join(out)
 
 
-def dominante(res):
+def dominante(res, var="v4.2"):
     """¿Alguna estrategia gana (IC por encima del 50 %) a todas las demás en todas las mesas?"""
     nombres = [e.nombre for e in E.TODAS]
     salida = {}
     for a in nombres:
         todas = True
         for n in NS:
-            R = res[f"v4.2|mezcla|{n}"]["resumen"]["pareja"]
+            R = res[f"{var}|mezcla|{n}"]["resumen"]["pareja"]
             for b in nombres:
                 if b != a:
                     t = R.get((a, b))
@@ -236,10 +259,10 @@ def dominante(res):
     return salida
 
 
-def seccion_cartas(res):
+def seccion_cartas(res, var="v4.2"):
     out = []
     for n in (2, 4, 6):
-        R = res[f"v4.2|mezcla|{n}"]["resumen"]
+        R = res[f"{var}|mezcla|{n}"]["resumen"]
         out.append(f"\n**{n} jugadores** (mezcla; victoria de base por jugador: {num(R['cuota_base'] * 100)} %)\n")
         out.append("| Carta | Jugadas por partida | Sin efecto (sin Azar) | Sin efecto (con Azar) | Gana quien la jugó | Diferencia (puntos) |")
         out.append("|---|---|---|---|---|---|")
@@ -255,10 +278,10 @@ def seccion_cartas(res):
     return "\n".join(out)
 
 
-def problemas_cartas(res):
+def problemas_cartas(res, var="v4.2"):
     sin, dif = set(), set()
     for n in NS:
-        R = res[f"v4.2|mezcla|{n}"]["resumen"]
+        R = res[f"{var}|mezcla|{n}"]["resumen"]
         for c, d in R["cartas"].items():
             if c != C.GRIS and d["sin_efecto"] > 0.5:
                 sin.add((c, n, d["sin_efecto"]))
@@ -316,135 +339,169 @@ def seccion_variantes(res):
     return "\n".join(out)
 
 
-def generar(res, meta, ruta, interpretacion=None):
-    F = filas(res)
-    dom = dominante(res)
-    sin, dif = problemas_cartas(res)
-    cob = {}
-    raros = {}
-    for v in res.values():
-        for k, c in v["resumen"]["cobertura"].items():
-            cob[k] = cob.get(k, 0) + c
-        for k, c in v["resumen"]["raros"].items():
-            raros[k] = raros.get(k, 0) + c
-    no_usadas = [k for k in COBERTURA_ESPERADA if cob.get(k, 0) == 0]
-    total_partidas = sum(v["partidas"] for v in res.values())
-
+def lista_problemas(F, dom, sin, dif, no_usadas=(), total=0):
     L = []
-    L.append("# Informe del simulador de ¿Jugamos A-migas? (manual v4.2)\n")
-    L.append(f"Generado por `python3 -m amigas todo`. {total_partidas:,} partidas simuladas".replace(",", ".")
-             + f", semilla base {meta['semilla']}, {meta['partidas']:,} partidas por caso".replace(",", ".")
-             + f", {meta['segundos']:.0f} s de cálculo.\n")
-    L.append("**Cómo leerlo.** Las cifras son MEDIDAS: proporción o media e intervalo de confianza "
-             "al 95 % (± = margen de error). Lo marcado con ⚠ supera el umbral de `METRICAS.md`. "
-             "La interpretación está aparte, al final, y es OPINIÓN. El simulador no mide la diversión.\n")
-    L.append("**Mesa de restaurante** depende de reflejos: se ha resuelto **al azar** (sorteo uniforme, "
-             "DUDAS.md n.º 4). Sus cifras no dicen nada de quién es más rápido.\n")
-    L.append("**Las estrategias son programas sencillos**, no personas. Cuando una cifra depende de cómo "
-             "juegan (quién gana, qué carta \"funciona\"), puede cambiar con jugadores reales.\n")
-
-    # Problemas ----------------------------------------------------------
-    L.append("## 1. Problemas detectados (medido)\n")
-    k = 0
     for f in F:
         if f.problema:
-            k += 1
             ns = [n for n in NS if f.marcas[n]]
             vals = "; ".join(f"{n} jug.: {f.valores[n]}" for n in ns)
-            L.append(f"{k}. **{f.nombre}** (revisar si {f.umbral}) — en {', '.join(map(str, ns))} jugadores. {vals}.")
+            L.append(f"**{f.nombre}** (revisar si {f.umbral}) — en {', '.join(map(str, ns))} jugadores. {vals}.")
     for a, d in dom.items():
         if d:
-            k += 1
-            L.append(f"{k}. **{a} gana a todas las demás estrategias en todas las mesas** "
+            L.append(f"**{a} gana a todas las demás estrategias en todas las mesas** "
                      "(enfrentamientos > 50 % con el margen de error incluido).")
     if sin:
-        k += 1
         agrup = {}
-        for c, n, s in sorted(sin):
-            agrup.setdefault(c, []).append(f"{n} jug. {num(s * 100, 0)} %")
-        L.append(f"{k}. **Cartas sin efecto en más del 50 % de sus usos**: "
+        for c, n, v in sorted(sin):
+            agrup.setdefault(c, []).append(f"{n} jug. {num(v * 100, 0)} %")
+        L.append("**Cartas sin efecto en más del 50 % de sus usos**: "
                  + "; ".join(f"{C.NOMBRE[c]} ({', '.join(v)})" for c, v in agrup.items()) + ".")
     if dif:
-        k += 1
         agrup = {}
         for c, n, d in sorted(dif):
             agrup.setdefault(c, []).append(f"{n} jug. {num(d, 0)}")
-        L.append(f"{k}. **Cartas cuya relación con ganar se aleja > 15 puntos**: "
+        L.append("**Cartas cuya relación con ganar se aleja > 15 puntos**: "
                  + "; ".join(f"{C.NOMBRE[c]} ({', '.join(v)})" for c, v in agrup.items())
-                 + ". Es una correlación, no una causa (ver sección 5).")
+                 + ". Es una correlación, no una causa.")
     if no_usadas:
-        k += 1
-        L.append(f"{k}. **Reglas que no se han activado nunca** en {total_partidas} partidas: "
+        L.append(f"**Reglas que no se han activado nunca** en {total:,} partidas: ".replace(",", ".")
                  + ", ".join(f"`{x}`" for x in no_usadas) + ".")
-    if k == 0:
-        L.append("Ninguna medida supera su umbral.")
+    return L
 
-    L.append("\n### Casos raros contados (medido, todas las partidas)\n")
+
+def generar(res, meta, ruta, interpretacion=None, reglas=None):
+    from . import config
+    from .experimentos import RUTAS
+    cfgp = config.cargar(RUTAS["prop"])
+    cfgv = config.cargar(RUTAS["v4.2"])
+    F = filas(res, "prop")
+    G = filas(res, "v4.2")
+    dom, domv = dominante(res, "prop"), dominante(res, "v4.2")
+    sin, dif = problemas_cartas(res, "prop")
+    sinv, difv = problemas_cartas(res, "v4.2")
+    cob, raros = {}, {}
+    for v in res.values():
+        for k, c in v["resumen"]["cobertura"].items():
+            cob[k] = cob.get(k, 0) + c
+        if v.get("variante") == "prop":
+            for k, c in v["resumen"]["raros"].items():
+                raros[k] = raros.get(k, 0) + c
+    no_usadas = [k for k in COBERTURA_ESPERADA if cob.get(k, 0) == 0]
+    total = sum(v["partidas"] for v in res.values())
+
+    L = []
+    L.append("# ¿Jugamos A-migas? — Informe del simulador\n")
+    mil = lambda x: f"{x:,}".replace(",", ".")
+    L.append(f"Generado por `python3 -m amigas todo`: {mil(total)} partidas simuladas, semilla base "
+             f"{meta['semilla']}, {mil(meta['partidas'])} partidas por caso y {mil(meta.get('repartos', 0))} "
+             f"repartos por caso en formato duplicado ({meta['segundos'] / 60:.0f} min de cálculo).\n")
+    L.append("**Qué se compara.** La **propuesta** (`config/propuesta.toml`, reglas en la sección 1) es "
+             "el juego que se recomienda. El **manual v4.2** (`config/v42.toml`) aparece al lado como "
+             "referencia, y las variantes que pedía el encargo están en la sección 7. Las reglas las decide "
+             "el autor: la propuesta no cambia el manual por sí sola.\n")
+    L.append("**Cómo leerlo.** Las cifras son MEDIDAS: proporción o media con intervalo de confianza al 95 % "
+             "(± = margen de error). ⚠ = fuera del umbral de `METRICAS.md`. La interpretación va aparte "
+             "(sección 9) y es OPINIÓN. El simulador no mide la diversión.\n")
+    L.append("**Mesa de restaurante** depende de reflejos: se resuelve **al azar** (sorteo uniforme, "
+             "DUDAS.md n.º 4). **Las estrategias son programas**, no personas: lo que depende de cómo se "
+             "juega puede cambiar con jugadores reales.\n")
+
+    # 0. Resumen -------------------------------------------------------------
+    L.append("## 0. Resumen (medido)\n")
+    L.append("| | " + " | ".join(f"{n} jug." for n in NS) + " |")
+    L.append("|---|" + "---|" * len(NS))
+    Rp = lambda n, t="mezcla": res[f"prop|{t}|{n}"]["resumen"]
+    Rv = lambda n, t="mezcla": res[f"v4.2|{t}|{n}"]["resumen"]
+    L.append("| Cartas en el mazo (propuesta · v4.2) | " + " | ".join(
+        f"{cfgp.para(n).total_cartas} · {cfgv.para(n).total_cartas}" for n in NS) + " |")
+    L.append("| Vuelos | " + " | ".join(f"{cfgp.num_vuelos(n)} · {cfgv.num_vuelos(n)}" for n in NS) + " |")
+    L.append("| Minutos por partida | " + " | ".join(
+        f"{num(Rp(n)['minutos'][0], 0)} · {num(Rv(n)['minutos'][0], 0)}" for n in NS) + " |")
+    L.append("| **Índice de habilidad** (objetivo ~50 %) | " + " | ".join(
+        f"**{num(res[f'prop|duplicado|{n}']['dup']['indice'][0] * 100, 0)} %** · {num(res[f'v4.2|duplicado|{n}']['dup']['indice'][0] * 100, 0)} %"
+        for n in NS) + " |")
+    L.append("| Gana el vuelo quien cierra | " + " | ".join(
+        f"{num(Rp(n)['gana_vuelo_cerrador'][0] * 100, 0)} % · {num(Rv(n)['gana_vuelo_cerrador'][0] * 100, 0)} %" for n in NS) + " |")
+    pp = lista_problemas(F, dom, sin, dif)
+    pv = lista_problemas(G, domv, sinv, difv)
+    L.append(f"\nMedidas fuera de umbral: **propuesta {len(pp)}**, manual v4.2 {len(pv)} "
+             "(contadas con los mismos umbrales).\n")
+
+    # 1. Reglas ---------------------------------------------------------------
+    L.append("## 1. Reglas propuestas (cambios sobre el manual v4.2)\n")
+    L.append(reglas or "_Ver PROPUESTA.md._")
+
+    # 2. Problemas ------------------------------------------------------------
+    L.append("\n## 2. Problemas detectados en la propuesta (medido)\n")
+    pp_full = lista_problemas(F, dom, sin, dif, no_usadas, total)
+    L += [f"{i}. {x}" for i, x in enumerate(pp_full, 1)] or ["Ninguna medida supera su umbral."]
+    L.append("\n**En el manual v4.2**, con los mismos umbrales:\n")
+    L += [f"- {x}" for x in pv] or ["- Ninguna."]
+    L.append("\n### Casos raros contados en la propuesta (medido)\n")
     nombres_raros = {
-        "mensajera_ultima_carta_cierra_rival": "Mensajera como última carta: cierra (y cobra el bonus) el rival",
+        "cierre_penalizado": "Cierres penalizados (cerrar sin ir primero)",
+        "pases": "Veces que alguien pasa robando 2",
         "escondite_ultima_carta": "Escondite usado como última carta: cierra quien se esconde",
-        "perro_cierra_al_objetivo": "Perro deja sin cartas a su objetivo, que cierra y cobra el bonus",
+        "perro_cierra_al_objetivo": "Perro deja sin cartas a su objetivo, que cierra",
         "varias_manos_vacias": "Varias manos vacías a la vez al resolver un efecto",
     }
     for k2, txt in nombres_raros.items():
-        L.append(f"- {txt}: {raros.get(k2, 0)} veces.")
+        L.append(f"- {txt}: " + f"{raros.get(k2, 0):,}".replace(",", ".") + " veces.")
 
-    # Lo que funciona ---------------------------------------------------
-    L.append("\n## 2. Lo que funciona (medido, dentro del umbral en todas las mesas)\n")
+    # 3. Lo que funciona -----------------------------------------------------
+    L.append("\n## 3. Lo que funciona en la propuesta (medido, dentro del umbral en todas las mesas)\n")
     for f in F:
         if not f.problema and f.umbral != "informar":
             L.append(f"- **{f.nombre}** (revisar si {f.umbral}): "
                      + "; ".join(f"{n} jug. {f.valores[n]}" for n in NS) + ".")
-    L.append("- **Contradicciones**: ninguna partida ha llegado a una situación no cubierta por el manual "
-             "o por DUDAS.md, ni ha roto los invariantes (71 cartas; migas constantes y cada movimiento "
-             "con su motivo), comprobados en cada turno de cada partida.")
+    L.append("- **Contradicciones**: ninguna partida ha llegado a un caso no cubierto por el manual, "
+             "DUDAS.md o la propuesta, ni ha roto los invariantes (número exacto de cartas del mazo; migas "
+             "constantes y cada movimiento con su motivo), comprobados en cada turno.")
     if not any(dom.values()):
         L.append("- **Ninguna estrategia gana a todas las demás en todas las mesas.**")
 
-    # Tablas -----------------------------------------------------------
-    L.append("\n## 3. Tablas completas (medido; mezcla de estrategias salvo que se indique)\n")
+    # 4. Tablas -------------------------------------------------------------
+    L.append("\n## 4. Tablas completas (medido; mezcla de estrategias salvo que se indique)\n")
+    L.append("Cada celda: **propuesta** · <sub>v4.2</sub>.\n")
     for sec in dict.fromkeys(f.seccion for f in F):
         L.append(f"\n### {sec}\n")
-        L.append(tabla_filas(F, sec))
-    L.append("\n### Patrones de vuelo más frecuentes\n")
+        L.append(tabla_filas(F, sec, G))
+    L.append("\n**Formato duplicado, 2 jugadores, propuesta** — "
+             + " · ".join(f"{k}: {num(v * 100, 0)} %" for k, v in res["prop|duplicado|2"]["dup"]["tipos"].items()))
+    L.append("\n### Patrones de vuelo más frecuentes (propuesta)\n")
     for n in NS:
-        pats = res[f"v4.2|mezcla|{n}"]["resumen"]["patrones"][:3]
+        pats = Rp(n)["patrones"][:3]
         L.append(f"- {n} jug.: " + "; ".join(f"{' · '.join(p)} {num(s * 100)} %" for p, s in pats))
 
-    L.append("\n## 4. Estrategias (medido)\n")
-    L.append(seccion_estrategias(res))
-    L.append("\n**Contra Azar** (asientos alternos, rotando quién empieza):\n")
-    for n in NS:
-        R = res[f"v4.2|eq_vs_azar|{n}"]["resumen"]
-        P = res[f"v4.2|prev_vs_azar|{n}"]["resumen"]
-        L.append(f"- {n} jug.: Equilibrada gana el {pct(R['pareja'][('Equilibrada', 'Azar')])} "
-                 f"de sus enfrentamientos con Azar; Previsora (diagnóstico), el "
-                 f"{pct(P['pareja'][('Previsora', 'Azar')])}.")
+    # 5. Estrategias ---------------------------------------------------------
+    L.append("\n## 5. Estrategias en la propuesta (medido)\n")
+    L.append(seccion_estrategias(res, "prop"))
+    L.append("\n**Equilibrada contra Azar** (asientos alternos): " + "; ".join(
+        f"{n} jug. {pct(Rp(n, 'eq_vs_azar')['pareja'][('Equilibrada', 'Azar')])}" for n in NS) + ".")
 
-    L.append("\n## 5. Cartas (medido)\n")
-    L.append("\"Sin efecto\" se mide sin contar a Azar, que juega cartas al tuntún (p. ej. Escondite "
-             "en su turno); el umbral se aplica a esa columna. ")
-    L.append("\"Gana quien la jugó\" = cuota de victoria de los jugadores que la jugaron al menos una vez. "
-             "Es una **correlación**: quien juega más cartas (porque roba más o dura más) aparece más.\n")
-    L.append(seccion_cartas(res))
+    # 6. Cartas -------------------------------------------------------------
+    L.append("\n## 6. Cartas en la propuesta (medido)\n")
+    L.append("\"Sin efecto\" se mide sin contar a Azar; el umbral se aplica a esa columna. "
+             "\"Gana quien la jugó\" es una **correlación**. Con 4–6 jugadores no aparecen las cartas "
+             "retiradas del mazo.\n")
+    L.append(seccion_cartas(res, "prop"))
 
-    L.append("\n## 6. Variantes (medido)\n")
+    # 7. Variantes del encargo ----------------------------------------------
+    L.append("\n## 7. Variantes pedidas en el encargo (medido, sobre el manual v4.2)\n")
     L.append(seccion_variantes(res))
 
-    L.append("\n## 7. Cobertura de reglas (medido)\n")
-    L.append("Veces que se ha activado cada rama de regla, en todas las partidas:\n")
+    # 8. Cobertura -----------------------------------------------------------
+    L.append("\n## 8. Cobertura de reglas (medido, todas las partidas)\n")
     L.append(", ".join(f"`{k}` {cob.get(k, 0)}" for k in COBERTURA_ESPERADA))
 
-    L.append("\n## 8. Interpretación (OPINIÓN, no medido)\n")
-    if interpretacion:
-        L.append(interpretacion)
-    else:
-        L.append("_Pendiente._")
+    L.append("\n## 9. Interpretación (OPINIÓN, no medido)\n")
+    L.append(interpretacion or "_Pendiente._")
 
-    L.append("\n## 9. Límites del simulador\n")
-    L.append("- No mide diversión, humor ni ambiente de mesa.\n"
-             "- Las estrategias son heurísticas simples; las personas juegan peor y mejor.\n"
-             "- Los minutos son una estimación con un supuesto de segundos por turno.\n"
+    L.append("\n## 10. Límites del simulador\n")
+    L.append("- No mide diversión, humor ni ambiente de mesa; tampoco si quitar cartas resta variedad que se eche de menos.\n"
+             "- Las estrategias son heurísticas; la habilidad se mide con dos de ellas (Equilibrada y Novata).\n"
+             "- Los minutos usan 5 s por turno (dato del autor) y 60 s por vuelo para recoger y repartir (supuesto).\n"
              "- Mesa de restaurante va por sorteo, no por reflejos.\n"
-             "- Las reglas no cerradas por el manual siguen DUDAS.md.")
+             "- Las reglas que el manual no cierra siguen DUDAS.md.\n"
+             "- Datos brutos de la búsqueda de la propuesta: carpeta `analisis/` (no es otro informe).")
     Path(ruta).write_text("\n".join(L) + "\n", encoding="utf-8")

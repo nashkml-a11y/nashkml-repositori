@@ -1,11 +1,12 @@
 """Uso:
   python3 -m amigas todo [--partidas 10000] [--semilla 20261213]
       Pruebas + todas las simulaciones + INFORME.md (un solo comando).
+      Simula la propuesta (config/propuesta.toml), el manual v4.2 y las variantes del encargo.
   python3 -m amigas informe
       Rehace INFORME.md con los resultados ya guardados.
-  python3 -m amigas partida --semilla 7 --estrategias Equilibrada,Azar,Agresiva [--variante v4.2]
+  python3 -m amigas partida --semilla 7 --estrategias Equilibrada,Azar,Agresiva [--variante prop|v4.2|abuelos|6vuelos]
       Registro legible, turno a turno, de una partida.
-  python3 -m amigas repetir --experimento "v4.2|mezcla|4" --indice 17
+  python3 -m amigas repetir --experimento "prop|mezcla|4" --indice 17
       Repite y muestra la partida n.º 17 de un experimento del informe.
 """
 import argparse
@@ -21,6 +22,18 @@ from .motor import partida
 RAIZ = Path(__file__).resolve().parent.parent
 
 
+def textos():
+    """Interpretación (a mano) y reglas propuestas, que el informe incluye tal cual."""
+    out = []
+    for nombre in ("INTERPRETACION.md", "PROPUESTA.md"):
+        f = RAIZ / nombre
+        t = f.read_text(encoding="utf-8") if f.exists() else None
+        if t and t.startswith("# "):          # quita el título: el informe pone el suyo
+            t = t.split("\n", 1)[1].lstrip()
+        out.append(t)
+    return out
+
+
 def cmd_todo(a):
     print("== Pruebas ==")
     r = subprocess.run([sys.executable, "-m", "pytest", "-q", str(RAIZ / "tests")], cwd=RAIZ)
@@ -29,7 +42,7 @@ def cmd_todo(a):
         return r.returncode
     print("== Simulaciones ==")
     t0 = time.time()
-    res = X.ejecutar_todo(a.partidas, a.semilla, a.procesos, a.config)
+    res = X.ejecutar_todo(a.partidas, a.semilla, a.procesos, a.config, repartos=a.repartos)
     seg = time.time() - t0
     (RAIZ / "resultados").mkdir(exist_ok=True)
     def limpio(o):
@@ -39,14 +52,11 @@ def cmd_todo(a):
             return [limpio(x) for x in o]
         return o
     datos = limpio(res)
-    datos["_meta"] = {"semilla": a.semilla, "partidas": a.partidas, "segundos": seg}
+    datos["_meta"] = {"semilla": a.semilla, "partidas": a.partidas, "repartos": a.repartos, "segundos": seg}
     with open(RAIZ / "resultados" / "resultados.json", "w", encoding="utf-8") as f:
         json.dump(datos, f, ensure_ascii=False, default=lambda o: list(o) if isinstance(o, tuple) else str(o),
                   indent=1)
-    interp = RAIZ / "INTERPRETACION.md"
-    texto = interp.read_text(encoding="utf-8") if interp.exists() else None
-    informe.generar(res, {"semilla": a.semilla, "partidas": a.partidas, "segundos": seg},
-                    RAIZ / "INFORME.md", texto)
+    informe.generar(res, datos["_meta"], RAIZ / "INFORME.md", *textos())
     print(f"INFORME.md escrito ({seg:.0f} s).")
     return 0
 
@@ -59,9 +69,7 @@ def cmd_informe(a):
     for v in datos.values():
         r = v["resumen"]
         r["pareja"] = {tuple(k.split(" vs ")): t for k, t in r["pareja"].items()}
-    interp = RAIZ / "INTERPRETACION.md"
-    texto = interp.read_text(encoding="utf-8") if interp.exists() else None
-    informe.generar(datos, meta, RAIZ / "INFORME.md", texto)
+    informe.generar(datos, meta, RAIZ / "INFORME.md", *textos())
     print("INFORME.md rehecho con resultados/resultados.json")
 
 
@@ -73,19 +81,22 @@ def mostrar(cfg, clases, semilla):
 
 
 def cmd_partida(a):
-    cfg = X.variante_cfg(config.cargar(a.config), a.variante)
+    cfg = config.cargar(a.config) if a.config else X.variante_cfg(a.variante)
     clases = [E.POR_NOMBRE[x.strip()] for x in a.estrategias.split(",")]
     mostrar(cfg, clases, a.semilla)
 
 
 def cmd_repetir(a):
-    plan = X.plan(1)
+    plan = X.plan(1, 1)
     claves = [p[0] for p in plan]
     k = claves.index(a.experimento)
     _, variante, tipo, n, _ = plan[k]
+    if tipo == "duplicado":
+        print("Las partidas del formato duplicado se repiten con amigas.duplicado (semilla0 del JSON).")
+        return 1
     s0 = a.semilla * 1000 + k * 10_000_000
     s = s0 + a.indice
-    cfg = X.variante_cfg(config.cargar(a.config), variante)
+    cfg = X.variante_cfg(variante, a.config)
     mostrar(cfg, X.asientos(tipo, n, s, a.indice), s)
 
 
@@ -95,12 +106,13 @@ def main():
     t = sub.add_parser("todo")
     t.add_argument("--partidas", type=int, default=10_000)
     t.add_argument("--semilla", type=int, default=20261213)
+    t.add_argument("--repartos", type=int, default=2000)
     t.add_argument("--procesos", type=int, default=None)
     t.add_argument("--config", default=None)
     q = sub.add_parser("partida")
     q.add_argument("--semilla", type=int, required=True)
     q.add_argument("--estrategias", required=True)
-    q.add_argument("--variante", default="v4.2", choices=["v4.2", "abuelos", "6vuelos"])
+    q.add_argument("--variante", default="v4.2", choices=["prop", "v4.2", "abuelos", "6vuelos"])
     q.add_argument("--config", default=None)
     r = sub.add_parser("repetir")
     r.add_argument("--experimento", required=True)
