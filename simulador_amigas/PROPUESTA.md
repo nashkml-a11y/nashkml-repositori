@@ -125,3 +125,24 @@ Con un vuelo más, 4–6 jugadores llegan al 40–42 %, pero la partida dura 23�
 En los umbrales (`analisis/umbrales_mazo.txt`, 2.000 partidas por caso), ninguna medida empeora, excepto los vuelos en los que se agota el mazo con 6 jugadores: pasan del 2,9 % al 4,7 %, y ya estaban fuera de umbral.
 
 **Interpretación (no medido):** las cartas retiradas reparten azar o dan migas a quien juega después. Con muchos jugadores, eso diluye las decisiones. El Abuelo premia elegir el momento. Solo se ha medido con bots, Equilibrada contra Novata.
+
+### Ronda 2 (4–6 jugadores)
+
+Sobre el mazo de 66 cartas probé, para cada tipo, quitar 1 copia o añadir 1 (`analisis/mazo_ronda2.txt`). Casi ningún cambio supera el ruido, así que ese mazo ya estaba cerca del óptimo. Volver a añadir cualquiera de las cartas retiradas baja la habilidad entre 1 y 6 puntos.
+
+Las únicas candidatas eran quitar Mesa, Estatua y Bandada. Juntas, y con repartos nuevos (`analisis/mazo_ronda2_validar.txt`):
+
+| jugadores | 66 cartas | 63 cartas (sin Mesa, Estatua ni Bandada) | min |
+|---|---|---|---|
+| 4 | 36,8 % | **40,3 %** | 18 |
+| 5 | 37,0 % | **41,4 %** | 18 |
+| 6 | 35,9 % | **39,5 %** | 21 |
+
+En los umbrales (`analisis/umbrales_mazo2.txt`) ninguna medida empeora, excepto los vuelos en los que se agota el mazo con 6 jugadores, que pasan del 4,7 % al 5,2 %.
+
+**Queda en la propuesta:**
+- 2 jugadores: 71 cartas.
+- 3 jugadores: 66 cartas.
+- 4–6 jugadores: 63 cartas.
+
+**Riesgo no medido:** con 4–6 jugadores quedan 12 tipos de carta especial de los 20 originales. El juego pierde variedad y sorpresa, y el simulador no puede decir si eso lo hace menos divertido. Hay que probarlo con personas.
