@@ -69,9 +69,51 @@ h2,.title,#round,#turn,button{font-family:"Lilita One","Nunito",sans-serif;font-
 .pv-play{background:var(--sun)}
 .pv-play[hidden]{display:none}
 
-#endpanel{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:40;width:min(88vw,380px);background:#fff;border:4px solid var(--ink);border-radius:26px;padding:18px 20px;text-align:center;box-shadow:0 8px 0 var(--ink)}
-#endpanel[hidden]{display:none}
-#endpanel h2{margin:0 0 6px;font-size:30px}
-#endpanel p{margin:0 0 14px}
-#again{font-size:22px;padding:10px 30px;border-radius:30px;background:var(--sun);border:3px solid var(--ink);box-shadow:0 5px 0 var(--ink)}
+/* Menú de partida */
+#menu{position:fixed;left:50%;bottom:calc(24px + var(--safe-b));transform:translateX(-50%);z-index:60;width:min(90vw,380px);background:#fff;border:4px solid var(--ink);border-radius:26px;padding:14px 18px 18px;text-align:center;box-shadow:0 8px 0 var(--ink)}
+#menu[hidden]{display:none}
+#menu h2{margin:0 0 4px;font-size:28px}
+.lbl{margin:10px 0 6px;font-weight:900}
+.seg{display:flex;gap:8px;justify-content:center}
+.seg button{flex:1;min-height:46px;border-radius:14px;border:3px solid var(--ink);background:#fff;font-size:20px;box-shadow:0 3px 0 var(--ink)}
+.seg button.on{background:var(--sun)}
+.big{margin-top:16px;font-size:26px;padding:12px 34px;border-radius:30px;background:var(--sun);border:4px solid var(--ink);box-shadow:0 6px 0 var(--ink)}
+
+/* Hoja de opciones (elegir jugador) */
+#sheet{position:fixed;left:10px;right:10px;bottom:calc(min(46vw,200px) + 30px + var(--safe-b));z-index:20;background:#fff;border:4px solid var(--ink);border-radius:22px;padding:10px 12px;box-shadow:0 6px 0 var(--ink);text-align:center}
+#sheet[hidden]{display:none}
+#sheet p{margin:0 0 8px;font-weight:900}
+#sheet .opts{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+#sheet .opts button{font-size:20px;min-height:46px;padding:6px 18px;border-radius:16px;border:3px solid var(--ink);color:#fff;text-shadow:0 2px 0 #0006;box-shadow:0 4px 0 var(--ink)}
+
+/* Ventana de aviso / decisión */
+#modal{position:fixed;inset:0;z-index:45;background:#0b1622aa;display:flex;align-items:center;justify-content:center;padding:16px}
+#modal[hidden]{display:none}
+#modal .box{width:min(92vw,420px);max-height:86vh;overflow:auto;background:#fff;border:4px solid var(--ink);border-radius:24px;padding:16px;text-align:center;box-shadow:0 8px 0 var(--ink)}
+#modal h2{margin:0 0 6px;font-size:28px}
+#modal .mtxt p{margin:6px 0}
+#modal .mbtns{display:flex;gap:10px;justify-content:center;margin-top:12px;flex-wrap:wrap}
+#modal .mbtns button{font-size:20px;min-height:48px;padding:8px 22px;border-radius:26px;border:3px solid var(--ink);background:#fff;box-shadow:0 4px 0 var(--ink)}
+#modal .mbtns button.pri{background:var(--sun)}
+.cards-row{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin-top:8px}
+.cards-row img{width:min(26vw,96px);border-radius:9%/6%;filter:drop-shadow(0 3px 4px #0005)}
+.mini-card{width:min(40vw,150px);border-radius:9%/6%;filter:drop-shadow(0 4px 6px #0006)}
+table.score{width:100%;border-collapse:collapse;margin-top:8px;font-weight:800}
+table.score td{padding:5px 6px;border-bottom:2px solid #eee;text-align:left}
+table.score td:last-child{text-align:right}
+table.score .dot{display:inline-block;width:14px;height:14px;border-radius:50%;border:2px solid var(--ink);vertical-align:-2px;margin-right:6px}
+table.score tr.win td{background:#fff3c4}
+
+/* Minijuego de la Mesa */
+#mesa{position:fixed;inset:0;z-index:46;background:#0b1622cc;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px}
+#mesa[hidden]{display:none}
+#mesa p{margin:0;color:#fff;font-family:"Lilita One";font-size:30px}
+#mesabtn{width:min(70vw,260px);aspect-ratio:1;border-radius:50%;font-size:40px;background:#fff;border:6px solid var(--ink);box-shadow:0 10px 0 var(--ink)}
+#mesabtn:not(:disabled){background:var(--sun);animation:pulse .5s ease-in-out infinite}
+
+/* Marcas sobre las etiquetas */
+.tags{display:flex;gap:3px}
+.tag{font-size:11px;font-weight:900;color:#fff;background:var(--ink);border-radius:8px;padding:0 6px;line-height:18px}
+.tag.bl{background:#7ab8ff}.tag.es{background:#8a6d4b}.tag.ca{background:#e0457b}
+.seat.pick .name{animation:pulse .6s infinite}
 @media (prefers-reduced-motion:reduce){#start{animation:none}}

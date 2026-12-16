@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>¿Jugamos a-migas?</title>
-<meta name="claude:search" content="Prototipo jugable del juego de cartas ¿Jugamos a-migas? para móvil. Una mesa en 3D en una plaza donde palomas compiten por migas: robas, juegas el Abuelo del banco y recoges las migas del centro. Juego de cartas con animaciones de cartas que vuelan y se voltean.">
+<meta name="claude:search" content="Juego de cartas ¿Jugamos a-migas? para móvil: una mesa en 3D en una plaza donde palomas compiten por migas durante 5 rondas, contra 2 a 5 rivales automáticos de nivel fácil o normal. Cartas que vuelan y se voltean, nidos de colores y migas que saltan de un sitio a otro.">
 <meta name="theme-color" content="#1d8ff0">
 <link rel="icon" href="img/icono-192.png">
 </head>
@@ -32,11 +32,17 @@
   <p class="pv-why"></p>
   <div class="pv-btns"><button class="pv-back">Volver</button><button class="pv-play">Jugar</button></div>
 </div>
-<div id="endpanel" hidden>
-  <h2>Fin del prototipo</h2>
-  <p>Fíjate en la plaza, las cartas, las migas y la cámara. Arrastra un dedo sobre la mesa para inclinarla y girarla.</p>
-  <button id="again">Repetir</button>
+<div id="menu" hidden>
+  <h2>Nueva partida</h2>
+  <p class="lbl">Rivales</p>
+  <div class="seg" id="nriv"><button data-v="2">2</button><button data-v="3" class="on">3</button><button data-v="4">4</button><button data-v="5">5</button></div>
+  <p class="lbl">Nivel</p>
+  <div class="seg" id="lvl"><button data-v="facil">Fácil</button><button data-v="normal" class="on">Normal</button></div>
+  <button id="play" class="big">¡A jugar!</button>
 </div>
+<div id="sheet" hidden><p></p><div class="opts"></div></div>
+<div id="modal" hidden><div class="box"><div class="mtxt"></div><div class="mbtns"></div></div></div>
+<div id="mesa" hidden><p>¡Tres, dos, uno…</p><button id="mesabtn" disabled>Preparados…</button></div>
 <script type="module" src="/src/main.ts"></script>
 </body>
 </html>

@@ -6,84 +6,99 @@ import '@fontsource/nunito/latin-900.css';
 import './style.css';
 import * as THREE from 'three';
 import gsap from 'gsap';
-import { card } from './data/cards';
+import { CARDS, card } from './data/cards';
 import { drawFace, drawBack, downscale, loadImage } from './view/cardFace';
 import { Stage } from './view/scene';
 import { Card3D, Deck, fly, flatQ, camQ, CARD_H } from './view/cards3d';
 import { sfx, unlockAudio, isMuted, setMuted } from './view/sound';
+import { newGame, apply, canPlay, C, type GameState, type GameEvent, type Action, type Place, type Player } from './engine/game';
+import { chooseAction, reactionTime, type Level } from './engine/bots';
 
-// ---------- Prototipo de una jugada: robar, jugar un Abuelo y recoger migas ----------
+// ======================================================================
+//  Partida completa: el motor decide, la interfaz anima los eventos.
+// ======================================================================
 const $ = <T extends HTMLElement>(s: string) => document.querySelector(s) as T;
 const wait = (s: number) => new Promise<void>(r => setTimeout(r, s * 1000));
-const NAMES = ['Tú', 'Rulo', 'Chispa', 'Pepa'];
-const USED = [1, 2, 3, 6];
+const ALL_NAMES = ['Tú', 'Rulo', 'Chispa', 'Pepa', 'Lola', 'Paco'];
+const esc = (t: string) => t.replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+const nm = (id: number) => card(id).nombre;
+const pl = (n: number, w: string) => `${n} ${w}${n === 1 ? '' : 's'}`;
 
-interface Face { big: HTMLCanvasElement; small: HTMLCanvasElement; url: string }
+interface Face { small: HTMLCanvasElement; url: string }
 const faces = new Map<number, Face>();
 let backC: HTMLCanvasElement, migaImg: HTMLImageElement, migaTex: THREE.Texture;
 
 async function load() {
   const bar = $('#bar i'), txt = $('#loadtxt');
-  const jobs = [
-    ...USED.map(id => `img/cartas/${card(id).archivo}`), 'img/reverso.webp', 'img/miga.webp',
-  ];
-  let done = 0;
-  const step = () => { done++; const p = Math.round(done / (jobs.length + 1) * 100); bar.style.width = p + '%'; txt.textContent = `Cargando… ${p}%`; };
-  const imgs = await Promise.all(jobs.map(src => loadImage(src).then(i => { step(); return i; })));
-  await Promise.all(['40px "Lilita One"', '700 20px Nunito', 'italic 700 20px Nunito', '800 20px Nunito', '900 20px Nunito'].map(f => document.fonts.load(f)));
-  step();
-  USED.forEach((id, i) => {
-    const big = drawFace(card(id), imgs[i]);
-    faces.set(id, { big, small: downscale(big, 384), url: big.toDataURL('image/webp', .9) });
-  });
-  backC = drawBack(imgs[USED.length]); migaImg = imgs[USED.length + 1];
+  const files = [...new Set(CARDS.map(c => c.archivo))];
+  const total = files.length + 2 + CARDS.length; let done = 0;
+  const step = () => { done++; const p = Math.round(done / total * 100); bar.style.width = p + '%'; txt.textContent = `Cargando… ${p}%`; };
+  const [imgs] = await Promise.all([
+    Promise.all([...files.map(f => `img/cartas/${f}`), 'img/reverso.webp', 'img/miga.webp'].map(src => loadImage(src).then(i => { step(); return i; }))),
+    Promise.all(['40px "Lilita One"', '700 20px Nunito', 'italic 700 20px Nunito', '800 20px Nunito', '900 20px Nunito'].map(f => document.fonts.load(f))),
+  ]);
+  const art = new Map(files.map((f, i) => [f, imgs[i]]));
+  for (const c of CARDS) {
+    const big = drawFace(c, art.get(c.archivo)!);
+    faces.set(c.id, { small: downscale(big, 320), url: big.toDataURL('image/webp', .88) });
+    big.width = big.height = 0; // libera memoria
+    step(); await new Promise(r => setTimeout(r, 0));
+  }
+  backC = drawBack(imgs[files.length]); migaImg = imgs[files.length + 1];
   migaTex = new THREE.Texture(migaImg); migaTex.colorSpace = THREE.SRGBColorSpace; migaTex.needsUpdate = true;
-  txt.textContent = '¡Listo!';
 }
 
-// ---------- Estado mínimo del prototipo ----------
-const st = { center: 0, front: [0, 0, 0, 0], nest: [0, 0, 0, 0], hand: [] as number[], rivals: [0, 0, 0, 0], deck: 73, turn: 0 };
-
+// ---------- Mesa ----------
 let stage: Stage, deck: Deck;
-// Dentro del círculo central, en fila: descartes | migas del centro | mazo
 const DECK_POS = new THREE.Vector3(.72, 0, .12), DISCARD_POS = new THREE.Vector3(-.72, 0, .12), CENTER = new THREE.Vector3(0, 0, .12);
-const fans: Card3D[][] = [[], [], [], []];
-const discard: Card3D[] = [];
+let fans: Card3D[][] = [];
+let tableCards: Card3D[][] = [];
+let discardPile: Card3D[] = [];
+let shields: (THREE.Mesh | null)[] = [];
 let centerSprite: THREE.Sprite, deckGlow: THREE.Mesh;
 
-// ---------- Etiquetas DOM sobre la mesa ----------
-const labels: HTMLElement[] = [];
-let centerLabel: HTMLElement;
-function chip(n: number, nest?: number, cards?: number) {
-  return `<img src="img/miga.webp" alt="migas">×${n}${nest !== undefined ? `<small>nido ${nest}</small>` : ''}${cards !== undefined ? `<span class="cnt" title="cartas en la mano">${cards}</span>` : ''}`;
-}
+// Lo que se ve (va por detrás del estado real mientras se anima)
+const disp = { center: 0, front: [] as number[], nest: [] as number[], cards: [] as number[], deck: 0, turn: -1, blanca: [] as boolean[], estatua: [] as number[], cable: [] as boolean[] };
+
+let G: GameState; let N = 4; let NAMES: string[] = []; let LEVEL: Level = 'normal';
+const who = (p: Player) => NAMES[p];
+
+// ---------- Etiquetas sobre la mesa ----------
+const labels: HTMLElement[] = []; let centerLabel: HTMLElement;
 function buildLabels() {
-  const box = $('#labels'); box.innerHTML = '';
+  const box = $('#labels'); box.innerHTML = ''; labels.length = 0;
   stage.seats.forEach((s, i) => {
     const d = document.createElement('div'); d.className = 'seat';
-    d.innerHTML = `<div class="name" style="background:${s.color}">${s.name}</div><div class="chip"></div>`;
+    d.innerHTML = `<div class="name" style="background:${s.color}">${esc(s.name)}</div><div class="chip"></div><div class="tags"></div>`;
     box.append(d); labels[i] = d;
   });
   centerLabel = document.createElement('div'); centerLabel.className = 'seat';
   centerLabel.innerHTML = `<div class="chip center-chip"></div>`; box.append(centerLabel);
-  refresh();
+}
+function chipHTML(n: number, nest?: number, cards?: number) {
+  return `<img src="img/miga.webp" alt="migas">×${n}${nest !== undefined ? `<small>nido ${nest}</small>` : ''}${cards !== undefined ? `<span class="cnt" title="cartas en la mano">${cards}</span>` : ''}`;
 }
 function refresh(bumpSeat = -1, bumpCenter = false) {
-  stage.seats.forEach((_, i) => {
-    const c = labels[i].querySelector('.chip') as HTMLElement; c.innerHTML = chip(st.front[i], st.nest[i], i === 0 ? undefined : st.rivals[i]);
+  for (let i = 0; i < N; i++) {
+    const c = labels[i].querySelector('.chip') as HTMLElement;
+    c.innerHTML = chipHTML(disp.front[i], disp.nest[i], i === 0 ? undefined : disp.cards[i]);
     if (i === bumpSeat) { c.classList.remove('bump'); void c.offsetWidth; c.classList.add('bump'); }
-    labels[i].classList.toggle('active', st.turn === i);
-  });
-  const cc = centerLabel.querySelector('.chip') as HTMLElement; cc.innerHTML = chip(st.center);
+    labels[i].classList.toggle('active', disp.turn === i);
+    const tags = [disp.blanca[i] && '<span class="tag bl">Protegida</span>', disp.estatua.includes(i) && '<span class="tag es">Estatua</span>', disp.cable[i] && '<span class="tag ca">Cable</span>'].filter(Boolean);
+    (labels[i].querySelector('.tags') as HTMLElement).innerHTML = tags.join('');
+  }
+  const cc = centerLabel.querySelector('.chip') as HTMLElement; cc.innerHTML = chipHTML(disp.center);
   if (bumpCenter) { cc.classList.remove('bump'); void cc.offsetWidth; cc.classList.add('bump'); }
-  centerSprite.visible = st.center > 0;
-  $('#turn').textContent = st.turn < 0 ? '' : st.turn === 0 ? 'Tu turno' : `Turno de ${NAMES[st.turn]}`;
+  centerSprite.visible = disp.center > 0;
+  deck.set(disp.deck);
+  $('#round b').textContent = String(G.round);
+  $('#turn').textContent = disp.turn < 0 ? '' : disp.turn === 0 ? 'Tu turno' : `Turno de ${who(disp.turn)}`;
 }
 function placeLabels() {
+  if (!labels.length) return;
   const handTop = innerHeight - $('#hand').offsetHeight;
   stage.seats.forEach((s, i) => {
     const p = stage.worldToScreen(i === 0 ? s.nest.position.clone().setY(.5) : s.nest.position.clone().setY(1.75));
-    // Mi etiqueta: siempre visible, encima de mi mano a la izquierda
     const x = i === 0 ? 70 : THREE.MathUtils.clamp(p.x, 54, innerWidth - 54), y = i === 0 ? handTop - 26 : p.y;
     labels[i].style.left = `${x}px`; labels[i].style.top = `${y}px`;
   });
@@ -91,7 +106,8 @@ function placeLabels() {
   centerLabel.style.left = `${c.x}px`; centerLabel.style.top = `${c.y}px`;
 }
 
-// ---------- Mano (DOM, siempre de frente) ----------
+// ---------- Mi mano (DOM) ----------
+const handEls = () => [...document.querySelectorAll<HTMLElement>('#hand .hc')];
 function handMetrics(n: number) {
   const el = document.createElement('div'); el.className = 'hc'; $('#hand').append(el);
   const w = el.offsetWidth; el.remove();
@@ -100,138 +116,202 @@ function handMetrics(n: number) {
 }
 function slotRect(i: number, n: number) {
   const { w, h, gap } = handMetrics(n);
-  const off = (i - (n - 1) / 2);
+  const off = i - (n - 1) / 2;
   const cx = innerWidth / 2 + off * gap, bottom = innerHeight - 10 - (parseFloat(getComputedStyle(document.body).getPropertyValue('--safe-b')) || 0);
   return { cx, cy: bottom - h / 2 + Math.abs(off) * 5, w, h, rot: off * Math.min(4, 12 / Math.max(1, n - 1)) };
 }
-function playable(id: number) {
-  if (id === 1) return st.center >= 2 ? '' : 'La Paloma gris solo se puede jugar si hay 2 o más migas en el centro.';
-  return '';
-}
 function layoutHand(animate = true) {
-  const els = [...document.querySelectorAll<HTMLElement>('#hand .hc')];
+  const els = handEls();
   els.forEach((el, i) => {
     const r = slotRect(i, els.length);
-    el.classList.toggle('off', st.turn === 0 ? !!playable(+el.dataset.id!) : false);
-    gsap.to(el, { x: r.cx - innerWidth / 2 - r.w / 2, y: -(Math.abs(i - (els.length - 1) / 2) * -5), rotation: r.rot, duration: animate ? .35 : 0, ease: 'back.out(1.6)' });
+    gsap.to(el, { x: r.cx - innerWidth / 2 - r.w / 2, y: 0, rotation: r.rot, duration: animate ? .35 : 0, ease: 'back.out(1.6)' });
     el.style.zIndex = String(i);
   });
+  markHand();
 }
-function addHandCard(id: number) {
+function addHandCard(id: number, at?: number) {
   const el = document.createElement('div'); el.className = 'hc'; el.dataset.id = String(id);
-  el.innerHTML = `<img src="${faces.get(id)!.url}" alt="${card(id).nombre}">`;
+  el.innerHTML = `<img src="${faces.get(id)!.url}" alt="${esc(nm(id))}">`;
   el.onclick = () => openPreview(el);
-  $('#hand').append(el); return el;
+  const box = $('#hand'); const ref = at !== undefined ? handEls()[at] : undefined;
+  if (ref) box.insertBefore(el, ref); else box.append(el);
+  return el;
+}
+/** Ajusta la mano en pantalla al estado real (por si alguna animación se ha saltado). */
+function syncHand() {
+  const want = G.hands[0]; const els = handEls();
+  const same = els.length === want.length && els.every((e, i) => +e.dataset.id! === want[i]);
+  if (same) { markHand(); return; }
+  $('#hand').innerHTML = ''; want.forEach(id => addHandCard(id)); layoutHand(false);
+}
+function markHand() {
+  const pd = G?.pending; const els = handEls();
+  els.forEach((el, i) => {
+    let off = false;
+    if (pd?.type === 'turn' && pd.player === 0) off = !pd.playable.includes(i);
+    el.classList.toggle('off', off);
+  });
 }
 
 // ---------- Vista ampliada ----------
-let previewEl: HTMLElement | null = null; let onPlay: ((el: HTMLElement) => void) | null = null;
-function openPreview(el: HTMLElement) {
-  const id = +el.dataset.id!; previewEl = el;
-  const pv = $('#preview'); (pv.querySelector('img') as HTMLImageElement).src = faces.get(id)!.url;
-  const why = st.turn !== 0 ? 'Espera a tu turno.' : playable(id) || (onPlay ? '' : 'Ahora no puedes jugar ninguna carta: toca el mazo para robar.');
-  ($('.pv-why')).textContent = why;
-  $('.pv-play').hidden = !!why || !onPlay;
-  pv.hidden = false; sfx.flip();
-  gsap.fromTo('.pv-card', { scale: .6, y: 120, opacity: 0 }, { scale: 1, y: 0, opacity: 1, duration: .35, ease: 'back.out(1.7)' });
+let previewEl: HTMLElement | null = null;
+function whyNot(id: number): string {
+  if (id === C.GRIS || id === C.CON_MIGA) {
+    if (G.estatua.length) return 'La Estatua no deja jugar Palomas grises ni con miga.';
+    if (G.cableNow && G.turn === 0) return 'El Cable de luz no te deja jugar Palomas grises ni con miga este turno.';
+    if (id === C.GRIS) return 'Solo se puede jugar si hay 2 o más migas en el centro.';
+  }
+  return '';
 }
-$('.pv-back').onclick = () => { $('#preview').hidden = true; };
-$('.pv-play').onclick = () => { const el = previewEl!; const f = onPlay; onPlay = null; if (f) f(el); };
+function openPreview(el: HTMLElement) {
+  const id = +el.dataset.id!; previewEl = el; const i = handEls().indexOf(el);
+  const pv = $('#preview'); (pv.querySelector('img') as HTMLImageElement).src = faces.get(id)!.url;
+  const pd = G.pending; let why = ''; let label = 'Jugar'; let can = false;
+  if (waitingHuman && pd?.type === 'turn' && pd.player === 0) {
+    if (pd.mustDraw) why = 'No puedes jugar ninguna carta: toca el mazo para robar.';
+    else if (!pd.playable.includes(i)) why = whyNot(id) || 'Ahora no puedes jugar esta carta.';
+    else can = true;
+  } else if (waitingHuman && pd?.type === 'discard' && pd.player === 0) { can = true; label = 'Descartar'; }
+  else why = 'Espera a tu turno.';
+  $('.pv-why').textContent = why; $('.pv-play').textContent = label; $('.pv-play').hidden = !can;
+  pv.hidden = false; sfx.flip();
+  gsap.fromTo('.pv-card', { scale: .6, y: 120, opacity: 0 }, { scale: 1, y: 0, opacity: 1, duration: .3, ease: 'back.out(1.7)' });
+}
+$('.pv-back').onclick = () => { $('#preview').hidden = true; previewEl = null; };
+$('.pv-play').onclick = () => {
+  const el = previewEl; if (!el || !waitingHuman) return;
+  const i = handEls().indexOf(el); const pd = G.pending!;
+  if (pd.type === 'turn') humanAct({ type: 'play', player: 0, index: i });
+  else if (pd.type === 'discard') humanAct({ type: 'discard', player: 0, index: i });
+};
 
 // ---------- Avisos ----------
-function hint(t: string) { $('#hint').innerHTML = t ? `<span>${t}</span>` : ''; if (t) gsap.fromTo('#hint span', { y: 10, opacity: 0 }, { y: 0, opacity: 1, duration: .3 }); }
-async function say(t: string, hold = 1.3) {
-  const s = $('#say'); s.textContent = t;
-  await gsap.fromTo(s, { scale: 0, rotation: -8 }, { scale: 1, rotation: 0, duration: .45, ease: 'back.out(2)' });
-  await wait(hold); await gsap.to(s, { scale: 0, duration: .25, ease: 'back.in(2)' });
+function hint(t: string) { $('#hint').innerHTML = t ? `<span>${esc(t)}</span>` : ''; if (t) gsap.fromTo('#hint span', { y: 10, opacity: 0 }, { y: 0, opacity: 1, duration: .3 }); }
+async function say(t: string, hold = 1.1) {
+  const s = $('#say'); s.textContent = t; gsap.killTweensOf(s);
+  await gsap.fromTo(s, { scale: 0, rotation: -8 }, { scale: 1, rotation: 0, duration: .35, ease: 'back.out(2)' });
+  await wait(hold * speed); await gsap.to(s, { scale: 0, duration: .2, ease: 'back.in(2)' });
+}
+function modal(html: string, buttons: { label: string; pri?: boolean }[]): Promise<number> {
+  return new Promise(res => {
+    const m = $('#modal'); (m.querySelector('.mtxt') as HTMLElement).innerHTML = html;
+    const b = m.querySelector('.mbtns') as HTMLElement; b.innerHTML = '';
+    buttons.forEach((x, i) => { const bt = document.createElement('button'); bt.textContent = x.label; if (x.pri) bt.className = 'pri'; bt.onclick = () => { m.hidden = true; res(i); }; b.append(bt); });
+    m.hidden = false; gsap.fromTo(m.querySelector('.box'), { scale: .7, opacity: 0 }, { scale: 1, opacity: 1, duration: .3, ease: 'back.out(1.8)' });
+  });
 }
 
-// ---------- Movimientos de cartas ----------
+// ---------- Cartas en 3D ----------
+const speed = 1; // multiplicador de pausas (por si se añade un ajuste de velocidad)
 function deckTop() { return DECK_POS.clone().setY(deck.topY()); }
 function fanSlot(seat: number, i: number, n: number) {
   const s = stage.seats[seat];
   const out = new THREE.Vector3(Math.cos(s.angle), 0, Math.sin(s.angle));
   const tan = new THREE.Vector3(-out.z, 0, out.x);
+  const spread = Math.min(.16, .8 / Math.max(1, n - 1));
   const off = i - (n - 1) / 2;
-  const p = s.handAnchor.clone().addScaledVector(tan, off * .16).addScaledVector(out, Math.abs(off) * .02);
-  p.y = .45 + Math.abs(off) * -.02;
+  const p = s.handAnchor.clone().addScaledVector(tan, off * spread).addScaledVector(out, Math.abs(off) * .015);
+  p.y = .45;
   const m = new THREE.Matrix4().lookAt(p, p.clone().add(out), new THREE.Vector3(0, 1, 0));
-  // lookAt de Matrix4 apunta -Z: así el reverso queda hacia el centro de la mesa
   const q = new THREE.Quaternion().setFromRotationMatrix(m)
     .multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), -.35))
-    .multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), -off * .12));
+    .multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), -off * Math.min(.12, .6 / Math.max(1, n))));
   return { p, q, s: .62 };
 }
-function layoutFan(seat: number, dur = .35) {
-  const f = fans[seat]; f.forEach((c, i) => fly(c.group, fanSlot(seat, i, f.length), dur, 0, 'power2.out'));
+function layoutFan(seat: number, dur = .3) { const f = fans[seat]; f.forEach((c, i) => fly(c.group, fanSlot(seat, i, f.length), dur, 0, 'power2.out')); }
+function newCard(face: number | null) {
+  const c = new Card3D(face ? faces.get(face)!.small : null, backC); stage.scene.add(c.group); return c;
 }
 function takeFromDeck() {
-  const c = new Card3D(null, backC); c.group.position.copy(deckTop()); c.group.quaternion.copy(flatQ(false, .08));
-  stage.scene.add(c.group); st.deck--; deck.set(st.deck); return c;
+  const c = newCard(null); c.group.position.copy(deckTop()); c.group.quaternion.copy(flatQ(false, .08));
+  disp.deck = Math.max(0, disp.deck - 1); deck.set(disp.deck); return c;
 }
-/** Lleva una carta 3D hasta el hueco de mi mano (coincidiendo en pantalla) y la sustituye por la carta DOM. */
-async function toHand(c: Card3D, id: number, dur = .55) {
-  st.hand.push(id);
+async function toHand(c: Card3D, id: number, dur = .5) {
   const el = addHandCard(id); el.style.visibility = 'hidden'; layoutHand(true);
-  const r = slotRect(st.hand.length - 1, st.hand.length);
-  const depth = 3.2; const { p, pxWorld } = stage.screenToWorld(r.cx, r.cy, depth);
-  c.setFace(faces.get(id)!.small); sfx.whoosh(.18);
+  const els = handEls(); const r = slotRect(els.indexOf(el), els.length);
+  const { p, pxWorld } = stage.screenToWorld(r.cx, r.cy, 3.2);
+  c.setFace(faces.get(id)!.small); sfx.whoosh(.15);
   const tw = fly(c.group, { p, q: camQ(stage, true), s: (r.h * pxWorld) / CARD_H }, dur, .6, 'power2.inOut');
   gsap.delayedCall(dur * .45, () => sfx.flip());
   await tw; el.style.visibility = ''; c.dispose();
 }
-async function toFan(seat: number, c: Card3D, dur = .5) {
-  fans[seat].push(c); st.rivals[seat]++; sfx.whoosh(.12); refresh();
+async function toFan(seat: number, c: Card3D, dur = .45) {
+  fans[seat].push(c); sfx.whoosh(.1);
   const n = fans[seat].length; fans[seat].slice(0, -1).forEach((cc, i) => fly(cc.group, fanSlot(seat, i, n), .3, 0));
-  await fly(c.group, fanSlot(seat, n - 1, n), dur, .7);
+  await fly(c.group, fanSlot(seat, n - 1, n), dur, .6);
+}
+/** Saca una carta de la mano de un jugador (3D). Si es la mía, la crea donde está su carta en pantalla. */
+function fromHand(p: Player, id: number): Card3D {
+  if (p !== 0) {
+    const c = fans[p].pop() ?? newCard(null); layoutFan(p);
+    if (!c.group.parent) { c.group.position.copy(stage.seats[p].handAnchor); stage.scene.add(c.group); }
+    c.setFace(faces.get(id)!.small); return c;
+  }
+  const els = handEls(); const el = (previewEl && +previewEl.dataset.id! === id && !$('#preview').hidden ? previewEl : null) ?? els.find(e => +e.dataset.id! === id) ?? null;
+  const fromPreview = !$('#preview').hidden;
+  const rect = fromPreview ? $('.pv-card img').getBoundingClientRect() : el?.getBoundingClientRect();
+  const c = newCard(id);
+  if (rect) {
+    const { p: pos, pxWorld } = stage.screenToWorld(rect.left + rect.width / 2, rect.top + rect.height / 2, 3);
+    c.group.position.copy(pos); c.group.quaternion.copy(camQ(stage, true)); c.group.scale.setScalar((rect.height * pxWorld) / CARD_H);
+  } else c.group.position.copy(stage.seats[0].handAnchor);
+  $('#preview').hidden = true; previewEl = null;
+  el?.remove(); layoutHand();
+  return c;
 }
 function showcase() {
   const h = Math.min(innerHeight * .5, innerWidth * .62 * 1.5);
-  const depth = 3; const { p, pxWorld } = stage.screenToWorld(innerWidth / 2, innerHeight * .42, depth);
+  const { p, pxWorld } = stage.screenToWorld(innerWidth / 2, innerHeight * .42, 3);
   return { p, q: camQ(stage, true), s: (h * pxWorld) / CARD_H };
 }
 async function toDiscard(c: Card3D) {
-  const n = discard.length; discard.push(c);
-  sfx.whoosh(.2);
-  await fly(c.group, { p: DISCARD_POS.clone().setY(.006 + n * .004).add(new THREE.Vector3((Math.random() - .5) * .08, 0, (Math.random() - .5) * .08)), q: flatQ(true, (Math.random() - .5) * .5), s: 1 }, .55, .5);
+  const n = discardPile.length; discardPile.push(c);
+  sfx.whoosh(.18);
+  await fly(c.group, { p: DISCARD_POS.clone().setY(.006 + Math.min(n, 60) * .003).add(new THREE.Vector3((Math.random() - .5) * .08, 0, (Math.random() - .5) * .08)), q: flatQ(true, (Math.random() - .5) * .5), s: 1 }, .5, .5);
   sfx.flip();
 }
-async function rivalPlay(seat: number, id: number) {
-  st.turn = seat; refresh();
-  const s = stage.seats[seat];
-  await gsap.to(s.pigeon!.position, { y: '+=.35', duration: .15, yoyo: true, repeat: 1, ease: 'power1.out' });
-  sfx.coo();
-  const c = fans[seat].pop()!; st.rivals[seat]--; layoutFan(seat); refresh();
-  c.setFace(faces.get(id)!.small);
-  const sc = showcase(); sfx.whoosh(); gsap.to('#labels', { opacity: 0, duration: .25 });
-  gsap.delayedCall(.25, () => sfx.flip());
-  await fly(c.group, sc, .6, .4);
-  await wait(1.1);
-  gsap.to('#labels', { opacity: 1, duration: .3, delay: .25 });
-  await toDiscard(c);
+function tableSpot(p: Player, k: number) {
+  const s = stage.seats[p]; const toC = s.nest.position.clone().multiplyScalar(-1).setY(0).normalize();
+  const side = new THREE.Vector3(-toC.z, 0, toC.x);
+  return s.nest.position.clone().addScaledVector(toC, .85).addScaledVector(side, (k - .5) * .5).setY(.01);
+}
+async function hop(p: Player) {
+  const pg = stage.seats[p].pigeon; if (!pg) return;
+  await gsap.to(pg.position, { y: '+=.35', duration: .14, yoyo: true, repeat: 1, ease: 'power1.out' });
 }
 
 // ---------- Migas ----------
 function migaSprite(size = .42) {
-  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: migaTex, depthTest: true }));
+  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: migaTex }));
   s.scale.set(size, size * migaImg.height / migaImg.width, 1); stage.scene.add(s); return s;
 }
-async function dropToCenter(n: number) {
-  for (let k = 0; k < n; k++) {
-    const s = migaSprite(); const tx = CENTER.x + (Math.random() - .5) * .3, tz = CENTER.z + (Math.random() - .5) * .3;
-    s.position.set(tx, 4, tz);
-    gsap.to(s.material, { rotation: Math.random() * 2 - 1, duration: .6 });
-    await gsap.to(s.position, { y: .2, duration: .5, ease: 'bounce.out' });
-    sfx.pop(); st.center++; refresh(-1, true);
-    gsap.to(s.scale, { x: 0, y: 0, duration: .2, onComplete: () => s.removeFromParent() });
-    if (k < n - 1) await wait(.08);
-  }
+function placePos(pl: Place): THREE.Vector3 {
+  if (pl === 'center') return CENTER.clone().setY(.25);
+  if (pl === 'reserve') return new THREE.Vector3(0, 5.5, -1.5);
+  return stage.seats[pl.p].frontAnchor.clone().setY(.35);
 }
-function crumbBurst(at: THREE.Vector3, n = 70) {
+function bumpPlace(pl: Place, d: number) {
+  if (pl === 'center') { disp.center += d; refresh(-1, true); }
+  else if (pl !== 'reserve') { disp.front[pl.p] += d; refresh(pl.p); }
+}
+async function moveMigas(from: Place, to: Place, n: number, gap = .16) {
+  const a = placePos(from), b = placePos(to); const tw: Promise<unknown>[] = [];
+  for (let k = 0; k < n; k++) {
+    const s = migaSprite(.45); s.position.copy(a).add(new THREE.Vector3((Math.random() - .5) * .3, 0, (Math.random() - .5) * .3));
+    bumpPlace(from, -1);
+    const p0 = s.position.clone(), o = { t: 0 }; const arc = from === 'reserve' ? 0 : 1.3;
+    tw.push(gsap.to(o, { t: 1, duration: from === 'reserve' ? .5 : .65, ease: from === 'reserve' ? 'bounce.out' : 'power1.inOut', onUpdate: () => {
+      s.position.lerpVectors(p0, b, o.t); s.position.y += Math.sin(Math.PI * o.t) * arc; s.material.rotation = o.t * 5; },
+      onComplete: () => { s.removeFromParent(); bumpPlace(to, 1); if (to === 'reserve') sfx.pop(); else sfx.plink(Math.min(k, 8) * 2); } }).then());
+    await wait(gap);
+  }
+  await Promise.all(tw);
+}
+function crumbBurst(at: THREE.Vector3, n = 70, color = '#ffc94a') {
   const g = new THREE.BufferGeometry(); const pos = new Float32Array(n * 3); const vel: THREE.Vector3[] = [];
   for (let i = 0; i < n; i++) { pos.set([at.x, at.y + .1, at.z], i * 3); vel.push(new THREE.Vector3((Math.random() - .5) * 3, 2 + Math.random() * 3, (Math.random() - .5) * 3)); }
   g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-  const pts = new THREE.Points(g, new THREE.PointsMaterial({ color: '#ffc94a', size: .07, transparent: true }));
+  const pts = new THREE.Points(g, new THREE.PointsMaterial({ color, size: .07, transparent: true }));
   stage.scene.add(pts); let life = 1.4;
   const f = (dt: number) => {
     life -= dt; const a = g.attributes.position as THREE.BufferAttribute;
@@ -241,91 +321,297 @@ function crumbBurst(at: THREE.Vector3, n = 70) {
   };
   stage.onFrame.push(f);
 }
-async function abuelo(seat: number) {
-  const target = stage.seats[seat].frontAnchor;
-  const zoom = stage.focusOn(CENTER, 1.6 + st.center * .18, .55);
-  await wait(.5);
-  say('«Tiiitas, tiiitas…»', 1.1);
-  sfx.fanfare(); crumbBurst(CENTER);
-  const n = st.center;
-  for (let k = 0; k < n; k++) {
-    const s = migaSprite(.5); s.position.set(CENTER.x + (Math.random() - .5) * .3, .25, CENTER.z + (Math.random() - .5) * .3);
-    st.center--; refresh(-1, true);
-    const p0 = s.position.clone(), st0 = { t: 0 };
-    gsap.to(st0, { t: 1, duration: .75, ease: 'power1.inOut', onUpdate: () => {
-      s.position.lerpVectors(p0, target, st0.t); s.position.y += Math.sin(Math.PI * st0.t) * 1.6;
-      s.material.rotation = st0.t * 6; },
-      onComplete: () => { s.removeFromParent(); st.front[seat]++; refresh(seat); sfx.plink(k * 2); } });
-    await wait(.22);
+function shield(p: Player, on: boolean) {
+  if (on && !shields[p]) {
+    const m = new THREE.Mesh(new THREE.SphereGeometry(.75, 24, 16), new THREE.MeshBasicMaterial({ color: '#bfe3ff', transparent: true, opacity: .28, depthWrite: false }));
+    m.position.copy(stage.seats[p].nest.position).setY(.35); m.scale.setScalar(.01); stage.scene.add(m); shields[p] = m;
+    gsap.to(m.scale, { x: 1, y: 1, z: 1, duration: .5, ease: 'back.out(2)' });
+    gsap.to(m.material, { opacity: .18, duration: 1, yoyo: true, repeat: -1 });
+  } else if (!on && shields[p]) {
+    const m = shields[p]!; shields[p] = null;
+    gsap.to(m.scale, { x: .01, y: .01, z: .01, duration: .3, onComplete: () => m.removeFromParent() });
   }
-  await wait(.8);
-  await zoom;
 }
 
-// ---------- Guion del prototipo ----------
-async function play() {
-  st.turn = -1; refresh();
-  // Barrido de cámara de entrada
-  stage.base.pitch = 80; stage.rig.zoom = 1.6;
-  gsap.to(stage.base, { pitch: 38, duration: 1.8, ease: 'power2.out' });
-  await gsap.to(stage.rig, { zoom: 1, duration: 1.8, ease: 'power2.out' });
-  hint('Repartiendo 5 cartas a cada uno…');
-  // Reparto: 5 rondas, empezando por mí y siguiendo a la izquierda. Mi mano: 5 Palomas grises.
-  for (let r = 0; r < 5; r++) for (let s = 0; s < 4; s++) {
-    const c = takeFromDeck();
-    if (s === 0) toHand(c, 1, .5); else toFan(s, c, .45);
-    await wait(.09);
+// ---------- Animación de cada evento ----------
+let lastCard = 0; // carta que se está resolviendo (para efectos propios)
+async function animate(ev: GameEvent[], after: GameState) {
+  for (const e of ev) await animateOne(e, after);
+  // Por seguridad, lo visible acaba igual que el estado real
+  disp.center = after.center; disp.front = [...after.front]; disp.nest = [...after.nest];
+  disp.cards = after.hands.map(h => h.length); disp.deck = after.deck.length;
+  disp.blanca = [...after.blanca]; disp.estatua = [...after.estatua]; disp.cable = [...after.cableNext];
+  if (!after.over) disp.turn = after.turn;
+  refresh(); syncHand();
+}
+
+async function animateOne(e: GameEvent, after: GameState) {
+  switch (e.t) {
+    case 'deal': return dealRound(e.round, e.starter, after);
+    case 'turn':
+      disp.turn = e.p; refresh();
+      if (e.p === 0) { sfx.coo(); }
+      return;
+    case 'play': {
+      lastCard = e.card; disp.cards[e.p]--;
+      if (e.p !== 0) await hop(e.p), sfx.coo();
+      const c = fromHand(e.p, e.card); refresh();
+      gsap.to('#labels', { opacity: 0, duration: .2 });
+      sfx.whoosh(); gsap.delayedCall(.2, () => sfx.flip());
+      await fly(c.group, showcase(), .5, .4);
+      await wait((e.p === 0 ? .55 : 1.1) * speed);
+      gsap.to('#labels', { opacity: 1, duration: .3, delay: .2 });
+      if (e.card === C.BLANCA || e.card === C.ESTATUA) {
+        tableCards[e.p].push(c);
+        await fly(c.group, { p: tableSpot(e.p, tableCards[e.p].length - 1), q: flatQ(true, 0), s: .8 }, .5, .5);
+      } else await toDiscard(c);
+      return;
+    }
+    case 'copy': lastCard = e.card ?? 0; return say(e.card ? `¡Lorito repite! ${nm(e.card)}` : 'El Loro no tiene nada que copiar', .9);
+    case 'draw': {
+      if (!e.cards.length) return say('¡No quedan cartas en el mazo!', .8);
+      for (const id of e.cards) {
+        disp.cards[e.p]++;
+        const c = takeFromDeck(); refresh();
+        if (e.p === 0) await toHand(c, id, .5); else await toFan(e.p, c, .4);
+      }
+      return;
+    }
+    case 'deckOut': return say('¡Se acabó el mazo!', 1);
+    case 'migas': {
+      // Abuelo y Abuelo de oro: la cámara se acerca y las migas vuelan con fiesta
+      const big = (lastCard === C.ABUELO || lastCard === C.ORO) && e.from === 'center' && typeof e.to === 'object';
+      if (big) {
+        const z = stage.focusOn(CENTER, 1 + e.n * .2, .55);
+        say(lastCard === C.ORO ? '«¡Hoy he cobrado la pensión!»' : '«Tiiitas, tiiitas…»', 1);
+        sfx.fanfare(); crumbBurst(CENTER);
+        await wait(.4); await moveMigas(e.from, e.to, e.n, .2); await z; return;
+      }
+      if (lastCard === C.GAVIOTA) crumbBurst(placePos(e.from), 30, '#ffffff');
+      return moveMigas(e.from, e.to, e.n, e.n > 4 ? .08 : .16);
+    }
+    case 'protect': disp.blanca[e.p] = true; shield(e.p, true); refresh(); return say(e.p === 0 ? '¡Estás protegida hasta tu turno!' : `${who(e.p)} está protegida`, .8);
+    case 'estatua': disp.estatua.push(e.p); refresh(); return say('¡Nadie puede jugar Palomas grises ni con miga!', 1.2);
+    case 'cable': disp.cable[e.p] = true; refresh(); return say(e.p === 0 ? 'En tu próximo turno no podrás jugar Palomas' : `${who(e.p)} no podrá jugar Palomas en su turno`, 1);
+    case 'expire': {
+      if (e.card === C.BLANCA) { disp.blanca[e.p] = false; shield(e.p, false); }
+      else disp.estatua.splice(disp.estatua.indexOf(e.p), 1);
+      const c = tableCards[e.p].shift(); refresh();
+      if (c) await toDiscard(c);
+      return;
+    }
+    case 'escondite': {
+      disp.cards[e.p]--;
+      const pg = stage.seats[e.p].pigeon;
+      const c = fromHand(e.p, C.ESCONDITE); refresh();
+      say(e.p === 0 ? '¡Te escondes!' : `${who(e.p)}: «¿Paloma? ¿Qué paloma?»`, 1);
+      if (pg) gsap.to(pg.scale, { y: .25, duration: .25, yoyo: true, repeat: 1, repeatDelay: .7 });
+      await fly(c.group, showcase(), .45, .3); await wait(.6);
+      return toDiscard(c);
+    }
+    case 'immune': return say(e.p === 0 ? 'La Paloma blanca te protege' : `La Paloma blanca protege a ${who(e.p)}`, .8);
+    case 'discard': {
+      disp.cards[e.p]--;
+      const c = fromHand(e.p, e.card); refresh();
+      if (e.reason === 'perro') say(e.p === 0 ? '¡El perro te quita una carta!' : `¡El perro le quita una carta a ${who(e.p)}!`, .8);
+      await fly(c.group, { p: c.group.position.clone().setY(1.2), q: camQ(stage, true), s: .9 }, .3, 0);
+      return toDiscard(c);
+    }
+    case 'swapCards': return swapCards(e.a, e.b, e.aGave, e.bGave);
+    case 'swapHands': return swapHands(e.a, e.b, after);
+    case 'peek':
+      if (e.p === 0) {
+        await modal(`<h2>Mano de ${esc(who(e.target))}</h2><div class="cards-row">${e.cards.map(id => `<img src="${faces.get(id)!.url}" alt="${esc(nm(id))}">`).join('')}</div>`, [{ label: 'Vale', pri: true }]);
+        return;
+      }
+      return say(e.target === 0 ? `${who(e.p)} mira tu mano` : `${who(e.p)} mira la mano de ${who(e.target)}`, 1);
+    case 'mesa': return say(e.got.length ? `Cogen miga: ${e.got.map(p => p === 0 ? 'tú' : who(p)).join(', ')}` : 'No había migas', 1.1);
+    case 'noEffect': return say('No hace nada', .6);
+    case 'closer': return say(e.p === 0 ? '¡Te has quedado sin cartas! +1 miga' : `¡${who(e.p)} se queda sin cartas! +1 miga`, 1.1);
+    case 'roundEnd': return roundEnd(e.round, e.closer);
+    case 'gameOver': return gameOver(e.winners);
   }
-  await wait(.7); hint('');
-  st.turn = 0; refresh(); layoutHand();
-  await say('¡Empiezas tú!', .9);
-  hint('No puedes jugar: toca el mazo para robar');
-  // Robar
-  await new Promise<void>(res => { deckClick = res; });
-  deckClick = null; deckGlow.visible = false; hint('');
-  const c = takeFromDeck(); await fly(c.group, { p: deckTop().add(new THREE.Vector3(0, .6, .3)), q: flatQ(false, .2), s: 1.1 }, .3, 0);
-  await toHand(c, 6, .7);
-  hint('Has robado el Abuelo. Ahora pasa el turno.');
-  await wait(2.2); hint('');
-  // Turnos de los rivales
-  await rivalPlay(1, 2); await dropToCenter(1);
-  await rivalPlay(2, 3); await dropToCenter(2);
-  await rivalPlay(3, 2); await dropToCenter(1);
-  st.turn = 0; refresh(); layoutHand();
-  await say('¡Tu turno!', .7);
-  hint('Toca una carta para verla y jugarla');
-  const el = await new Promise<HTMLElement>(res => { onPlay = res; });
-  hint('');
-  await humanPlay(el);
-  st.turn = -1; refresh(); $('#turn').textContent = '';
-  await wait(.4);
-  $('#endpanel').hidden = false; gsap.from('#endpanel', { scale: .7, opacity: 0, duration: .4, ease: 'back.out(1.8)' });
 }
 
-async function humanPlay(el: HTMLElement) {
-  const id = +el.dataset.id!;
-  const img = $('.pv-card img').getBoundingClientRect();
-  const depth = 3; const { p, pxWorld } = stage.screenToWorld(img.left + img.width / 2, img.top + img.height / 2, depth);
-  const c = new Card3D(faces.get(id)!.small, backC);
-  c.group.position.copy(p); c.group.quaternion.copy(camQ(stage, true)); c.group.scale.setScalar((img.height * pxWorld) / CARD_H);
-  stage.scene.add(c.group);
-  $('#preview').hidden = true;
-  st.hand.splice(st.hand.indexOf(id), 1); el.remove(); layoutHand();
-  await wait(.15);
-  await toDiscard(c);
-  if (id === 6) await abuelo(0);
-  else await say('Yo solo pasaba por aquí.', 1);
+async function swapCards(a: Player, b: Player, aGave: number, bGave: number) {
+  const ca = fromHand(a, aGave), cb = fromHand(b, bGave);
+  if (a !== 0) ca.setFace(faces.get(aGave)!.small); if (b !== 0) cb.setFace(faces.get(bGave)!.small);
+  // Solo ves las cartas si participas
+  const hideA = a !== 0 && b !== 0;
+  if (hideA) { ca.group.quaternion.copy(flatQ(false)); cb.group.quaternion.copy(flatQ(false)); }
+  const mid = (p: Player) => stage.seats[p].handAnchor.clone().setY(1);
+  await Promise.all([fly(ca.group, { p: mid(b), q: flatQ(false), s: .7 }, .6, .8), fly(cb.group, { p: mid(a), q: flatQ(false), s: .7 }, .6, .8)]);
+  for (const [p, c, id] of [[b, ca, aGave], [a, cb, bGave]] as [Player, Card3D, number][]) {
+    if (p === 0) await toHand(c, id, .4); else { c.setFace(backC); await toFan(p, c, .3); }
+  }
+}
+async function swapHands(a: Player, b: Player, after: GameState) {
+  // Todas las cartas cruzan la mesa
+  const take = (p: Player) => p === 0 ? handEls().map(el => { const c = fromHand(0, +el.dataset.id!); return c; }) : fans[p].splice(0);
+  const A = take(a), B = take(b);
+  const go = (cs: Card3D[], to: Player) => Promise.all(cs.map((c, i) => fly(c.group, { p: stage.seats[to].handAnchor.clone().setY(.8 + i * .02), q: flatQ(false), s: .6 }, .7, 1)));
+  sfx.whoosh(.3); await Promise.all([go(A, b), go(B, a)]);
+  for (const [p, cs] of [[b, A], [a, B]] as [Player, Card3D[]][]) {
+    if (p === 0) { cs.forEach(c => c.dispose()); after.hands[0].forEach(id => addHandCard(id)); layoutHand(); }
+    else { cs.forEach(c => c.setFace(backC)); fans[p] = cs; layoutFan(p, .4); }
+  }
+  disp.cards[a] = after.hands[a].length; disp.cards[b] = after.hands[b].length; refresh();
 }
 
-let deckClick: (() => void) | null = null;
+async function dealRound(round: number, starter: Player, after: GameState) {
+  // Limpia la mesa
+  for (const c of [...discardPile, ...fans.flat(), ...tableCards.flat()]) c.dispose();
+  discardPile = []; fans = Array.from({ length: N }, () => []); tableCards = Array.from({ length: N }, () => []);
+  for (let p = 0; p < N; p++) shield(p, false);
+  $('#hand').innerHTML = '';
+  disp.deck = 73; disp.center = 0; disp.cards = Array(N).fill(0); disp.blanca = Array(N).fill(false); disp.estatua = []; disp.cable = Array(N).fill(false);
+  disp.turn = -1; refresh();
+  await say(`Ronda ${round}`, .7);
+  const mine = [...after.hands[0]]; let k = 0;
+  for (let r = 0; r < 5; r++) for (let i = 0; i < N; i++) {
+    const p = (starter + i) % N; const c = takeFromDeck(); disp.cards[p]++; refresh();
+    if (p === 0) toHand(c, mine[k++], .45); else toFan(p, c, .4);
+    await wait(.07);
+  }
+  await wait(.6);
+  await say(starter === 0 ? '¡Empiezas tú!' : `Empieza ${who(starter)}`, .7);
+}
+
+async function roundEnd(round: number, closer: Player | null) {
+  disp.turn = -1; refresh(); hint('');
+  // Las migas de delante vuelan a cada nido; las del centro vuelven a la reserva
+  const jobs: Promise<unknown>[] = [];
+  for (let p = 0; p < N; p++) {
+    const n = disp.front[p]; if (!n) continue;
+    jobs.push((async () => {
+      for (let k = 0; k < n; k++) {
+        const s = migaSprite(.4); s.position.copy(placePos({ p })); disp.front[p]--; disp.nest[p]++; refresh(p);
+        const to = stage.seats[p].nest.position.clone().setY(.15);
+        gsap.to(s.position, { x: to.x, y: to.y, z: to.z, duration: .45, ease: 'power2.in', onComplete: () => { s.removeFromParent(); sfx.plink(k); } });
+        await wait(.08);
+      }
+    })());
+  }
+  if (disp.center) jobs.push(moveMigas('center', 'reserve', disp.center, .05));
+  await Promise.all(jobs); await wait(.6);
+  const rows = Array.from({ length: N }, (_, p) => p).sort((a, b) => G.nest[b] - G.nest[a]);
+  const final = round >= 5;
+  if (!final) await modal(`<h2>Fin de la ronda ${round}</h2>${closer !== null ? `<p>${closer === 0 ? 'Te has quedado' : esc(who(closer)) + ' se ha quedado'} sin cartas: +1 miga.</p>` : '<p>Se acabó el mazo: nadie gana la miga extra.</p>'}
+    <table class="score">${rows.map(p => `<tr><td><span class="dot" style="background:${stage.seats[p].color}"></span>${esc(who(p))}</td><td>${pl(G.nest[p], 'miga')}</td></tr>`).join('')}</table>`,
+    [{ label: `Ronda ${round + 1}`, pri: true }]);
+}
+
+async function gameOver(winners: Player[]) {
+  const rows = Array.from({ length: N }, (_, p) => p).sort((a, b) => G.nest[b] - G.nest[a] || G.hands[a].length - G.hands[b].length);
+  const iWon = winners.includes(0);
+  if (iWon) { sfx.fanfare(); crumbBurst(stage.seats[0].nest.position, 120); }
+  const title = winners.length > 1 ? `Empate: ${winners.map(p => p === 0 ? 'tú' : who(p)).join(' y ')}` : iWon ? '¡Has ganado!' : `Gana ${who(winners[0])}`;
+  const i = await modal(`<h2>${esc(title)}</h2><table class="score">${rows.map(p => `<tr class="${winners.includes(p) ? 'win' : ''}"><td><span class="dot" style="background:${stage.seats[p].color}"></span>${esc(who(p))}</td><td>${pl(G.nest[p], 'miga')} · ${pl(G.hands[p].length, 'carta')}</td></tr>`).join('')}</table>`,
+    [{ label: 'Otra partida', pri: true }, { label: 'Menú' }]);
+  if (i === 0) startGame(); else showMenu();
+}
+
+// ---------- Bucle de partida ----------
+let waitingHuman = false; let resolveHuman: ((a: Action) => void) | null = null;
+function humanAct(a: Action) { if (!waitingHuman || !resolveHuman) return; waitingHuman = false; $('#preview').hidden = true; $('#sheet').hidden = true; hint(''); deckGlow.visible = false; const r = resolveHuman; resolveHuman = null; r(a); }
+
+async function askHuman(): Promise<Action> {
+  const pd = G.pending!;
+  return new Promise<Action>(res => {
+    resolveHuman = res; waitingHuman = true; markHand();
+    switch (pd.type) {
+      case 'turn':
+        if (pd.mustDraw) { hint('No puedes jugar ninguna carta: toca el mazo para robar'); deckGlow.visible = true; }
+        else hint('Tu turno: toca una carta para verla y jugarla');
+        break;
+      case 'target': {
+        const sh = $('#sheet'); (sh.querySelector('p') as HTMLElement).textContent = `${nm(pd.card)}: elige a otro jugador`;
+        const o = sh.querySelector('.opts') as HTMLElement; o.innerHTML = '';
+        for (const t of pd.options) { const b = document.createElement('button'); b.textContent = who(t); b.style.background = stage.seats[t].color; b.onclick = () => humanAct({ type: 'target', player: 0, target: t }); o.append(b); }
+        sh.hidden = false; gsap.fromTo(sh, { y: 40, opacity: 0 }, { y: 0, opacity: 1, duration: .3 });
+        break;
+      }
+      case 'escondite':
+        modal(`<p><b>${esc(who(pd.by))}</b> juega <b>${esc(nm(pd.card))}</b> y te afecta.</p><img class="mini-card" src="${faces.get(pd.card)!.url}" alt=""><p>¿Usas el Escondite?</p>`,
+          [{ label: 'Sí, me escondo', pri: true }, { label: 'No' }]).then(i => humanAct({ type: 'escondite', player: 0, use: i === 0 }));
+        break;
+      case 'discard':
+        hint(pd.reason === 'lluvia' ? 'Lluvia: toca la carta que quieres descartar' : 'Charco: toca la carta que quieres descartar');
+        break;
+      case 'mesa': break;
+    }
+  });
+}
+
+async function mesaGame(): Promise<Action> {
+  // Minijuego: gana quien toque antes cuando aparece «¡MIGA!»
+  const ov = $('#mesa'); const btn = $('#mesabtn') as HTMLButtonElement;
+  btn.disabled = true; btn.textContent = 'Preparados…'; ov.hidden = false;
+  (ov.querySelector('p') as HTMLElement).textContent = '¡Tres, dos, uno…';
+  await wait(1 + Math.random() * 1.2);
+  btn.disabled = false; btn.textContent = '¡MIGA!'; sfx.pop();
+  const t0 = performance.now();
+  const times = new Map<Player, number>();
+  for (let p = 1; p < N; p++) times.set(p, reactionTime(LEVEL));
+  const mine = await new Promise<number>(res => { btn.onclick = () => res(performance.now() - t0); setTimeout(() => res(99999), 2500); });
+  times.set(0, mine); btn.disabled = true;
+  (ov.querySelector('p') as HTMLElement).textContent = mine < 99999 ? `¡${Math.round(mine)} ms!` : '¡Demasiado tarde!';
+  await wait(.8); ov.hidden = true;
+  return { type: 'mesa', order: [...times.entries()].sort((a, b) => a[1] - b[1]).map(([p]) => p) };
+}
+
+let gameId = 0;
+async function runGame(id: number) {
+  while (id === gameId && G && !G.over) {
+    const pd = G.pending!;
+    let a: Action;
+    if (pd.type === 'mesa') a = await mesaGame();
+    else if (pd.player === 0) a = await askHuman();
+    else { await wait(.55 * speed); a = chooseAction(G, LEVEL)!; }
+    if (id !== gameId) return;
+    let r;
+    try { r = apply(G, a); } catch (err) { console.error(err); hint((err as Error).message); continue; }
+    G = r.state;
+    await animate(r.events, G);
+  }
+}
+
+function startGame() {
+  gameId++;
+  NAMES = ALL_NAMES.slice(0, N);
+  stage.setupSeats(NAMES);
+  for (const c of [...discardPile, ...fans.flat(), ...tableCards.flat()]) c.dispose();
+  shields.forEach(m => m?.removeFromParent());
+  fans = Array.from({ length: N }, () => []); tableCards = Array.from({ length: N }, () => []); discardPile = []; shields = Array(N).fill(null);
+  disp.front = Array(N).fill(0); disp.nest = Array(N).fill(0); disp.cards = Array(N).fill(0); disp.center = 0; disp.deck = 73;
+  disp.blanca = Array(N).fill(false); disp.estatua = []; disp.cable = Array(N).fill(false); disp.turn = -1;
+  const r = newGame({ players: N });
+  G = r.state; buildLabels(); refresh();
+  $('#menu').hidden = true; $('#hud').style.visibility = '';
+  const id = gameId;
+  (async () => {
+    stage.base.pitch = 70; stage.rig.zoom = 1.4;
+    gsap.to(stage.base, { pitch: 38, duration: 1.4, ease: 'power2.out' });
+    await gsap.to(stage.rig, { zoom: 1, duration: 1.4, ease: 'power2.out' });
+    await animate(r.events, G);
+    runGame(id);
+  })();
+}
+
+function showMenu() {
+  gameId++; waitingHuman = false;
+  $('#menu').hidden = false; $('#hud').style.visibility = 'hidden'; $('#hand').innerHTML = ''; hint('');
+  gsap.fromTo('#menu', { y: 60, opacity: 0 }, { y: 0, opacity: 1, duration: .35, ease: 'back.out(1.6)' });
+}
+
 function setupDeckPicking(canvas: HTMLCanvasElement) {
   const ray = new THREE.Raycaster(); const v = new THREE.Vector2();
   canvas.addEventListener('pointerup', e => {
     if (canvas.dataset.dragged) { delete canvas.dataset.dragged; return; }
-    if (!deckClick) return;
+    const pd = G?.pending;
+    if (!waitingHuman || pd?.type !== 'turn' || !pd.mustDraw) return;
     v.set(e.clientX / innerWidth * 2 - 1, -(e.clientY / innerHeight) * 2 + 1); ray.setFromCamera(v, stage.camera);
-    const hit = ray.intersectObjects([deck.group, deckGlow], true);
-    if (hit.length) deckClick();
+    if (ray.intersectObjects([deck.group, deckGlow], true).length) humanAct({ type: 'draw', player: 0 });
   });
 }
 
@@ -337,33 +623,37 @@ async function boot() {
     : '<svg viewBox="0 0 24 24" fill="none" stroke="#1b2a3a" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9h4l5-4v14l-5-4H4z" fill="#1b2a3a"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19.5 5.5a9 9 0 0 1 0 13"/></svg>';
     mute.setAttribute('aria-label', isMuted() ? 'Activar sonido' : 'Silenciar'); };
   icon(); mute.onclick = () => { setMuted(!isMuted()); icon(); };
+  for (const id of ['#nriv', '#lvl']) $(id).querySelectorAll('button').forEach(b => b.addEventListener('click', () => {
+    $(id).querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b));
+  }));
 
   await load();
   const canvas = $('#gl') as HTMLCanvasElement;
   stage = new Stage(canvas);
-  stage.setupSeats(NAMES);
-  deck = new Deck(backC, DECK_POS); stage.scene.add(deck.group); deck.set(st.deck);
+  deck = new Deck(backC, DECK_POS); stage.scene.add(deck.group);
   deckGlow = new THREE.Mesh(new THREE.RingGeometry(.55, .68, 40), new THREE.MeshBasicMaterial({ color: '#ffd84a', transparent: true, opacity: .8 }));
   deckGlow.rotation.x = -Math.PI / 2; deckGlow.position.copy(DECK_POS).setY(.01); stage.scene.add(deckGlow); deckGlow.visible = false;
   gsap.to(deckGlow.scale, { x: 1.25, y: 1.25, duration: .7, yoyo: true, repeat: -1, ease: 'sine.inOut' });
-  centerSprite = migaSprite(.55); centerSprite.position.copy(CENTER).setY(.22);
+  centerSprite = migaSprite(.55); centerSprite.position.copy(CENTER).setY(.22); centerSprite.visible = false;
   gsap.to(centerSprite.position, { y: .3, duration: 1.2, yoyo: true, repeat: -1, ease: 'sine.inOut' });
-  buildLabels(); stage.onFrame.push(() => placeLabels());
+  stage.setupSeats(ALL_NAMES.slice(0, 4)); deck.set(73);
+  stage.onFrame.push(() => placeLabels());
   setupDeckPicking(canvas);
-  (window as unknown as { __proto: unknown }).__proto = { deckXY: () => stage.worldToScreen(DECK_POS.clone().setY(.1)) };
   addEventListener('resize', () => layoutHand(false));
+  (window as unknown as { __amigas: unknown }).__amigas = { state: () => G, deckXY: () => stage.worldToScreen(DECK_POS.clone().setY(.1)), waiting: () => waitingHuman, auto: () => { const a = chooseAction(G, 'normal'); if (a) humanAct(a); } };
 
+  $('#hud').style.visibility = 'hidden';
   $('#start').hidden = false; $('#bar').style.display = 'none'; $('#loadtxt').style.display = 'none';
   $('#start').onclick = async () => {
     unlockAudio(); sfx.pop();
     await gsap.to('#splash', { opacity: 0, duration: .5 }); $('#splash').style.display = 'none';
-    deckWatch();
-    play();
+    showMenu();
   };
-  $('#again').onclick = () => location.reload();
-}
-function deckWatch() {
-  // Enciende el aro del mazo cuando toca robar
-  const id = setInterval(() => { if (deckClick) { deckGlow.visible = true; clearInterval(id); } }, 100);
+  $('#play').onclick = () => {
+    unlockAudio();
+    N = +($('#nriv .on') as HTMLElement).dataset.v! + 1; LEVEL = ($('#lvl .on') as HTMLElement).dataset.v as Level;
+    startGame();
+  };
 }
 boot();
+void canPlay;
