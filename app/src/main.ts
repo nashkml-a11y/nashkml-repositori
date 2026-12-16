@@ -45,8 +45,8 @@ async function load() {
 const st = { center: 0, front: [0, 0, 0, 0], nest: [0, 0, 0, 0], hand: [] as number[], rivals: [0, 0, 0, 0], deck: 73, turn: 0 };
 
 let stage: Stage, deck: Deck;
-// Mazo en el centro de la mesa, dentro del círculo; las migas del centro, delante del mazo; descartes fuera del círculo
-const DECK_POS = new THREE.Vector3(0, 0, -.2), DISCARD_POS = new THREE.Vector3(-1.2, 0, 1.0), CENTER = new THREE.Vector3(0, 0, .68);
+// Dentro del círculo central, en fila: descartes | migas del centro | mazo
+const DECK_POS = new THREE.Vector3(.72, 0, .12), DISCARD_POS = new THREE.Vector3(-.72, 0, .12), CENTER = new THREE.Vector3(0, 0, .12);
 const fans: Card3D[][] = [[], [], [], []];
 const discard: Card3D[] = [];
 let centerSprite: THREE.Sprite, deckGlow: THREE.Mesh;
@@ -87,7 +87,7 @@ function placeLabels() {
     const x = i === 0 ? 70 : THREE.MathUtils.clamp(p.x, 54, innerWidth - 54), y = i === 0 ? handTop - 26 : p.y;
     labels[i].style.left = `${x}px`; labels[i].style.top = `${y}px`;
   });
-  const c = stage.worldToScreen(CENTER.clone().add(new THREE.Vector3(0, 0, .5)));
+  const c = stage.worldToScreen(CENTER.clone().add(new THREE.Vector3(0, 0, .58)));
   centerLabel.style.left = `${c.x}px`; centerLabel.style.top = `${c.y}px`;
 }
 
