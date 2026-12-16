@@ -28,6 +28,8 @@ export const LORO_IGNORES = new Set<CardId>([C.LORO, C.GRIS, C.ESCONDITE]);
 
 /** Migas mínimas en el centro para jugar la Paloma gris. */
 export const GRIS_MIN = 2;
+/** Botín gordo del Abuelo del banco: si coge al menos BOTIN_MIN migas, gana BOTIN_EXTRA más de la reserva. */
+export const BOTIN_MIN = 3, BOTIN_EXTRA = 2;
 
 export const ROUNDS = 5;
 export const HAND_SIZE = 5;

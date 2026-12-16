@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { newGame, apply, totalCards, type GameState } from '../src/engine/game';
+import { newGame, apply, totalCards, C, type GameState } from '../src/engine/game';
+import { scenario } from './helpers';
 import { chooseAction, reactionTime, type Level } from '../src/engine/bots';
 
 function rng(seed: number) { let x = seed >>> 0; return () => ((x = (Math.imul(x, 1664525) + 1013904223) >>> 0) / 4294967296); }
@@ -43,4 +44,13 @@ describe('Rivales automáticos', () => {
       expect(rate).toBeGreaterThan(1.4 / n);
     }
   }, 120_000);
+
+  it('normal espera al botín gordo: con 2 migas guarda el Abuelo y con 3 lo juega', () => {
+    const X = C.CORTEJO;
+    for (const [center, expected] of [[2, false], [3, true], [5, true]] as const) {
+      const s = scenario({ hands: [[C.ABUELO, X, X], [X, X], [X, X]], center });
+      const a = chooseAction(s, 'normal', () => .5)!;
+      expect(a.type === 'play' && s.hands[0][a.index] === C.ABUELO).toBe(expected);
+    }
+  });
 });

@@ -61,10 +61,11 @@ No te afectan las que solo tocan el centro o al que la juega (Abuelo del banco, 
 - No libra de la Estatua.
 
 ### Otras cartas
-- **Abuelo de oro:** coges todas las migas del centro (aunque no haya ninguna) y 2 más de la reserva.
+- **Abuelo del banco (Botín gordo):** coges todas las migas del centro. Si son 3 o más, coges además 2 de la reserva. Si el centro está vacío, no hace nada.
+- **Abuelo de oro:** coges todas las migas del centro (aunque no haya ninguna) y 2 más de la reserva, haya las que haya. No tiene Botín gordo.
 - **Contenedor:** el siguiente roba las 2 cartas en ese momento, no al empezar su turno.
 - **Cagada en el hombro:** si eliges a alguien sin migas delante, coges 1 del centro.
 - **Mesa de restaurante:** si hay menos migas en el centro que jugadores, se quedan sin miga los más lentos.
 - **Estatua llena de cacas:** dura hasta que empieza tu próximo turno.
 - **Bandada en la plaza:** las dos cartas son al azar, la tuya y la del otro.
-- **Loro intruso:** copia la carta que jugó el jugador anterior en su turno. Un Escondite usado como reacción no cuenta. No hace nada si el anterior no jugó carta, o si jugó un Loro, una Paloma gris o un Escondite. Con la Estatua en juego puede copiar una Paloma con miga. Si copia el Abuelo de oro, coge también las 2 migas de la reserva.
+- **Loro intruso:** copia la carta que jugó el jugador anterior en su turno. Un Escondite usado como reacción no cuenta. No hace nada si el anterior no jugó carta, o si jugó un Loro, una Paloma gris o un Escondite. Con la Estatua en juego puede copiar una Paloma con miga. Si copia el Abuelo de oro, coge también las 2 migas de la reserva. Si copia el Abuelo del banco justo después, el centro estará vacío y no hay Botín gordo.

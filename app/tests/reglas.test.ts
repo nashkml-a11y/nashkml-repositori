@@ -119,7 +119,7 @@ describe('Fin de ronda', () => {
     const g = new Game(scenario({ hands: [[ABUELO], [X, X], [X, X]], center: 3, front: [0, 2, 0] }));
     g.s.blanca[1] = true; g.s.estatua = [2]; g.s.cableNext[1] = true;
     g.play(0, ABUELO);
-    expect(g.s.nest).toEqual([4, 2, 0]); // 3 del Abuelo + 1 extra
+    expect(g.s.nest).toEqual([6, 2, 0]); // 3 del Abuelo + 2 de botín gordo + 1 por cerrar
     expect(g.s.front).toEqual([0, 0, 0]); expect(g.s.center).toBe(0);
     expect(g.s.blanca).toEqual([false, false, false]); expect(g.s.estatua).toEqual([]);
     expect(g.s.cableNext).toEqual([false, false, false]);
@@ -168,9 +168,29 @@ describe('Cartas de migas', () => {
     g.play(0, CONTENEDOR);
     expect(g.s.hands[1].length).toBe(3); expect(g.s.turn).toBe(1);
   });
-  it('Abuelo coge todas las migas del centro', () => {
-    const g = new Game(scenario({ hands: [[ABUELO, X], [X], [X]], center: 4 }));
-    g.play(0, ABUELO); expect(g.s.front[0]).toBe(4); expect(g.s.center).toBe(0);
+  it('Abuelo coge todas las migas del centro (con 1 o 2 no hay botín gordo)', () => {
+    for (const k of [1, 2]) {
+      const g = new Game(scenario({ hands: [[ABUELO, X], [X], [X]], center: k }));
+      g.play(0, ABUELO); expect(g.s.front[0]).toBe(k); expect(g.s.center).toBe(0); expect(g.has('botin')).toBe(false);
+    }
+  });
+  it('Botín gordo: con 3 o más en el centro, el Abuelo coge además 2 de la reserva', () => {
+    for (const k of [3, 4, 7]) {
+      const g = new Game(scenario({ hands: [[ABUELO, X], [X], [X]], center: k }));
+      g.play(0, ABUELO);
+      expect(g.s.front[0]).toBe(k + 2); expect(g.s.center).toBe(0);
+      expect(g.events).toContainEqual({ t: 'botin', p: 0, n: k });
+      expect(g.events).toContainEqual({ t: 'migas', from: 'reserve', to: { p: 0 }, n: 2 });
+    }
+  });
+  it('el Abuelo de oro no tiene botín gordo: siempre centro + 2', () => {
+    const g = new Game(scenario({ hands: [[C.ORO, X], [X], [X]], center: 5 }));
+    g.play(0, C.ORO); expect(g.s.front[0]).toBe(7); expect(g.has('botin')).toBe(false);
+  });
+  it('el Loro que copia al Abuelo justo después encuentra el centro vacío: sin botín gordo', () => {
+    const g = new Game(scenario({ hands: [[ABUELO, X], [LORO, X], [X, X]], center: 4 }));
+    g.play(0, ABUELO); expect(g.s.front[0]).toBe(6);
+    g.play(1, LORO); expect(g.s.front[1]).toBe(0); expect(g.events).not.toContainEqual(expect.objectContaining({ t: 'botin', p: 1 }));
   });
   it('Abuelo de oro: todas las del centro y 2 más de la reserva (aunque el centro esté vacío)', () => {
     let g = new Game(scenario({ hands: [[C.ORO, X], [X], [X]], center: 3 }));

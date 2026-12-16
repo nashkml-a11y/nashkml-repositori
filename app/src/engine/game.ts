@@ -1,5 +1,5 @@
 // Motor de reglas de ¿Jugamos a-migas?  Sin dependencias de la interfaz: se puede usar en un servidor.
-import { C, COPIES, AFFECTS, TARGETED, LORO_IGNORES, ROUNDS, HAND_SIZE, GRIS_MIN, type CardId } from './cards';
+import { C, COPIES, AFFECTS, TARGETED, LORO_IGNORES, ROUNDS, HAND_SIZE, GRIS_MIN, BOTIN_MIN, BOTIN_EXTRA, type CardId } from './cards';
 import type { Action, GameEvent, GameState, Pending, Player, Place, Step } from './types';
 
 export * from './types';
@@ -219,7 +219,14 @@ function effect(c: Ctx, card: CardId, by: Player) {
       return push(s, { k: 'guard', card, by, target: q, then: [{ k: 'draw', p: q, n: 2 }] });
     }
     case C.PANADERO: moveMigas(c, 'reserve', 'center', 1); return push(s, { k: 'draw', p: by, n: 1 });
-    case C.ABUELO: if (s.center > 0) moveMigas(c, 'center', { p: by }, s.center); else noEffect(); return;
+    case C.ABUELO: {
+      const k = s.center;
+      if (!k) return noEffect();
+      moveMigas(c, 'center', { p: by }, k);
+      // Botín gordo: con 3 o más migas en el centro, 2 extra de la reserva
+      if (k >= BOTIN_MIN) { c.ev.push({ t: 'botin', p: by, n: k }); moveMigas(c, 'reserve', { p: by }, BOTIN_EXTRA); }
+      return;
+    }
     case C.ORO: if (s.center > 0) moveMigas(c, 'center', { p: by }, s.center); moveMigas(c, 'reserve', { p: by }, 2); return;
     case C.GAVIOTA: {
       const mine = s.front[by], mid = s.center;

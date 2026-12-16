@@ -14,6 +14,9 @@ import { sfx, unlockAudio, isMuted, setMuted } from './view/sound';
 import { makeFlyer, makeDog, dropPoop, splatSprite, splatDecal, splatCanvas, droplets, startRain, travel } from './view/fx';
 import { newGame, apply, canPlay, C, type GameState, type GameEvent, type Action, type Place, type Player } from './engine/game';
 import { chooseAction, reactionTime, type Level } from './engine/bots';
+import { Host, Client, roomId, errorText, type ToClient, type ToHost } from './net/net';
+import { rotateState, rotateEvents, unrotateAction } from './net/rotate';
+import { viewFor, eventsFor } from './engine/game';
 
 // ======================================================================
 //  Partida completa: el motor decide, la interfaz anima los eventos.
@@ -193,11 +196,15 @@ async function say(t: string, hold = 1.1) {
   await gsap.fromTo(s, { scale: 0, rotation: -8 }, { scale: 1, rotation: 0, duration: .35, ease: 'back.out(2)' });
   await wait(hold * speed); await gsap.to(s, { scale: 0, duration: .2, ease: 'back.in(2)' });
 }
+let modalClose: ((i: number) => void) | null = null;
+/** Cierra el aviso abierto como si se hubiera pulsado el botón i. */
+function closeModal(i = 0) { modalClose?.(i); }
 function modal(html: string, buttons: { label: string; pri?: boolean }[]): Promise<number> {
   return new Promise(res => {
+    modalClose = i => { $('#modal').hidden = true; modalClose = null; res(i); };
     const m = $('#modal'); (m.querySelector('.mtxt') as HTMLElement).innerHTML = html;
     const b = m.querySelector('.mbtns') as HTMLElement; b.innerHTML = '';
-    buttons.forEach((x, i) => { const bt = document.createElement('button'); bt.textContent = x.label; if (x.pri) bt.className = 'pri'; bt.onclick = () => { m.hidden = true; res(i); }; b.append(bt); });
+    buttons.forEach((x, i) => { const bt = document.createElement('button'); bt.textContent = x.label; if (x.pri) bt.className = 'pri'; bt.onclick = () => modalClose?.(i); b.append(bt); });
     m.hidden = false; gsap.fromTo(m.querySelector('.box'), { scale: .7, opacity: 0 }, { scale: 1, opacity: 1, duration: .3, ease: 'back.out(1.8)' });
   });
 }
@@ -246,7 +253,7 @@ function fromHand(p: Player, id: number): Card3D {
   if (p !== 0) {
     const c = fans[p].pop() ?? newCard(null); layoutFan(p);
     if (!c.group.parent) { c.group.position.copy(stage.seats[p].handAnchor); stage.scene.add(c.group); }
-    c.setFace(faces.get(id)!.small); return c;
+    if (faces.has(id)) c.setFace(faces.get(id)!.small); return c;
   }
   const els = handEls(); const el = (previewEl && +previewEl.dataset.id! === id && !$('#preview').hidden ? previewEl : null) ?? els.find(e => +e.dataset.id! === id) ?? null;
   const fromPreview = !$('#preview').hidden;
@@ -496,6 +503,7 @@ async function animateOne(e: GameEvent, after: GameState) {
       if (lastCard === C.CACA && e.from === 'center' && e.to === 'reserve') { await poopCenter(); await wait(.25); }
       return moveMigas(e.from, e.to, e.n, e.n > 4 ? .08 : .16);
     }
+    case 'botin': return botinGordo(e.p);
     case 'protect': disp.blanca[e.p] = true; shield(e.p, true); refresh(); return say(e.p === 0 ? '¡Estás protegida hasta tu turno!' : `${who(e.p)} está protegida`, .8);
     case 'estatua': disp.estatua.push(e.p); refresh(); stage.focusOn(seatPos(e.p).setY(.3), .9, .75); return say('¡Nadie puede jugar Palomas grises ni con miga!', 1.2);
     case 'cable': disp.cable[e.p] = true; refresh(); return say(e.p === 0 ? 'En tu próximo turno no podrás jugar Palomas' : `${who(e.p)} no podrá jugar Palomas en su turno`, 1);
@@ -546,7 +554,7 @@ async function animateOne(e: GameEvent, after: GameState) {
 
 async function swapCards(a: Player, b: Player, aGave: number, bGave: number) {
   const ca = fromHand(a, aGave), cb = fromHand(b, bGave);
-  if (a !== 0) ca.setFace(faces.get(aGave)!.small); if (b !== 0) cb.setFace(faces.get(bGave)!.small);
+  if (a !== 0 && faces.has(aGave)) ca.setFace(faces.get(aGave)!.small); if (b !== 0 && faces.has(bGave)) cb.setFace(faces.get(bGave)!.small);
   // Solo ves las cartas si participas
   const hideA = a !== 0 && b !== 0;
   if (hideA) { ca.group.quaternion.copy(flatQ(false)); cb.group.quaternion.copy(flatQ(false)); }
@@ -625,13 +633,17 @@ async function gameOver(winners: Player[]) {
   const iWon = winners.includes(0);
   if (iWon) { sfx.fanfare(); crumbBurst(stage.seats[0].nest.position, 120); }
   const title = winners.length > 1 ? `Empate: ${winners.map(p => p === 0 ? 'tú' : who(p)).join(' y ')}` : iWon ? '¡Has ganado!' : `Gana ${who(winners[0])}`;
-  const i = await modal(`<h2>${esc(title)}</h2><table class="score">${rows.map(p => `<tr class="${winners.includes(p) ? 'win' : ''}"><td><span class="dot" style="background:${stage.seats[p].color}"></span>${esc(who(p))}</td><td>${pl(G.nest[p], 'miga')} · ${pl(G.hands[p].length, 'carta')}</td></tr>`).join('')}</table>`,
-    [{ label: 'Otra partida', pri: true }, { label: 'Menú' }]);
-  if (i === 0) startGame(); else showMenu();
+  const table = `<h2>${esc(title)}</h2><table class="score">${rows.map(p => `<tr class="${winners.includes(p) ? 'win' : ''}"><td><span class="dot" style="background:${stage.seats[p].color}"></span>${esc(who(p))}</td><td>${pl(G.nest[p], 'miga')} · ${pl(G.hands[p].length, 'carta')}</td></tr>`).join('')}</table>`;
+  if (net.client) { // el invitado no bloquea: espera a que el anfitrión empiece otra
+    modal(`${table}<p class="small">Esperando a que ${esc(net.hostName)} empiece otra partida…</p>`, [{ label: 'Salir' }]).then(i => { if (i === 0) leaveNet(); });
+    return;
+  }
+  const i = await modal(table, [{ label: 'Otra partida', pri: true }, { label: 'Menú' }]);
+  if (i === 0) { if (net.host) startHostGame(); else startGame(); } else { leaveNet(); showMenu(); }
 }
 
 // ---------- Bucle de partida ----------
-let waitingHuman = false; let resolveHuman: ((a: Action) => void) | null = null;
+let waitingHuman = false; let resolveHuman: ((a: Action) => void) | null = null; let cancelAsk: (() => void) | null = null;
 function humanAct(a: Action) { if (!waitingHuman || !resolveHuman) return; waitingHuman = false; $('#preview').hidden = true; $('#sheet').hidden = true; hint(''); deckGlow.visible = false; const r = resolveHuman; resolveHuman = null; r(a); }
 
 async function askHuman(): Promise<Action> {
@@ -639,6 +651,7 @@ async function askHuman(): Promise<Action> {
   await tutorAsk(pd);
   return new Promise<Action>(res => {
     resolveHuman = res; waitingHuman = true; markHand();
+    cancelAsk = () => { waitingHuman = false; resolveHuman = null; cancelAsk = null; $('#preview').hidden = true; $('#sheet').hidden = true; hint(''); deckGlow.visible = false; res(null as unknown as Action); };
     switch (pd.type) {
       case 'turn':
         if (pd.mustDraw) { hint('No puedes jugar ninguna carta: toca el mazo para robar'); deckGlow.visible = true; }
@@ -663,8 +676,8 @@ async function askHuman(): Promise<Action> {
   });
 }
 
-async function mesaGame(): Promise<Action> {
-  // Minijuego: gana quien toque antes cuando aparece «¡MIGA!»
+/** Minijuego: gana quien toque antes cuando aparece «¡MIGA!». Devuelve mi tiempo en ms. */
+async function mesaTap(): Promise<number> {
   await coach('mesa', '¡<b>Mesa de restaurante</b>! Cuando el botón diga <b>«¡MIGA!»</b>, tócalo lo más rápido que puedas. Los más rápidos cogen miga del centro.');
   const ov = $('#mesa'); const btn = $('#mesabtn') as HTMLButtonElement;
   btn.disabled = true; btn.textContent = 'Preparados…'; ov.hidden = false;
@@ -672,12 +685,22 @@ async function mesaGame(): Promise<Action> {
   await wait(1 + Math.random() * 1.2);
   btn.disabled = false; btn.textContent = '¡MIGA!'; sfx.pop();
   const t0 = performance.now();
-  const times = new Map<Player, number>();
-  for (let p = 1; p < N; p++) times.set(p, reactionTime(LEVEL));
   const mine = await new Promise<number>(res => { btn.onclick = () => res(performance.now() - t0); setTimeout(() => res(99999), 2500); });
-  times.set(0, mine); btn.disabled = true;
+  btn.disabled = true;
   (ov.querySelector('p') as HTMLElement).textContent = mine < 99999 ? `¡${Math.round(mine)} ms!` : '¡Demasiado tarde!';
   await wait(.8); ov.hidden = true;
+  return mine;
+}
+async function mesaGame(): Promise<Action> {
+  const times = new Map<Player, number>();
+  const remote: Promise<void>[] = [];
+  for (let p = 1; p < N; p++) {
+    if (net.host && isRemote(p)) remote.push(remoteMesaTime(p).then(ms => { times.set(p, ms); }));
+    else times.set(p, reactionTime(LEVEL));
+  }
+  if (net.host) net.host.broadcast({ t: 'mesa' });
+  times.set(0, await mesaTap());
+  await Promise.all(remote);
   return { type: 'mesa', order: [...times.entries()].sort((a, b) => a[1] - b[1]).map(([p]) => p) };
 }
 
@@ -688,42 +711,53 @@ async function runGame(id: number) {
     let a: Action;
     if (pd.type === 'mesa') a = await mesaGame();
     else if (pd.player === 0) a = await askHuman();
+    else if (net.host && isRemote(pd.player)) a = await remoteAction(pd.player);
     else { await wait(.55 * speed); a = chooseAction(G, LEVEL)!; }
     if (id !== gameId) return;
     let r;
     if (a.type === 'target') lastTarget = a.target;
-    try { r = apply(G, a); } catch (err) { console.error(err); hint((err as Error).message); continue; }
+    try { r = apply(G, a); } catch (err) { console.error(err); if (!net.host || pd.type === 'mesa' || pd.player === 0) hint((err as Error).message); continue; }
     G = r.state;
+    sendToGuests(r.events);
     await animate(r.events, G);
   }
 }
 
-function startGame() {
-  gameId++; endRain();
-  NAMES = ALL_NAMES.slice(0, N);
+function resetTable() {
+  gameId++; endRain(); closeModal(); $('#coach').hidden = true; waitingHuman = false; resolveHuman = null;
+  $('#preview').hidden = true; $('#sheet').hidden = true; $('#mesa').hidden = true; hint(''); deckGlow.visible = false;
+  $('#hand').innerHTML = '';
   stage.setupSeats(NAMES);
   for (const c of [...discardPile, ...fans.flat(), ...tableCards.flat()]) c.dispose();
   shields.forEach(m => m?.removeFromParent());
   fans = Array.from({ length: N }, () => []); tableCards = Array.from({ length: N }, () => []); discardPile = []; shields = Array(N).fill(null);
   disp.front = Array(N).fill(0); disp.nest = Array(N).fill(0); disp.cards = Array(N).fill(0); disp.center = 0; disp.deck = 73;
   disp.blanca = Array(N).fill(false); disp.estatua = []; disp.cable = Array(N).fill(false); disp.turn = -1;
+  $('#menu').hidden = true; $('#hud').style.visibility = '';
+}
+function introCamera() {
+  stage.base.pitch = 70; stage.rig.zoom = 1.4;
+  gsap.to(stage.base, { pitch: 38, duration: 1.4, ease: 'power2.out' });
+  return gsap.to(stage.rig, { zoom: 1, duration: 1.4, ease: 'power2.out' });
+}
+function startGame() {
+  NAMES = ALL_NAMES.slice(0, N);
+  resetTable();
   tutorial = tutoWanted; seen.clear();
   const r = newGame({ players: N, starter: tutorial ? 0 : undefined });
   G = r.state; buildLabels(); refresh();
-  $('#menu').hidden = true; $('#hud').style.visibility = '';
   const id = gameId;
   (async () => {
-    stage.base.pitch = 70; stage.rig.zoom = 1.4;
-    gsap.to(stage.base, { pitch: 38, duration: 1.4, ease: 'power2.out' });
-    await gsap.to(stage.rig, { zoom: 1, duration: 1.4, ease: 'power2.out' });
+    await introCamera();
     await coach('hola', '¡Hola! Eres la <b>paloma amarilla</b>, la del nido de abajo. Gana quien tenga <b>más migas en su nido</b> al acabar <b>5 rondas</b>.');
     await animate(r.events, G);
     runGame(id);
   })();
 }
 
-function showMenu() {
-  gameId++; waitingHuman = false; tutorial = false; $('#coach').hidden = true;
+function showMenu(view = 'home') {
+  gameId++; waitingHuman = false; resolveHuman = null; tutorial = false; $('#coach').hidden = true; endRain();
+  menuView(view);
   $('#menu').hidden = false; $('#hud').style.visibility = 'hidden'; $('#hand').innerHTML = ''; hint('');
   gsap.fromTo('#menu', { y: 60, opacity: 0 }, { y: 0, opacity: 1, duration: .35, ease: 'back.out(1.6)' });
 }
@@ -748,7 +782,7 @@ async function boot() {
     mute.setAttribute('aria-label', isMuted() ? 'Activar sonido' : 'Silenciar'); };
   icon(); mute.onclick = () => { setMuted(!isMuted()); icon(); };
   try { if (localStorage.getItem('amigas.tutorial') === '1') { $('#tuto [data-v="1"]').classList.remove('on'); $('#tuto [data-v="0"]').classList.add('on'); } } catch { /* */ }
-  for (const id of ['#nriv', '#lvl', '#tuto']) $(id).querySelectorAll('button').forEach(b => b.addEventListener('click', () => {
+  for (const id of ['#nriv', '#lvl', '#tuto', '#ntot', '#lvl2']) $(id).querySelectorAll('button').forEach(b => b.addEventListener('click', () => {
     $(id).querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b));
   }));
 
@@ -766,14 +800,20 @@ async function boot() {
   setupDeckPicking(canvas);
   addEventListener('resize', () => layoutHand(false));
   (window as unknown as { __amigas: unknown }).__amigas = { state: () => G, deckXY: () => stage.worldToScreen(DECK_POS.clone().setY(.1)), waiting: () => waitingHuman, auto: () => { const a = chooseAction(G, 'normal'); if (a) humanAct(a); },
-    fx: { gull: gullArrive, poop: poopOn, caca: poopCenter, dog: (t: Player) => dogSteal(t, G.hands[t][0]), rain: rainStart, endRain } };
+    fx: { botin: botinGordo, gull: gullArrive, poop: poopOn, caca: poopCenter, dog: (t: Player) => dogSteal(t, G.hands[t][0]), rain: rainStart, endRain } };
 
   $('#hud').style.visibility = 'hidden';
   $('#start').hidden = false; $('#bar').style.display = 'none'; $('#loadtxt').style.display = 'none';
   $('#start').onclick = async () => {
     unlockAudio(); sfx.pop();
     await gsap.to('#splash', { opacity: 0, duration: .5 }); $('#splash').style.display = 'none';
-    showMenu();
+    const sala = new URLSearchParams(location.hash.slice(1)).get('sala');
+    if (sala) { ($('#room') as HTMLInputElement).value = sala; showMenu('net'); } else showMenu();
+  };
+  setupNetMenu();
+  $('#quit').onclick = async () => {
+    const i = await modal(`<h2>¿Salir de la partida?</h2>${net.host ? '<p>Eres quien ha creado la partida: si sales, se acaba para todos.</p>' : ''}`, [{ label: 'Salir', pri: true }, { label: 'Seguir jugando' }]);
+    if (i === 0) { leaveNet(); showMenu(); }
   };
   $('#play').onclick = () => {
     unlockAudio();
@@ -829,4 +869,227 @@ async function tutorAfter(e: GameEvent) {
   if (e.t === 'play' && e.p !== 0) await coach('rival', 'Cuando juega un rival, su carta se ve en grande un momento para que sepas qué ha hecho. El número azul junto a su nombre son las cartas que le quedan.');
   if (e.t === 'migas' && e.to === 'center') await coach('centro', 'Esas migas están en el <b>centro</b> de la mesa. Cartas como la <b>Paloma gris</b> o el <b>Abuelo</b> sirven para cogerlas.');
   if (e.t === 'migas' && typeof e.to === 'object') await coach('delante', 'Las migas que se ganan se quedan <b>delante</b> de cada uno (el número junto al nombre). Aún te las pueden quitar: solo están a salvo cuando acaba la ronda y pasan al <b>nido</b>.');
+}
+
+// ======================================================================
+//  Partidas con amigos (sin servidor propio)
+// ======================================================================
+const BOT_NAMES = ['Rulo', 'Chispa', 'Pepa', 'Lola', 'Paco', 'Nico'];
+const net: { host: Host | null; client: Client | null; hostName: string; seatNames: string[] } = { host: null, client: null, hostName: '', seatNames: [] };
+
+function menuView(v: string) {
+  document.querySelectorAll<HTMLElement>('#menu [data-view]').forEach(d => { d.hidden = d.dataset.view !== v; });
+}
+function leaveNet() {
+  net.host?.close(); net.client?.close(); net.host = null; net.client = null;
+  pendingRemote.forEach(r => r.cancel()); pendingRemote.clear();
+  if (location.hash) history.replaceState(null, '', location.pathname + location.search);
+}
+
+// ---------- Anfitrión ----------
+const isRemote = (p: Player) => !!net.host && p > 0 && p < net.host.seats.length;
+type Waiter = { resolve: (m: ToHost) => void; cancel: () => void };
+const pendingRemote = new Map<number, Waiter>();
+/** Espera un mensaje de un invitado; si no está conectado o tarda demasiado, decide un bot. */
+function waitGuest(seat: number, ms: number): Promise<ToHost | null> {
+  if (!net.host?.online(seat)) return Promise.resolve(null);
+  return new Promise(res => {
+    const t = setTimeout(() => done(null), ms);
+    const done = (m: ToHost | null) => { clearTimeout(t); pendingRemote.delete(seat); res(m); };
+    pendingRemote.set(seat, { resolve: m => done(m), cancel: () => done(null) });
+  });
+}
+let hostSeq = 0;
+async function remoteAction(seat: number): Promise<Action> {
+  hint(`Esperando a ${who(seat)}…`);
+  const until = Date.now() + 90000; let m: ToHost | null;
+  // Las jugadas viejas (de antes de un corte) se ignoran
+  do m = await waitGuest(seat, Math.max(0, until - Date.now()));
+  while (m && !(m.t === 'act' && m.seq === hostSeq) && Date.now() < until);
+  hint('');
+  if (m?.t === 'act' && m.seq === hostSeq) return unrotateAction(m.action, seat, N);
+  return chooseAction(G, LEVEL)!; // desconectado o sin responder: juega un bot por él
+}
+async function remoteMesaTime(seat: number): Promise<number> {
+  const m = await waitGuest(seat, 7000);
+  return m?.t === 'mesaTime' ? m.ms : reactionTime(LEVEL);
+}
+function guestView(seat: number) { return rotateState(viewFor(G, seat), seat); }
+function sendToGuests(events: GameEvent[]) {
+  const h = net.host; if (!h) return;
+  hostSeq++;
+  for (let s = 1; s < h.seats.length; s++) h.send(s, { t: 'ev', events: rotateEvents(eventsFor(events, s), s, N), state: guestView(s), seq: hostSeq });
+}
+/** Nombres vistos desde el asiento k (él es «Tú», en el 0). */
+function namesFor(k: number) { return net.seatNames.map((_, i) => net.seatNames[(i + k) % N]).map((x, i) => (i === 0 ? 'Tú' : x)); }
+
+async function createRoom(name: string, room: string) {
+  const h = new Host(room, name);
+  await h.open();
+  net.host = h; net.hostName = name;
+  h.onChange = () => renderLobby();
+  h.onMessage = (seat, m) => pendingRemote.get(seat)?.resolve(m);
+  h.onLeave = seat => { pendingRemote.get(seat)?.cancel(); if (G && !G.over) say(`${h.seats[seat].name} se ha desconectado: juega un bot por su paloma`, 1.4); };
+  h.onRejoin = seat => { h.send(seat, { t: 'sync', names: namesFor(seat), state: guestView(seat), seq: hostSeq }); say(`${h.seats[seat].name} ha vuelto`, 1); };
+  location.hash = 'sala=' + encodeURIComponent(room);
+  showLobby();
+}
+function startHostGame() {
+  const h = net.host!; h.started = true;
+  N = Math.max(3, h.seats.length, +($('#ntot .on') as HTMLElement).dataset.v!);
+  LEVEL = ($('#lvl2 .on') as HTMLElement).dataset.v as Level;
+  const bots = BOT_NAMES.filter(b => !h.seats.some(s => s.name === b));
+  net.seatNames = Array.from({ length: N }, (_, i) => h.seats[i]?.name ?? bots[i - h.seats.length] ?? `Bot ${i}`);
+  NAMES = namesFor(0);
+  resetTable(); tutorial = false;
+  const r = newGame({ players: N });
+  G = r.state; buildLabels(); refresh();
+  for (let s = 1; s < h.seats.length; s++) h.send(s, { t: 'start', names: namesFor(s), n: N });
+  sendToGuests(r.events);
+  const id = gameId;
+  (async () => { await introCamera(); await animate(r.events, G); runGame(id); })();
+}
+
+// ---------- Invitado ----------
+let inbox: ToClient[] = []; let inboxBusy = false; let guestSeq = 0;
+async function joinRoom(name: string, room: string) {
+  const c = new Client(room, name);
+  c.onMessage = m => {
+    // Si llega una partida nueva o un estado completo, deja de esperar la jugada anterior
+    if ((m.t === 'start' || m.t === 'sync' || m.t === 'bye') && waitingHuman) cancelAsk?.();
+    inbox.push(m); pump();
+  };
+  c.onLost = () => hint('Se ha cortado la conexión. Reconectando…');
+  c.onBack = () => hint('');
+  await c.open();
+  net.client = c; inbox = [];
+  location.hash = 'sala=' + encodeURIComponent(room);
+  showLobby();
+}
+async function pump() {
+  if (inboxBusy) return; inboxBusy = true;
+  try {
+    while (inbox.length) {
+      const m = inbox.shift()!;
+      // Un «start» o «sync» invalida lo que quedara por animar
+      await handleGuest(m);
+    }
+  } catch (e) { console.error(e); }
+  inboxBusy = false;
+}
+async function handleGuest(m: ToClient) {
+  switch (m.t) {
+    case 'lobby': net.hostName = m.lobby.host; lobbyData = m.lobby; renderLobby(); return;
+    case 'full': leaveNet(); showMenu('net'); $('#neterr').textContent = m.why; return;
+    case 'bye':
+      if (!net.client) return;
+      leaveNet(); resetTable();
+      await modal('<h2>Partida terminada</h2><p>Quien la creó ha salido o se ha perdido la conexión.</p>', [{ label: 'Menú', pri: true }]);
+      showMenu(); return;
+    case 'start':
+      N = m.n; NAMES = m.names; resetTable(); tutorial = false;
+      G = null as unknown as GameState; buildLabelsSafe();
+      await introCamera(); return;
+    case 'sync': guestSeq = m.seq; N = m.state.n; NAMES = m.names; redraw(m.state); await guestTurn(); return;
+    case 'mesa': net.client?.send({ t: 'mesaTime', ms: await mesaTap() }); return;
+    case 'ev':
+      G = m.state; guestSeq = m.seq;
+      if (!labels.length || labels.length !== N) buildLabels();
+      await animate(m.events, G);
+      await guestTurn(); return;
+  }
+}
+function buildLabelsSafe() {
+  // Etiquetas antes de recibir el estado: un estado vacío para pintarlas
+  G = { n: N, round: 1, hands: Array.from({ length: N }, () => []), front: Array(N).fill(0), nest: Array(N).fill(0), center: 0 } as unknown as GameState;
+  buildLabels(); refresh();
+}
+async function guestTurn() {
+  const pd = G.pending;
+  if (!net.client || G.over || !pd || pd.type === 'mesa' || pd.player !== 0) return;
+  const seq = guestSeq; const a = await askHuman();
+  if (a) net.client?.send({ t: 'act', action: a, seq });
+}
+/** Vuelve a montar la mesa a partir de un estado (al reconectar a mitad de partida). */
+function redraw(s: GameState) {
+  resetTable(); tutorial = false; G = s;
+  disp.round = s.round; disp.center = s.center; disp.front = [...s.front]; disp.nest = [...s.nest];
+  disp.cards = s.hands.map(h => h.length); disp.deck = s.deck.length; disp.turn = s.turn;
+  disp.blanca = [...s.blanca]; disp.estatua = [...s.estatua]; disp.cable = [...s.cableNext];
+  for (let p = 1; p < N; p++) { for (let k = 0; k < s.hands[p].length; k++) { const c = newCard(null); c.group.position.copy(stage.seats[p].handAnchor); fans[p].push(c); } layoutFan(p, 0); }
+  s.hands[0].forEach(id => addHandCard(id)); layoutHand(false);
+  s.table.forEach((cards, p) => cards.forEach((id, k) => { const c = newCard(id); tableCards[p].push(c); fly(c.group, { p: tableSpot(p, k), q: flatQ(true, 0), s: .8 }, 0, 0); }));
+  s.blanca.forEach((b, p) => b && shield(p, true));
+  const top = s.discard.slice(-3);
+  top.forEach(id => { const c = newCard(id); c.group.position.copy(DISCARD_POS); discardPile.push(c); fly(c.group, { p: DISCARD_POS.clone().setY(.01 + discardPile.length * .003), q: flatQ(true, (Math.random() - .5) * .5), s: 1 }, 0, 0); });
+  buildLabels(); refresh();
+}
+
+// ---------- Menú de red y sala de espera ----------
+let lobbyData: { players: { name: string; online: boolean }[]; total: number; level: string; host: string } | null = null;
+function showLobby() { menuView('lobby'); renderLobby(); }
+function renderLobby() {
+  const h = net.host;
+  const players = h ? h.seats.map((s, i) => ({ name: s.name, online: i === 0 || !!s.conn })) : lobbyData?.players ?? [];
+  const room = (h ?? net.client)?.room ?? '';
+  $('#lobbyTitle').textContent = `Partida «${room}»`;
+  const total = h ? Math.max(players.length, +($('#ntot .on') as HTMLElement).dataset.v!) : Math.max(players.length, lobbyData?.total ?? players.length);
+  const rows = players.map((p, i) => `<li><span class="dot" style="background:${['#ffc21a', '#ff5a5f', '#3fa7ff', '#3ccf7a', '#b46cff', '#ff8a1f'][i]}"></span>${esc(p.name)}${i === 0 ? ' 👑' : ''}<span class="st">${p.online ? 'conectado' : 'sin conexión'}</span></li>`);
+  for (let i = players.length; i < total; i++) rows.push('<li class="bot">🤖 Bot<span class="st">hueco libre</span></li>');
+  $('#lobbyList').innerHTML = rows.join('');
+  ($('#hostOpts') as HTMLElement).hidden = !h; ($('#begin') as HTMLElement).hidden = !h;
+  if (h) {
+    $('#ntot').querySelectorAll<HTMLButtonElement>('button').forEach(b => { b.disabled = +b.dataset.v! < players.length; });
+    const on = $('#ntot .on') as HTMLButtonElement;
+    if (on.disabled) { on.classList.remove('on'); $(`#ntot [data-v="${Math.max(3, players.length)}"]`).classList.add('on'); }
+    h.total = Math.max(players.length, +($('#ntot .on') as HTMLElement).dataset.v!); h.level = ($('#lvl2 .on') as HTMLElement).dataset.v!;
+    $('#lobbyWait').textContent = players.length > 1 ? 'Cuando estéis todos, pulsa «Empezar».' : 'Invita a tus amigos: deben unirse con el mismo nombre de partida.';
+  } else $('#lobbyWait').textContent = `Esperando a que ${net.hostName || 'el anfitrión'} empiece la partida…`;
+}
+function setupNetMenu() {
+  document.querySelectorAll<HTMLElement>('#menu [data-go]').forEach(b => b.addEventListener('click', () => { menuView(b.dataset.go!); $('#neterr').textContent = ''; }));
+  const nameIn = $('#myname') as HTMLInputElement, roomIn = $('#room') as HTMLInputElement;
+  try { nameIn.value = localStorage.getItem('amigas.nombre') ?? ''; } catch { /* */ }
+  const go = async (create: boolean) => {
+    unlockAudio();
+    const name = nameIn.value.trim().slice(0, 12), room = roomId(roomIn.value);
+    if (!name) { $('#neterr').textContent = 'Escribe tu nombre.'; nameIn.focus(); return; }
+    if (!room) { $('#neterr').textContent = 'El nombre de la partida debe tener al menos 3 letras o números.'; roomIn.focus(); return; }
+    try { localStorage.setItem('amigas.nombre', name); } catch { /* */ }
+    const btns = [$('#create'), $('#join')] as HTMLButtonElement[]; btns.forEach(b => (b.disabled = true));
+    $('#neterr').textContent = create ? 'Creando la partida…' : 'Buscando la partida…';
+    try { if (create) await createRoom(name, room); else await joinRoom(name, room); $('#neterr').textContent = ''; }
+    catch (e) { console.warn(e); leaveNet(); $('#neterr').textContent = errorText(e); }
+    btns.forEach(b => (b.disabled = false));
+  };
+  $('#create').onclick = () => go(true);
+  $('#join').onclick = () => go(false);
+  for (const id of ['#ntot', '#lvl2']) $(id).querySelectorAll('button').forEach(b => b.addEventListener('click', () => { renderLobby(); net.host?.sendLobby(); }));
+  $('#begin').onclick = () => { if (net.host) { unlockAudio(); startHostGame(); } };
+  $('#leave').onclick = () => { leaveNet(); showMenu('net'); };
+  $('#invite').onclick = async () => {
+    const room = (net.host ?? net.client)?.room ?? '';
+    const url = `${location.origin}${location.pathname}#sala=${encodeURIComponent(room)}`;
+    const text = `¡Únete a mi partida de ¿Jugamos a-migas? Se llama «${room}».`;
+    try { if (navigator.share) { await navigator.share({ title: '¿Jugamos a-migas?', text, url }); return; } } catch { return; }
+    try { await navigator.clipboard.writeText(`${text} ${url}`); $('#lobbyWait').textContent = 'Enlace copiado: pégalo en WhatsApp.'; }
+    catch { $('#lobbyWait').textContent = url; }
+  };
+}
+
+/** Botín gordo: cartel dorado, confeti de migas y la cámara sobre el afortunado. */
+async function botinGordo(p: Player) {
+  const at = seatPos(p).setY(.3);
+  stage.focusOn(at, 1.6, .7);
+  const b = document.createElement('div'); b.className = 'botin';
+  b.innerHTML = `<span>¡BOTÍN GORDO!</span><small>${p === 0 ? '+2 migas para ti' : `+2 migas para ${esc(who(p))}`}</small>`;
+  document.body.append(b);
+  sfx.fanfare(); setTimeout(() => sfx.fanfare(), 260);
+  crumbBurst(at, 110, '#ffd84a'); setTimeout(() => crumbBurst(at, 70, '#fff2b0'), 250);
+  const pg = stage.seats[p].pigeon;
+  if (pg) gsap.to(pg.position, { y: '+=.45', duration: .18, yoyo: true, repeat: 3, ease: 'power1.out' });
+  await gsap.fromTo(b, { scale: 0, rotation: -14 }, { scale: 1, rotation: -4, duration: .5, ease: 'back.out(2.4)' });
+  gsap.to(b, { scale: 1.06, duration: .25, yoyo: true, repeat: 3 });
+  await wait(1.1);
+  gsap.to(b, { scale: 0, opacity: 0, duration: .3, ease: 'back.in(2)', onComplete: () => b.remove() });
 }

@@ -125,3 +125,23 @@ table.score tr.win td{background:#fff3c4}
 #coach .ctxt .chips{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}
 #coach .ctxt .chips span{color:#fff;border:2px solid var(--ink);border-radius:999px;padding:1px 8px;font-size:13px}
 #coach button{display:block;margin:10px 0 0 auto;min-width:96px;min-height:42px;border-radius:14px;border:3px solid var(--ink);background:var(--sun);font:20px "Lilita One",sans-serif;box-shadow:0 3px 0 var(--ink)}
+#menu [hidden]{display:none!important}
+#menu .big{display:block;width:100%;margin-top:12px}
+#menu .row{display:flex;gap:10px}
+#menu .row .big{flex:1;padding:12px 8px;font-size:22px}
+.big.alt{background:#7fd0ff}
+.big:disabled{opacity:.45}
+#menu .link{margin-top:12px;background:none;border:0;font:800 16px Nunito,sans-serif;color:var(--ink);text-decoration:underline}
+#menu input{width:100%;box-sizing:border-box;min-height:46px;border-radius:14px;border:3px solid var(--ink);padding:6px 12px;font:800 18px Nunito,sans-serif;color:var(--ink);background:#fff}
+#menu .small{font:700 14px/1.3 Nunito,sans-serif;margin:8px 0 0;color:#46525f}
+#menu .err{font:800 15px/1.3 Nunito,sans-serif;color:#d2302b;margin:8px 0 0;min-height:1em}
+#menu .seg button:disabled{opacity:.35}
+#lobbyList{list-style:none;margin:8px 0;padding:0;text-align:left}
+#lobbyList li{display:flex;align-items:center;gap:8px;padding:7px 10px;border:3px solid var(--ink);border-radius:14px;margin-top:6px;font:800 17px Nunito,sans-serif}
+#lobbyList li .st{margin-left:auto;font-size:13px;color:#46525f}
+#lobbyList li.bot{opacity:.55;border-style:dashed}
+#quit{width:44px;height:44px;border-radius:50%;background:#fffd;border:3px solid var(--ink);box-shadow:0 3px 0 var(--ink);font:900 18px Nunito,sans-serif;color:var(--ink);padding:0}
+.botin{position:fixed;left:50%;top:34%;z-index:42;margin-left:-150px;width:300px;text-align:center;pointer-events:none;
+  background:linear-gradient(#fff3b0,#ffc21a 55%,#e09a00);border:5px solid var(--ink);border-radius:26px;padding:12px 10px 10px;box-shadow:0 8px 0 var(--ink),0 0 40px #ffd84acc}
+.botin span{display:block;font:44px/1 "Lilita One",sans-serif;color:#fff;-webkit-text-stroke:3px var(--ink);paint-order:stroke fill;letter-spacing:1px}
+.botin small{display:block;margin-top:6px;font:900 17px Nunito,sans-serif;color:var(--ink)}

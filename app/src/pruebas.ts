@@ -45,6 +45,7 @@ function describe(e: GameEvent): string | null {
     case 'draw': return e.cards.length === 0 ? `${e.p === 0 ? 'No puedes' : who(e.p) + ' no puede'} robar: el mazo está vacío.` :
       e.p === 0 ? `Robas: ${e.cards.map(nm).join(', ')}.` : `${who(e.p)} roba ${e.cards.length}.`;
     case 'deckOut': return 'Se ha acabado el mazo.';
+    case 'botin': return e.p === 0 ? `¡Botín gordo! Había ${e.n} migas: coges 2 más de la reserva.` : `¡Botín gordo! Había ${e.n} migas: ${who(e.p)} coge 2 más de la reserva.`;
     case 'migas': {
       if (e.from === 'center') shownCenter -= e.n; if (e.to === 'center') shownCenter += e.n;
       return `${e.n} miga${e.n > 1 ? 's' : ''} ${fromTxt(e.from)} ${toTxt(e.to)}. (Centro: ${shownCenter})`;

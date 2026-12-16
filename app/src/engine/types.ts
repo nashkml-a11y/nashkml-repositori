@@ -47,6 +47,7 @@ export type GameEvent =
   | { t: 'draw'; p: Player; cards: CardId[] }
   | { t: 'deckOut' }
   | { t: 'migas'; from: Place; to: Place; n: number }
+  | { t: 'botin'; p: Player; n: number }
   | { t: 'protect'; p: Player }
   | { t: 'estatua'; p: Player }
   | { t: 'cable'; p: Player }

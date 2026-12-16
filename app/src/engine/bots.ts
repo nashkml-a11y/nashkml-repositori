@@ -1,6 +1,6 @@
 // Rivales automáticos. Fácil: al azar. Normal: con criterio.
 // Solo usan lo que su jugador puede ver (viewFor): no hacen trampas con las manos ajenas.
-import { C, legalActions, viewFor, next, orderFrom, type Action, type GameState, type Player, type CardId } from './game';
+import { C, BOTIN_MIN, BOTIN_EXTRA, legalActions, viewFor, next, orderFrom, type Action, type GameState, type Player, type CardId } from './game';
 
 export type Level = 'facil' | 'normal';
 type Rand = () => number;
@@ -50,7 +50,11 @@ function cardValue(s: GameState, me: Player, c: CardId, hand: CardId[]): number 
   const minRival = Math.min(...rivals(s, me).filter(p => !s.blanca[p]).map(p => s.hands[p].length), 99);
   const feedCenter = (k: number) => (holdsCollector ? 0.35 : -0.45) * k;
   switch (c) {
-    case C.ABUELO: return center - (hand.length > 1 && center < 2 ? 1.5 : 0) + closeBonus;
+    case C.ABUELO: {
+      // Con 3 o más migas hay botín gordo (+2). Con menos, mejor esperar si hay otra carta que jugar.
+      if (center >= BOTIN_MIN) return center + BOTIN_EXTRA + closeBonus;
+      return (hand.length > 1 ? center * 0.3 : center) + closeBonus;
+    }
     case C.ORO: return center + 2 + closeBonus;
     case C.GAVIOTA: return center - mine - (center <= mine ? 1 : 0) + closeBonus;
     case C.GRIS: return 1 + closeBonus;
