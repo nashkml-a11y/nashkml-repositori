@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>a-migas · Mesa de pruebas del motor</title>
+<meta name="claude:search" content="Mesa de pruebas en texto del motor de reglas del juego de cartas ¿Jugamos a-migas?. Se juega una partida completa contra rivales automáticos al azar, con un registro de cada jugada, para comprobar las reglas antes de la versión en 3D.">
+</head>
+<body>
+<header><h1>Mesa de pruebas del motor</h1><p>Versión en texto para comprobar las reglas. Los rivales juegan al azar.</p></header>
+<section id="setup">
+  <label>Rivales <select id="nriv"><option>2</option><option selected>3</option><option>4</option><option>5</option></select></label>
+  <button id="go">Empezar partida</button>
+</section>
+<main id="game" hidden>
+  <div id="status"></div>
+  <div id="board"></div>
+  <div id="ask"></div>
+  <h2>Tu mano</h2>
+  <div id="hand"></div>
+  <h2>Lo que ha pasado</h2>
+  <ol id="log" reversed></ol>
+</main>
+<script type="module" src="/src/pruebas.ts"></script>
+</body>
+</html>
