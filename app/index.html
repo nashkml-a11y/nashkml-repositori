@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>¿Jugamos a-migas?</title>
+<meta name="claude:search" content="Prototipo jugable del juego de cartas ¿Jugamos a-migas? para móvil. Una mesa en 3D en una plaza donde palomas compiten por migas: robas, juegas el Abuelo del banco y recoges las migas del centro. Juego de cartas con animaciones de cartas que vuelan y se voltean.">
+<meta name="theme-color" content="#1d8ff0">
+<link rel="icon" href="img/icono-192.png">
+</head>
+<body>
+<div id="splash">
+  <img src="img/portada.webp" alt="¿Jugamos a-migas?">
+  <div class="splash-bottom">
+    <div id="bar"><i></i></div>
+    <p id="loadtxt">Cargando… 0%</p>
+    <button id="start" hidden>¡A jugar!</button>
+  </div>
+</div>
+<canvas id="gl"></canvas>
+<div id="labels"></div>
+<header id="hud">
+  <div id="round">Ronda <b>1</b>/5</div>
+  <div id="turn"></div>
+  <button id="mute" aria-label="Silenciar">🔊</button>
+</header>
+<div id="say"></div>
+<div id="hint"></div>
+<div id="hand"></div>
+<div id="preview" hidden>
+  <div class="pv-card"><img alt=""></div>
+  <p class="pv-why"></p>
+  <div class="pv-btns"><button class="pv-back">Volver</button><button class="pv-play">Jugar</button></div>
+</div>
+<div id="endpanel" hidden>
+  <h2>Fin del prototipo</h2>
+  <p>Fíjate en la plaza, las cartas, las migas y la cámara. Arrastra un dedo sobre la mesa para inclinarla y girarla.</p>
+  <button id="again">Repetir</button>
+</div>
+<script type="module" src="/src/main.ts"></script>
+</body>
+</html>

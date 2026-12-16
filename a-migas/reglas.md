@@ -30,7 +30,7 @@ Después:
 3. Se cancelan los efectos pendientes (Paloma blanca, Estatua, Cable de luz).
 4. Avanzad el marcador, barajad todas las cartas y repartid 5 a cada uno. Tras la quinta ronda, no repartáis.
 
-Empieza la nueva ronda quien tenga menos migas. Si hay empate, se cuenta hacia la izquierda empezando por el jugador a la izquierda de quien empezó la anterior (a él no se le cuenta primero).
+Empieza la nueva ronda quien tenga menos migas. Si hay empate, se cuenta hacia la izquierda empezando por el jugador a la izquierda de quien empezó la anterior; ese jugador va el último.
 
 ## Ganar
 Tras la quinta ronda, gana el nido con más migas. En caso de empate, gana quien acabó con menos cartas. Si siguen empatados, comparten la victoria.
@@ -44,7 +44,7 @@ Tras la quinta ronda, gana el nido con más migas. En caso de empate, gana quien
 - La Paloma blanca y la Estatua se quedan delante de ti hasta que empieza tu próximo turno.
 
 ### Cartas que te afectan
-Son estas, también cuando las copia un Loro: Contenedor, Cagada en el hombro, En el cable de luz, Paloma coja, Niños corriendo, Lluvia, Perro al ataque, Bandada en la plaza, Paloma mensajera y Palomas dando vueltas.
+Son estas. Un Loro que copia una de ellas cuenta como esa carta (se puede usar el Escondite y la Paloma blanca protege igual): Contenedor, Cagada en el hombro, En el cable de luz, Paloma coja, Niños corriendo, Lluvia, Perro al ataque, Bandada en la plaza, Paloma mensajera y Palomas dando vueltas.
 
 No te afectan las que solo tocan el centro o al que la juega (Abuelo, Gaviota, Caca en el parabrisas...), ni la Mesa de restaurante.
 
