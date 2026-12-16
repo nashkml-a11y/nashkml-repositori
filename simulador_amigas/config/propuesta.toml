@@ -53,6 +53,7 @@ cable_palomas = true     # Cable: el elegido no juega Palomas (grises ni con mig
 mensajera_ultima = true  # Mensajera como última carta: sin intercambio, cierras tú
 pasar = 2                # en vez de jugar, puedes pasar robando 2 (si queda mazo)
 cierre_penal = 2         # si cierras en tu turno sin ir primero: sin bonus y pierdes 2 migas (como Cabo)
+mano_penal = "exceso"     # al acabar el vuelo, cada carta por encima de la mano inicial resta 1 miga (como Cabo/Skyjo)
 mazo_ultima_vuelta = true  # al robar la última carta, una vuelta más y el vuelo acaba sin bonus (como Hanabi)
 banca_cada = "mitad"     # las zonas pasan al nido solo a mitad de partida y al final
 

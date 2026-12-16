@@ -15,7 +15,7 @@ COBERTURA_ESPERADA = (
      "horda:rechaza", "abuelo:estatua", "gaviota:estatua", "gaviota:blanca",
      "gaviota:intercambio", "cagada:blanca", "cagada:sin_migas", "mensajera:ultima_carta",
      "bandada:mano_vacia", "mesa:estatua", "mesa:centro_vacio", "mesa:todos", "mesa:sorteo",
-     "lluvia:descarta", "ninos:no_hay_para_todos", "pasar", "cierre:penalizado"]
+     "lluvia:descarta", "ninos:no_hay_para_todos", "pasar", "cierre:penalizado", "mano:penalizada"]
     + [f"escondite:{c}" for c in sorted(C.ESCONDIBLES)]
 )
 
@@ -446,6 +446,7 @@ def generar(res, meta, ruta, interpretacion=None, reglas=None):
     nombres_raros = {
         "cierre_penalizado": "Cierres penalizados (cerrar sin ir primero)",
         "pases": "Veces que alguien pasa robando 2",
+        "mano_penalizada": "Jugadores que devuelven migas por acabar el vuelo con cartas de más",
         "escondite_ultima_carta": "Escondite usado como última carta: cierra quien se esconde",
         "perro_cierra_al_objetivo": "Perro deja sin cartas a su objetivo, que cierra",
         "varias_manos_vacias": "Varias manos vacías a la vez al resolver un efecto",

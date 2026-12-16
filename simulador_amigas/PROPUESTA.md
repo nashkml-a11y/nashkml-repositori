@@ -20,6 +20,7 @@ Son cambios sobre el manual v4.2 y viven en `config/propuesta.toml`. El manual (
 3. **Cada vuelo, desde el 2.º, lo empieza quien tiene menos migas (nido + zona personal).** Si hay empate, empieza el primero a la izquierda de quien empezó el vuelo anterior.
 4. **No se puede cerrar con una Paloma gris**: no se puede jugar como última carta.
 5. **Pasar.** En tu turno, en vez de jugar una carta, puedes robar 2 si queda mazo.
+   - **Cartas de más** (como en Cabo o Skyjo). Al acabar el vuelo, cada jugador cuenta sus cartas: por cada carta que tenga de más respecto a las que le repartieron, devuelve 1 miga de su zona a la reserva. Sin esto, pasar una y otra vez para llenar la mano era una estrategia dominante.
 6. **Cerrar sin ir primero se paga** (como en Cabo o Skyjo). Si vacías tu mano en tu turno y no eres quien más migas tiene, contando el bonus, no cobras el bonus y devuelves 2 migas de tu zona a la reserva. En el último vuelo cuenta el total, nido más zona. Si te vacía la mano el efecto de otro jugador, cierras sin penalización.
 
 7. **Última carta del mazo** (como en Hanabi). Cuando alguien roba la última carta del mazo, cada jugador, también quien la robó, juega un último turno. Si nadie cierra en esa vuelta, el vuelo termina sin bonus.
