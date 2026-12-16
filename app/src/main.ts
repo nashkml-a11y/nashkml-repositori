@@ -6,7 +6,7 @@ import '@fontsource/nunito/latin-900.css';
 import './style.css';
 import * as THREE from 'three';
 import gsap from 'gsap';
-import { CARDS, card } from './data/cards';
+import { CARDS, card, TIPO_COLOR } from './data/cards';
 import { drawFace, drawBack, downscale, loadImage } from './view/cardFace';
 import { Stage } from './view/scene';
 import { Card3D, Deck, fly, flatQ, camQ, CARD_H } from './view/cards3d';
@@ -59,7 +59,7 @@ let shields: (THREE.Mesh | null)[] = [];
 let centerSprite: THREE.Sprite, deckGlow: THREE.Mesh;
 
 // Lo que se ve (va por detrás del estado real mientras se anima)
-const disp = { center: 0, front: [] as number[], nest: [] as number[], cards: [] as number[], deck: 0, turn: -1, blanca: [] as boolean[], estatua: [] as number[], cable: [] as boolean[] };
+const disp = { round: 1, center: 0, front: [] as number[], nest: [] as number[], cards: [] as number[], deck: 0, turn: -1, blanca: [] as boolean[], estatua: [] as number[], cable: [] as boolean[] };
 
 let G: GameState; let N = 4; let NAMES: string[] = []; let LEVEL: Level = 'normal';
 const who = (p: Player) => NAMES[p];
@@ -92,7 +92,7 @@ function refresh(bumpSeat = -1, bumpCenter = false) {
   if (bumpCenter) { cc.classList.remove('bump'); void cc.offsetWidth; cc.classList.add('bump'); }
   centerSprite.visible = disp.center > 0;
   deck.set(disp.deck);
-  $('#round b').textContent = String(G.round);
+  $('#round b').textContent = String(disp.round);
   $('#turn').textContent = disp.turn < 0 ? '' : disp.turn === 0 ? 'Tu turno' : `Turno de ${who(disp.turn)}`;
 }
 function placeLabels() {
@@ -428,7 +428,7 @@ async function dogSteal(t: Player, card: number) {
   travel(dog, [off], 5, { arc: .9 }).then(() => travel(dog, [new THREE.Vector3(-side * 8, -1.6, -2)], 8)).then(() => { dog.userData.stop(); dog.removeFromParent(); });
 }
 async function animate(ev: GameEvent[], after: GameState) {
-  for (const e of ev) await animateOne(e, after);
+  for (const e of ev) { await animateOne(e, after); await tutorAfter(e); }
   // Por seguridad, lo visible acaba igual que el estado real
   disp.center = after.center; disp.front = [...after.front]; disp.nest = [...after.nest];
   disp.cards = after.hands.map(h => h.length); disp.deck = after.deck.length;
@@ -570,6 +570,7 @@ async function swapHands(a: Player, b: Player, after: GameState) {
 }
 
 async function dealRound(round: number, starter: Player, after: GameState) {
+  disp.round = round;
   // Limpia la mesa
   for (const c of [...discardPile, ...fans.flat(), ...tableCards.flat()]) c.dispose();
   discardPile = []; fans = Array.from({ length: N }, () => []); tableCards = Array.from({ length: N }, () => []);
@@ -605,6 +606,13 @@ async function roundEnd(round: number, closer: Player | null) {
   }
   if (disp.center) jobs.push(moveMigas('center', 'reserve', disp.center, .05));
   await Promise.all(jobs); await wait(.6);
+  await coach('fin', closer !== null
+    ? 'La ronda acaba cuando alguien <b>se queda sin cartas</b> (gana 1 miga extra) o <b>se acaba el mazo</b>. Las migas de delante pasan al <b>nido</b>: ahí ya nadie puede quitarlas.'
+    : 'La ronda acaba cuando <b>se acaba el mazo</b> o alguien <b>se queda sin cartas</b> (gana 1 miga extra). Las migas de delante pasan al <b>nido</b>: ahí ya nadie puede quitarlas.');
+  if (tutorial) {
+    await coach('listo', '¡Ya sabes jugar! Un consejo: quedarte pronto sin cartas te da la miga extra y pone a salvo tus migas. Quedan 4 rondas. ¡Suerte!');
+    tutorial = false; try { localStorage.setItem('amigas.tutorial', '1'); } catch { /* */ }
+  }
   const rows = Array.from({ length: N }, (_, p) => p).sort((a, b) => G.nest[b] - G.nest[a]);
   const final = round >= 5;
   if (!final) await modal(`<h2>Fin de la ronda ${round}</h2>${closer !== null ? `<p>${closer === 0 ? 'Te has quedado' : esc(who(closer)) + ' se ha quedado'} sin cartas: +1 miga.</p>` : '<p>Se acabó el mazo: nadie gana la miga extra.</p>'}
@@ -628,6 +636,7 @@ function humanAct(a: Action) { if (!waitingHuman || !resolveHuman) return; waiti
 
 async function askHuman(): Promise<Action> {
   const pd = G.pending!;
+  await tutorAsk(pd);
   return new Promise<Action>(res => {
     resolveHuman = res; waitingHuman = true; markHand();
     switch (pd.type) {
@@ -656,6 +665,7 @@ async function askHuman(): Promise<Action> {
 
 async function mesaGame(): Promise<Action> {
   // Minijuego: gana quien toque antes cuando aparece «¡MIGA!»
+  await coach('mesa', '¡<b>Mesa de restaurante</b>! Cuando el botón diga <b>«¡MIGA!»</b>, tócalo lo más rápido que puedas. Los más rápidos cogen miga del centro.');
   const ov = $('#mesa'); const btn = $('#mesabtn') as HTMLButtonElement;
   btn.disabled = true; btn.textContent = 'Preparados…'; ov.hidden = false;
   (ov.querySelector('p') as HTMLElement).textContent = '¡Tres, dos, uno…';
@@ -697,7 +707,8 @@ function startGame() {
   fans = Array.from({ length: N }, () => []); tableCards = Array.from({ length: N }, () => []); discardPile = []; shields = Array(N).fill(null);
   disp.front = Array(N).fill(0); disp.nest = Array(N).fill(0); disp.cards = Array(N).fill(0); disp.center = 0; disp.deck = 73;
   disp.blanca = Array(N).fill(false); disp.estatua = []; disp.cable = Array(N).fill(false); disp.turn = -1;
-  const r = newGame({ players: N });
+  tutorial = tutoWanted; seen.clear();
+  const r = newGame({ players: N, starter: tutorial ? 0 : undefined });
   G = r.state; buildLabels(); refresh();
   $('#menu').hidden = true; $('#hud').style.visibility = '';
   const id = gameId;
@@ -705,13 +716,14 @@ function startGame() {
     stage.base.pitch = 70; stage.rig.zoom = 1.4;
     gsap.to(stage.base, { pitch: 38, duration: 1.4, ease: 'power2.out' });
     await gsap.to(stage.rig, { zoom: 1, duration: 1.4, ease: 'power2.out' });
+    await coach('hola', '¡Hola! Eres la <b>paloma amarilla</b>, la del nido de abajo. Gana quien tenga <b>más migas en su nido</b> al acabar <b>5 rondas</b>.');
     await animate(r.events, G);
     runGame(id);
   })();
 }
 
 function showMenu() {
-  gameId++; waitingHuman = false;
+  gameId++; waitingHuman = false; tutorial = false; $('#coach').hidden = true;
   $('#menu').hidden = false; $('#hud').style.visibility = 'hidden'; $('#hand').innerHTML = ''; hint('');
   gsap.fromTo('#menu', { y: 60, opacity: 0 }, { y: 0, opacity: 1, duration: .35, ease: 'back.out(1.6)' });
 }
@@ -735,7 +747,8 @@ async function boot() {
     : '<svg viewBox="0 0 24 24" fill="none" stroke="#1b2a3a" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9h4l5-4v14l-5-4H4z" fill="#1b2a3a"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19.5 5.5a9 9 0 0 1 0 13"/></svg>';
     mute.setAttribute('aria-label', isMuted() ? 'Activar sonido' : 'Silenciar'); };
   icon(); mute.onclick = () => { setMuted(!isMuted()); icon(); };
-  for (const id of ['#nriv', '#lvl']) $(id).querySelectorAll('button').forEach(b => b.addEventListener('click', () => {
+  try { if (localStorage.getItem('amigas.tutorial') === '1') { $('#tuto [data-v="1"]').classList.remove('on'); $('#tuto [data-v="0"]').classList.add('on'); } } catch { /* */ }
+  for (const id of ['#nriv', '#lvl', '#tuto']) $(id).querySelectorAll('button').forEach(b => b.addEventListener('click', () => {
     $(id).querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b));
   }));
 
@@ -765,15 +778,55 @@ async function boot() {
   $('#play').onclick = () => {
     unlockAudio();
     N = +($('#nriv .on') as HTMLElement).dataset.v! + 1; LEVEL = ($('#lvl .on') as HTMLElement).dataset.v as Level;
+    tutoWanted = ($('#tuto .on') as HTMLElement).dataset.v === '1';
     startGame();
   };
 }
 boot();
 void canPlay;
 
+// App instalable: guarda el juego para jugar sin conexión (solo en un alojamiento real, no dentro de otra página)
+if ('serviceWorker' in navigator && import.meta.env.PROD && window.top === window && window.isSecureContext) {
+  addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(() => { /* sin instalación */ }));
+}
+
 async function rainStart() {
   if (stopRain) return;
   sfx.thunder(); const stopSound = sfx.rain(); const stopFx = startRain(stage);
   stopRain = () => { stopSound(); stopFx(); };
   await say('«Y yo sin paraguas…»', .9);
+}
+
+// ---------- Tutorial: la primera ronda, explicada paso a paso ----------
+let tutorial = false, tutoWanted = true; const seen = new Set<string>();
+/** Muestra un consejo (una sola vez por partida) y espera a «Vale». */
+function coach(key: string, html: string): Promise<void> {
+  if (!tutorial || seen.has(key)) return Promise.resolve();
+  seen.add(key);
+  return new Promise(res => {
+    const c = $('#coach'); (c.querySelector('.ctxt') as HTMLElement).innerHTML = html;
+    c.hidden = false; sfx.coo();
+    gsap.fromTo(c, { y: -30, opacity: 0, xPercent: -50, x: 0 }, { y: 0, opacity: 1, duration: .35, ease: 'back.out(1.8)' });
+    (c.querySelector('button') as HTMLButtonElement).onclick = () => { c.hidden = true; res(); };
+  });
+}
+const chips = `<div class="chips"><span style="background:${TIPO_COLOR.verde}">te beneficia</span><span style="background:${TIPO_COLOR.rojo}">fastidia a un rival</span><span style="background:${TIPO_COLOR.azul}">neutra</span><span style="background:${TIPO_COLOR.morado}">te protege</span></div>`;
+async function tutorAsk(pd: NonNullable<GameState['pending']>) {
+  if (!tutorial) return;
+  switch (pd.type) {
+    case 'turn':
+      await coach('mano', `Abajo están <b>tus cartas</b>. Toca una para verla en grande y jugarla. El color del nombre te dice para qué sirve:${chips}`);
+      await coach('reglas', 'En tu turno <b>tienes que jugar una carta</b> si puedes. Las que salen apagadas no se pueden jugar ahora: tócalas y te digo por qué. Arrastra el dedo para girar la mesa; doble toque para volver.');
+      if (pd.mustDraw) await coach('robar', 'Ahora no puedes jugar ninguna carta: <b>toca el mazo</b> para robar una y pasa el turno.');
+      return;
+    case 'target': return coach('objetivo', 'Esta carta te pide <b>elegir a otro jugador</b>. Toca su nombre abajo.');
+    case 'escondite': return coach('escondite', 'Un rival ha jugado una carta que te afecta y tienes el <b>Escondite</b>: si lo usas, no te afecta.');
+    case 'discard': return coach('descartar', 'Elige qué carta <b>descartas</b>: tócala y pulsa «Descartar».');
+  }
+}
+async function tutorAfter(e: GameEvent) {
+  if (!tutorial) return;
+  if (e.t === 'play' && e.p !== 0) await coach('rival', 'Cuando juega un rival, su carta se ve en grande un momento para que sepas qué ha hecho. El número azul junto a su nombre son las cartas que le quedan.');
+  if (e.t === 'migas' && e.to === 'center') await coach('centro', 'Esas migas están en el <b>centro</b> de la mesa. Cartas como la <b>Paloma gris</b> o el <b>Abuelo</b> sirven para cogerlas.');
+  if (e.t === 'migas' && typeof e.to === 'object') await coach('delante', 'Las migas que se ganan se quedan <b>delante</b> de cada uno (el número junto al nombre). Aún te las pueden quitar: solo están a salvo cuando acaba la ronda y pasan al <b>nido</b>.');
 }

@@ -118,3 +118,10 @@ table.score tr.win td{background:#fff3c4}
 .seat.pick .name{animation:pulse .6s infinite}
 @media (prefers-reduced-motion:reduce){#start{animation:none}}
 .screen-splat{position:fixed;width:min(46vw,200px);margin:-23vw 0 0 -23vw;pointer-events:none;z-index:40;filter:drop-shadow(0 3px 4px rgba(0,0,0,.3))}
+#coach{position:fixed;left:50%;top:calc(62px + var(--safe-t, 0px));transform:translateX(-50%);z-index:58;width:min(92vw,400px);background:#fffdf3;border:4px solid var(--ink);border-radius:22px;padding:12px 14px 12px 74px;box-shadow:0 6px 0 var(--ink);font:700 16px/1.35 Nunito,sans-serif;color:var(--ink);text-align:left}
+#coach[hidden]{display:none}
+#coach img{position:absolute;left:10px;top:12px;width:54px;height:54px;border-radius:14px;border:3px solid var(--ink)}
+#coach .ctxt b{font-weight:900}
+#coach .ctxt .chips{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}
+#coach .ctxt .chips span{color:#fff;border:2px solid var(--ink);border-radius:999px;padding:1px 8px;font-size:13px}
+#coach button{display:block;margin:10px 0 0 auto;min-width:96px;min-height:42px;border-radius:14px;border:3px solid var(--ink);background:var(--sun);font:20px "Lilita One",sans-serif;box-shadow:0 3px 0 var(--ink)}

@@ -243,8 +243,23 @@ export class Stage {
     this.camera.updateMatrixWorld();
   }
 
+  /** Calidad automática: si el móvil no llega a ~40 fps, baja la resolución y congela las sombras. */
+  quality = 2; private qT = 0; private qN = 0;
+  private autoQuality(raw: number) {
+    if (document.hidden || raw > .5) return; // pestaña en segundo plano o pausa larga: no cuenta
+    this.qT += raw; this.qN++;
+    if (this.qT < 3) return;
+    const fps = this.qN / this.qT; this.qT = 0; this.qN = 0;
+    if (fps >= 40 || this.quality === 0) return;
+    this.quality--;
+    if (this.quality === 1) this.renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
+    else { this.renderer.setPixelRatio(1); this.renderer.shadowMap.autoUpdate = false; this.renderer.shadowMap.needsUpdate = true; }
+    this.renderer.setSize(innerWidth, innerHeight, false);
+  }
+
   private frame() {
-    const dt = Math.min(this.clock.getDelta(), .05);
+    const raw = this.clock.getDelta(); this.autoQuality(raw);
+    const dt = Math.min(raw, .05);
     this.updateCamera();
     for (const f of this.onFrame) f(dt);
     this.renderer.render(this.scene, this.camera);
