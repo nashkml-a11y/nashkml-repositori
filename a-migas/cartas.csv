@@ -9,16 +9,16 @@
 8,Cagada en el hombro,2,"Dicen que trae suerte. A mí, sí.","Quita 1 miga a otro jugador y quédatela. Si no tiene, cógela del centro.",08_cagada_en_el_hombro.webp
 9,Mesa de restaurante,1,¡Se han levantado sin recoger!,"Di «¡tres, dos, uno, miga!». Todos intentan coger 1 miga del centro a la vez.",09_mesa_de_restaurante.webp
 10,Caca en el parabrisas,1,"Coche recién lavado, objetivo fijado.",Devuelve 2 migas del centro a la reserva (o las que haya).,10_caca_en_el_parabrisas.webp
-11,Escondite,1,¿Paloma? ¿Qué paloma?,Juégala cuando la carta de un rival vaya a afectarte: a ti no te afecta.,11_escondite.webp
-12,Paloma blanca,1,Yo he salido en bodas. Un respeto.,"Coge 1 miga del centro. Hasta tu próximo turno, las cartas de los rivales no te afectan.",12_paloma_blanca.webp
-13,En el cable de luz,1,"Perdonad, es que soy de hueso ancho.",Elige un jugador: en su próximo turno no puede jugar Palomas grises ni con miga.,13_cable_de_luz.webp
-14,Estatua llena de cacas,1,"El arte moderno, que huele.","Hasta tu próximo turno, nadie puede jugar Palomas grises ni con miga. Tú tampoco. Ni Escondite ni Paloma blanca te libran.",14_estatua.webp
+11,Escondite,1,¿Paloma? ¿Qué paloma?,Juégala cuando la carta de un rival vaya a afectarte: a ti no te afecta. En tu turno puedes jugarla sin efecto.,11_escondite.webp
+12,Paloma blanca,1,Yo he salido en bodas. Un respeto.,"Coge 1 miga del centro. Hasta tu próximo turno, las cartas de los rivales no te afectan y nadie puede elegirte.",12_paloma_blanca.webp
+13,En el cable de luz,1,"Perdonad, es que soy de hueso ancho.",Elige otro jugador: en su próximo turno no puede jugar Palomas grises ni con miga.,13_cable_de_luz.webp
+14,Estatua llena de cacas,1,"El arte moderno, que huele.","Hasta tu próximo turno, nadie puede jugar Palomas grises ni con miga. Ni Escondite ni Paloma blanca libran de ella.",14_estatua.webp
 15,Paloma coja,1,¿Os reís? Pues ahora cargáis vosotras.,Elige otro jugador: roba 1 carta.,15_paloma_coja.webp
 16,Niños corriendo,1,¡A por las palomaaas!,"Todos roban 1 carta, empezando por ti.",16_ninos_corriendo.webp
 17,Lluvia,1,Y yo sin paraguas.,"Todos, tú incluido, descartan a la vez 1 carta a su elección.",17_lluvia.webp
 18,Perro al ataque,1,"¡Toby, no! Bueno... a ese sí.",Elige otro jugador: descarta 1 de sus cartas al azar.,18_perro.webp
-19,Bandada en la plaza,1,"Con tanto lío, ya no sé qué es de quién.","Intercambia 1 carta al azar con otro jugador. Si no te quedan cartas, no hay cambio.",19_bandada.webp
+19,Bandada en la plaza,1,"Con tanto lío, ya no sé qué es de quién.","Intercambia 1 carta al azar de tu mano por 1 al azar de la de otro jugador. Si no te quedan cartas, no hay cambio.",19_bandada.webp
 20,Paloma mensajera,1,Traigo correo. Y me llevo el tuyo.,"Cambia toda tu mano por la de otro jugador. Si era tu última carta, no hay cambio.",20_mensajera.webp
 21,Palomas dando vueltas,1,"No cotilleo, superviso desde el aire.",Mira en secreto la mano de otro jugador.,21_dando_vueltas.webp
 22,El charco,1,Un traguito y suelto lastre.,Descarta 1 carta de tu mano sin hacer su efecto.,22_charco.webp
-23,Loro intruso,1,¡Lorito repite!,"Haz lo que dice la carta que acaba de jugar el anterior. Si no jugó ninguna, no hace nada.",23_loro.webp
+23,Loro intruso,1,¡Lorito repite!,"Haz lo que dice la carta que jugó el anterior en su turno. No hace nada si no jugó, o si jugó Loro, Paloma gris o Escondite.",23_loro.webp
