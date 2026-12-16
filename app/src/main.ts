@@ -11,6 +11,7 @@ import { drawFace, drawBack, downscale, loadImage } from './view/cardFace';
 import { Stage } from './view/scene';
 import { Card3D, Deck, fly, flatQ, camQ, CARD_H } from './view/cards3d';
 import { sfx, unlockAudio, isMuted, setMuted } from './view/sound';
+import { makeFlyer, makeDog, dropPoop, splatSprite, splatDecal, splatCanvas, droplets, startRain, travel } from './view/fx';
 import { newGame, apply, canPlay, C, type GameState, type GameEvent, type Action, type Place, type Player } from './engine/game';
 import { chooseAction, reactionTime, type Level } from './engine/bots';
 
@@ -335,6 +336,97 @@ function shield(p: Player, on: boolean) {
 
 // ---------- Animación de cada evento ----------
 let lastCard = 0; // carta que se está resolviendo (para efectos propios)
+let lastTarget: Player = -1; // último jugador elegido como objetivo
+let gullBusy = false; let stopRain: (() => void) | null = null;
+function endRain() { stopRain?.(); stopRain = null; }
+const seatPos = (p: Player) => stage.seats[p].nest.position.clone();
+
+// ---------- Efectos de cartas ----------
+/** Gaviota: baja en picado al centro, cambia las migas y se larga. */
+async function gullArrive(p: Player) {
+  gullBusy = true;
+  const g = makeFlyer('gaviota'); g.scale.setScalar(.95);
+  const side = seatPos(p).x >= 0 ? -1 : 1;
+  g.position.set(side * 7, 5, -4); stage.scene.add(g);
+  stage.focusOn(CENTER, 2.4, .72);
+  sfx.squawk(); say('«Lo tuyo es mío…»', 1);
+  await travel(g, [new THREE.Vector3(side * 2, 2.2, -1), CENTER.clone().setY(1.1)], 9);
+  g.lookAt(seatPos(p).setY(1.1));
+  gsap.to(g.position, { y: '+=.15', duration: .3, yoyo: true, repeat: -1, ease: 'sine.inOut' });
+  crumbBurst(CENTER, 30, '#ffffff');
+  gsap.delayedCall(2.2, async () => {
+    gsap.killTweensOf(g.position); sfx.squawk();
+    await travel(g, [new THREE.Vector3(-side * 2.5, 2.5, -2), new THREE.Vector3(-side * 9, 6, -8)], 10);
+    g.userData.stop(); g.removeFromParent(); gullBusy = false;
+  });
+}
+
+/** Cagada en el hombro: una paloma pasa por encima del objetivo y… */
+async function poopOn(t: Player) {
+  const at = seatPos(t); const human = t === 0;
+  stage.focusOn(human ? at.clone().setZ(at.z - .3) : at, 1.4, .7);
+  const b = makeFlyer('paloma'); b.position.set(at.x - 6, 3.6, at.z - 2); stage.scene.add(b);
+  const over = at.clone().setY(3.4);
+  const pass = travel(b, [over, new THREE.Vector3(at.x + 7, 4.5, at.z - 3)], 7.5);
+  await wait(over.distanceTo(b.position) / 7.5);
+  const pg = stage.seats[t].pigeon;
+  const hit = pg ? pg.position.clone().setY(pg.position.y + 1.1) : at.clone().setY(.25);
+  await dropPoop(stage, over, hit);
+  sfx.splat(); droplets(stage, hit);
+  if (pg) { splatSprite(stage, hit, .75); gsap.fromTo(pg.scale, { y: pg.scale.y * .7 }, { y: pg.scale.y, duration: .5, ease: 'elastic.out(1,.4)' }); }
+  else splatDecal(stage, hit.setY(.02), .9);
+  if (human) screenSplat();
+  say(human ? '¡Plof! En tu hombro' : `¡Plof! En el hombro de ${who(t)}`, .7);
+  pass.then(() => { b.userData.stop(); b.removeFromParent(); });
+}
+let splatURL = '';
+function screenSplat() {
+  splatURL ||= splatCanvas(320).toDataURL();
+  const img = document.createElement('img'); img.src = splatURL; img.className = 'screen-splat';
+  img.style.left = `${innerWidth * (.2 + Math.random() * .4)}px`; img.style.top = `${innerHeight * (.45 + Math.random() * .2)}px`;
+  document.body.append(img);
+  gsap.fromTo(img, { scale: .2, rotation: Math.random() * 90 }, { scale: 1, duration: .3, ease: 'back.out(2)' });
+  gsap.to(img, { y: 60, opacity: 0, duration: 1, delay: 1.6, ease: 'power1.in', onComplete: () => img.remove() });
+}
+
+/** Caca en el parabrisas: cae en el centro y salpica las migas. */
+async function poopCenter() {
+  stage.focusOn(CENTER, 1, .68);
+  const b = makeFlyer('paloma'); b.position.set(-7, 4, -3); stage.scene.add(b);
+  const over = CENTER.clone().setY(3.6);
+  const pass = travel(b, [over, new THREE.Vector3(7, 5, -4)], 8);
+  await wait(over.distanceTo(b.position) / 8);
+  const hit = CENTER.clone().setY(.03);
+  await dropPoop(stage, over, hit);
+  sfx.splat(); droplets(stage, hit.clone().setY(.1)); splatDecal(stage, hit, 1.25);
+  say('«Coche recién lavado…»', .8);
+  pass.then(() => { b.userData.stop(); b.removeFromParent(); });
+}
+
+/** Perro al ataque: sube a la mesa, coge la carta de la mano del objetivo y la deja en el descarte. */
+async function dogSteal(t: Player, card: number) {
+  const at = seatPos(t); const side = at.x > .1 ? 1 : -1;
+  const spot = at.clone().multiplyScalar(.72).setY(0);
+  const dog = makeDog(); dog.scale.setScalar(.95); dog.position.set(side * 6.5, -1.6, at.z * .6); stage.scene.add(dog);
+  stage.focusOn(spot, 2.2, .72);
+  dog.userData.run(true);
+  await travel(dog, [new THREE.Vector3(side * 2.9, -1.6, spot.z)], 8);
+  await travel(dog, [spot], 5, { arc: 1.4 });
+  dog.userData.run(false); dog.lookAt(at.x, 0, at.z);
+  sfx.bark(); say('«¡Toby, no!»', .7);
+  await gsap.to(dog.userData.head.rotation, { x: -.35, duration: .12, yoyo: true, repeat: 3 });
+  const c = fromHand(t, card); refresh();
+  dog.attach(c.group);
+  await fly(c.group, { p: dog.userData.mouth.clone(), q: new THREE.Quaternion().setFromEuler(new THREE.Euler(-.2, 0, Math.PI / 2)), s: .55 }, .35, .3);
+  await gsap.to(dog.userData.head.rotation, { y: .4, duration: .1, yoyo: true, repeat: 5, ease: 'sine.inOut' }); // la sacude
+  dog.userData.run(true);
+  await travel(dog, [DISCARD_POS.clone().setY(0).add(new THREE.Vector3(0, 0, .5))], 2.6);
+  dog.userData.run(false);
+  stage.scene.attach(c.group); await toDiscard(c);
+  sfx.bark(); dog.userData.run(true);
+  const off = new THREE.Vector3(-side * 2.9, -1.6, 1.2);
+  travel(dog, [off], 5, { arc: .9 }).then(() => travel(dog, [new THREE.Vector3(-side * 8, -1.6, -2)], 8)).then(() => { dog.userData.stop(); dog.removeFromParent(); });
+}
 async function animate(ev: GameEvent[], after: GameState) {
   for (const e of ev) await animateOne(e, after);
   // Por seguridad, lo visible acaba igual que el estado real
@@ -347,13 +439,13 @@ async function animate(ev: GameEvent[], after: GameState) {
 
 async function animateOne(e: GameEvent, after: GameState) {
   switch (e.t) {
-    case 'deal': return dealRound(e.round, e.starter, after);
+    case 'deal': endRain(); return dealRound(e.round, e.starter, after);
     case 'turn':
-      disp.turn = e.p; refresh();
+      endRain(); disp.turn = e.p; refresh();
       if (e.p === 0) { sfx.coo(); }
       return;
     case 'play': {
-      lastCard = e.card; disp.cards[e.p]--;
+      lastCard = e.card; lastTarget = -1; disp.cards[e.p]--;
       if (e.p !== 0) await hop(e.p), sfx.coo();
       const c = fromHand(e.p, e.card); refresh();
       gsap.to('#labels', { opacity: 0, duration: .2 });
@@ -365,9 +457,14 @@ async function animateOne(e: GameEvent, after: GameState) {
         tableCards[e.p].push(c);
         await fly(c.group, { p: tableSpot(e.p, tableCards[e.p].length - 1), q: flatQ(true, 0), s: .8 }, .5, .5);
       } else await toDiscard(c);
+      if (e.card === C.LLUVIA) await rainStart();
       return;
     }
-    case 'copy': lastCard = e.card ?? 0; return say(e.card ? `¡Lorito repite! ${nm(e.card)}` : 'El Loro no tiene nada que copiar', .9);
+    case 'copy':
+      lastCard = e.card ?? 0;
+      await say(e.card ? `¡Lorito repite! ${nm(e.card)}` : 'El Loro no tiene nada que copiar', .9);
+      if (e.card === C.LLUVIA) await rainStart();
+      return;
     case 'draw': {
       if (!e.cards.length) return say('¡No quedan cartas en el mazo!', .8);
       for (const id of e.cards) {
@@ -387,11 +484,20 @@ async function animateOne(e: GameEvent, after: GameState) {
         sfx.fanfare(); crumbBurst(CENTER);
         await wait(.4); await moveMigas(e.from, e.to, e.n, .2); await z; return;
       }
-      if (lastCard === C.GAVIOTA) crumbBurst(placePos(e.from), 30, '#ffffff');
+      if (lastCard === C.GAVIOTA) {
+        const p = typeof e.from === 'object' ? e.from.p : typeof e.to === 'object' ? e.to.p : 0;
+        if (!gullBusy) await gullArrive(p);
+        return moveMigas(e.from, e.to, e.n, e.n > 4 ? .08 : .14);
+      }
+      if (lastCard === C.CAGADA && typeof e.to === 'object') {
+        await poopOn(typeof e.from === 'object' ? e.from.p : lastTarget >= 0 ? lastTarget : e.to.p);
+        await wait(.3);
+      }
+      if (lastCard === C.CACA && e.from === 'center' && e.to === 'reserve') { await poopCenter(); await wait(.25); }
       return moveMigas(e.from, e.to, e.n, e.n > 4 ? .08 : .16);
     }
     case 'protect': disp.blanca[e.p] = true; shield(e.p, true); refresh(); return say(e.p === 0 ? '¡Estás protegida hasta tu turno!' : `${who(e.p)} está protegida`, .8);
-    case 'estatua': disp.estatua.push(e.p); refresh(); return say('¡Nadie puede jugar Palomas grises ni con miga!', 1.2);
+    case 'estatua': disp.estatua.push(e.p); refresh(); stage.focusOn(seatPos(e.p).setY(.3), .9, .75); return say('¡Nadie puede jugar Palomas grises ni con miga!', 1.2);
     case 'cable': disp.cable[e.p] = true; refresh(); return say(e.p === 0 ? 'En tu próximo turno no podrás jugar Palomas' : `${who(e.p)} no podrá jugar Palomas en su turno`, 1);
     case 'expire': {
       if (e.card === C.BLANCA) { disp.blanca[e.p] = false; shield(e.p, false); }
@@ -412,8 +518,8 @@ async function animateOne(e: GameEvent, after: GameState) {
     case 'immune': return say(e.p === 0 ? 'La Paloma blanca te protege' : `La Paloma blanca protege a ${who(e.p)}`, .8);
     case 'discard': {
       disp.cards[e.p]--;
+      if (e.reason === 'perro') return dogSteal(e.p, e.card);
       const c = fromHand(e.p, e.card); refresh();
-      if (e.reason === 'perro') say(e.p === 0 ? '¡El perro te quita una carta!' : `¡El perro le quita una carta a ${who(e.p)}!`, .8);
       await fly(c.group, { p: c.group.position.clone().setY(1.2), q: camQ(stage, true), s: .9 }, .3, 0);
       return toDiscard(c);
     }
@@ -426,9 +532,14 @@ async function animateOne(e: GameEvent, after: GameState) {
       }
       return say(e.target === 0 ? `${who(e.p)} mira tu mano` : `${who(e.p)} mira la mano de ${who(e.target)}`, 1);
     case 'mesa': return say(e.got.length ? `Cogen miga: ${e.got.map(p => p === 0 ? 'tú' : who(p)).join(', ')}` : 'No había migas', 1.1);
-    case 'noEffect': return say('No hace nada', .6);
-    case 'closer': return say(e.p === 0 ? '¡Te has quedado sin cartas! +1 miga' : `¡${who(e.p)} se queda sin cartas! +1 miga`, 1.1);
-    case 'roundEnd': return roundEnd(e.round, e.closer);
+    case 'noEffect':
+      if (lastCard === C.CACA) { await poopCenter(); return; }
+      return say('No hace nada', .6);
+    case 'closer': {
+      stage.focusOn(seatPos(e.p).setY(.3), 1.2, .7); sfx.fanfare();
+      return say(e.p === 0 ? '¡Te has quedado sin cartas! +1 miga' : `¡${who(e.p)} se queda sin cartas! +1 miga`, 1.1);
+    }
+    case 'roundEnd': endRain(); return roundEnd(e.round, e.closer);
     case 'gameOver': return gameOver(e.winners);
   }
 }
@@ -570,6 +681,7 @@ async function runGame(id: number) {
     else { await wait(.55 * speed); a = chooseAction(G, LEVEL)!; }
     if (id !== gameId) return;
     let r;
+    if (a.type === 'target') lastTarget = a.target;
     try { r = apply(G, a); } catch (err) { console.error(err); hint((err as Error).message); continue; }
     G = r.state;
     await animate(r.events, G);
@@ -577,7 +689,7 @@ async function runGame(id: number) {
 }
 
 function startGame() {
-  gameId++;
+  gameId++; endRain();
   NAMES = ALL_NAMES.slice(0, N);
   stage.setupSeats(NAMES);
   for (const c of [...discardPile, ...fans.flat(), ...tableCards.flat()]) c.dispose();
@@ -640,7 +752,8 @@ async function boot() {
   stage.onFrame.push(() => placeLabels());
   setupDeckPicking(canvas);
   addEventListener('resize', () => layoutHand(false));
-  (window as unknown as { __amigas: unknown }).__amigas = { state: () => G, deckXY: () => stage.worldToScreen(DECK_POS.clone().setY(.1)), waiting: () => waitingHuman, auto: () => { const a = chooseAction(G, 'normal'); if (a) humanAct(a); } };
+  (window as unknown as { __amigas: unknown }).__amigas = { state: () => G, deckXY: () => stage.worldToScreen(DECK_POS.clone().setY(.1)), waiting: () => waitingHuman, auto: () => { const a = chooseAction(G, 'normal'); if (a) humanAct(a); },
+    fx: { gull: gullArrive, poop: poopOn, caca: poopCenter, dog: (t: Player) => dogSteal(t, G.hands[t][0]), rain: rainStart, endRain } };
 
   $('#hud').style.visibility = 'hidden';
   $('#start').hidden = false; $('#bar').style.display = 'none'; $('#loadtxt').style.display = 'none';
@@ -657,3 +770,10 @@ async function boot() {
 }
 boot();
 void canPlay;
+
+async function rainStart() {
+  if (stopRain) return;
+  sfx.thunder(); const stopSound = sfx.rain(); const stopFx = startRain(stage);
+  stopRain = () => { stopSound(); stopFx(); };
+  await say('«Y yo sin paraguas…»', .9);
+}

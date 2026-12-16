@@ -223,12 +223,15 @@ export class Stage {
   }
 
   /** Acerca la cámara a un punto de la mesa y luego vuelve. */
+  private focusTl: gsap.core.Timeline | null = null;
+  /** Acerca la cámara a un punto y vuelve sola a la vista normal. Un nuevo enfoque sustituye al anterior. */
   focusOn(p: THREE.Vector3, hold = 1.2, zoom = .62) {
-    const f = this.rig.focus, f0 = f.clone();
-    return gsap.timeline()
+    this.focusTl?.kill();
+    const f = this.rig.focus, home = new THREE.Vector3(0, 0, .2);
+    return this.focusTl = gsap.timeline()
       .to(f, { x: p.x, y: p.y, z: p.z, duration: .7, ease: 'power2.inOut' }, 0)
       .to(this.rig, { zoom, duration: .7, ease: 'power2.inOut' }, 0)
-      .to(f, { x: f0.x, y: f0.y, z: f0.z, duration: .8, ease: 'power2.inOut' }, .7 + hold)
+      .to(f, { x: home.x, y: home.y, z: home.z, duration: .8, ease: 'power2.inOut' }, .7 + hold)
       .to(this.rig, { zoom: 1, duration: .8, ease: 'power2.inOut' }, .7 + hold);
   }
 

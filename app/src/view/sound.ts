@@ -54,4 +54,45 @@ export const sfx = {
       const g = ctx!.createGain(); env(g, t + i * .09, .01, .08, .3); o.connect(f).connect(g).connect(ctx!.destination); o.start(t + i * .09); o.stop(t + i * .09 + .4);
     });
   },
+  bark() { // guau guau
+    if (muted || !ctx) return; const t = ctx.currentTime;
+    for (let k = 0; k < 2; k++) {
+      const t0 = t + k * .22;
+      const o = ctx.createOscillator(); o.type = 'sawtooth'; o.frequency.setValueAtTime(420, t0); o.frequency.exponentialRampToValueAtTime(160, t0 + .12);
+      const f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 1300;
+      const g = ctx.createGain(); env(g, t0, .01, .35, .12); o.connect(f).connect(g).connect(ctx.destination); o.start(t0); o.stop(t0 + .18);
+    }
+  },
+  splat() {
+    if (muted || !ctx) return; const t = ctx.currentTime;
+    const s = ctx.createBufferSource(); s.buffer = noise(.25);
+    const f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.setValueAtTime(1800, t); f.frequency.exponentialRampToValueAtTime(200, t + .2);
+    const g = ctx.createGain(); env(g, t, .005, .55, .2); s.connect(f).connect(g).connect(ctx.destination); s.start(t);
+    const o = ctx.createOscillator(); o.type = 'sine'; o.frequency.setValueAtTime(180, t); o.frequency.exponentialRampToValueAtTime(60, t + .15);
+    const g2 = ctx.createGain(); env(g2, t, .005, .4, .15); o.connect(g2).connect(ctx.destination); o.start(t); o.stop(t + .2);
+  },
+  squawk() { // graznido de gaviota
+    if (muted || !ctx) return; const t = ctx.currentTime;
+    for (let k = 0; k < 3; k++) {
+      const t0 = t + k * .16;
+      const o = ctx.createOscillator(); o.type = 'sawtooth'; o.frequency.setValueAtTime(1100, t0); o.frequency.exponentialRampToValueAtTime(700, t0 + .13);
+      const f = ctx.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 1500; f.Q.value = 3;
+      const g = ctx.createGain(); env(g, t0, .01, .3, .12); o.connect(f).connect(g).connect(ctx.destination); o.start(t0); o.stop(t0 + .15);
+    }
+  },
+  /** Lluvia continua; devuelve una función para pararla. */
+  rain(): () => void {
+    if (muted || !ctx) return () => {}; const c = ctx, t = c.currentTime;
+    const s = c.createBufferSource(); s.buffer = noise(2); s.loop = true;
+    const f = c.createBiquadFilter(); f.type = 'highpass'; f.frequency.value = 900;
+    const g = c.createGain(); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.12, t + .6);
+    s.connect(f).connect(g).connect(c.destination); s.start(t);
+    return () => { const t1 = c.currentTime; g.gain.cancelScheduledValues(t1); g.gain.setValueAtTime(g.gain.value, t1); g.gain.linearRampToValueAtTime(0, t1 + .8); s.stop(t1 + .9); };
+  },
+  thunder() {
+    if (muted || !ctx) return; const t = ctx.currentTime;
+    const s = ctx.createBufferSource(); s.buffer = noise(1.6);
+    const f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 260;
+    const g = ctx.createGain(); env(g, t, .05, .8, 1.4); s.connect(f).connect(g).connect(ctx.destination); s.start(t);
+  },
 };
