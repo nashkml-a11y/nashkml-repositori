@@ -1,5 +1,5 @@
 // Motor de reglas de ¿Jugamos a-migas?  Sin dependencias de la interfaz: se puede usar en un servidor.
-import { C, COPIES, AFFECTS, TARGETED, LORO_IGNORES, ROUNDS, HAND_SIZE, type CardId } from './cards';
+import { C, COPIES, AFFECTS, TARGETED, LORO_IGNORES, ROUNDS, HAND_SIZE, GRIS_MIN, type CardId } from './cards';
 import type { Action, GameEvent, GameState, Pending, Player, Place, Step } from './types';
 
 export * from './types';
@@ -50,7 +50,7 @@ export function canPlay(s: GameState, p: Player, card: CardId): boolean {
   if (card === C.GRIS || card === C.CON_MIGA) {
     if (s.estatua.length > 0) return false;
     if (s.turn === p && s.cableNow) return false;
-    if (card === C.GRIS && s.center <= 0) return false;
+    if (card === C.GRIS && s.center < GRIS_MIN) return false;
   }
   return true;
 }
@@ -209,7 +209,8 @@ function effect(c: Ctx, card: CardId, by: Player) {
   const { s } = c;
   const noEffect = () => c.ev.push({ t: 'noEffect', p: by, card });
   switch (card) {
-    case C.GRIS: case C.ESCONDITE: return noEffect();
+    case C.GRIS: if (s.center >= GRIS_MIN) moveMigas(c, 'center', { p: by }, 1); else noEffect(); return;
+    case C.ESCONDITE: return noEffect();
     case C.CON_MIGA: return moveMigas(c, 'reserve', 'center', 1);
     case C.CORTEJO: return moveMigas(c, 'reserve', 'center', 2);
     case C.CONTENEDOR: {
@@ -219,6 +220,7 @@ function effect(c: Ctx, card: CardId, by: Player) {
     }
     case C.PANADERO: moveMigas(c, 'reserve', 'center', 1); return push(s, { k: 'draw', p: by, n: 1 });
     case C.ABUELO: if (s.center > 0) moveMigas(c, 'center', { p: by }, s.center); else noEffect(); return;
+    case C.ORO: if (s.center > 0) moveMigas(c, 'center', { p: by }, s.center); moveMigas(c, 'reserve', { p: by }, 2); return;
     case C.GAVIOTA: {
       const mine = s.front[by], mid = s.center;
       if (!mine && !mid) return noEffect();

@@ -105,7 +105,7 @@ function slotRect(i: number, n: number) {
   return { cx, cy: bottom - h / 2 + Math.abs(off) * 5, w, h, rot: off * Math.min(4, 12 / Math.max(1, n - 1)) };
 }
 function playable(id: number) {
-  if (id === 1) return st.center > 0 ? '' : 'La Paloma gris solo se puede jugar si hay migas en el centro.';
+  if (id === 1) return st.center >= 2 ? '' : 'La Paloma gris solo se puede jugar si hay 2 o más migas en el centro.';
   return '';
 }
 function layoutHand(animate = true) {

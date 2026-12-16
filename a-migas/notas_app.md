@@ -7,3 +7,4 @@
 - Mesa de restaurante: minijuego de reflejos. Aparece «¡miga!» y gana quien toque antes. El tiempo de reacción de los rivales depende del nivel.
 - El Charco (1024×1024) se muestra con un fondo de relleno a juego hasta tener una versión 2:3.
 - Sonido: efectos sencillos de uso libre, sin música, con botón para silenciar.
+- Abuelo de oro (carta 24): usa la ilustración del Abuelo (06_abuelo.webp) con marco y cinta dorados.

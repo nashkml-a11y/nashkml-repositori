@@ -25,9 +25,11 @@ export function loadImage(src: string): Promise<HTMLImageElement> {
 export function drawFace(def: CardDef, art: HTMLImageElement): HTMLCanvasElement {
   const c = document.createElement('canvas'); c.width = CW; c.height = CH;
   const g = c.getContext('2d')!;
-  const B = 16, R = 56;
+  const R = 56, B = def.id === 24 ? 30 : 16;
   // Marco blanco con contorno
-  rr(g, 4, 4, CW - 8, CH - 8, R); g.fillStyle = '#fff'; g.fill(); g.lineWidth = 8; g.strokeStyle = '#1b2a3a'; g.stroke();
+  const gold = def.id === 24;
+  const goldFill = () => { const gr = g.createLinearGradient(0, 0, CW, CH); gr.addColorStop(0, '#fff3a8'); gr.addColorStop(.35, '#f2b01e'); gr.addColorStop(.6, '#ffe27a'); gr.addColorStop(1, '#b97a0c'); return gr; };
+  rr(g, 4, 4, CW - 8, CH - 8, R); g.fillStyle = gold ? goldFill() : '#fff'; g.fill(); g.lineWidth = 8; g.strokeStyle = '#1b2a3a'; g.stroke();
   // Ilustración: encaja sin deformar; si la proporción no coincide, rellena con una versión desenfocada
   g.save(); rr(g, B, B, CW - 2 * B, CH - 2 * B, R - 12); g.clip();
   const aw = CW - 2 * B, ah = CH - 2 * B, ia = art.width / art.height, ca = aw / ah;
@@ -49,7 +51,7 @@ export function drawFace(def: CardDef, art: HTMLImageElement): HTMLCanvasElement
   const nw = Math.min(CW - 70, g.measureText(def.nombre).width + 64), nh = nameSize + 30;
   const nx = (CW - nw) / 2, ny = 34;
   rr(g, nx, ny, nw, nh, nh / 2);
-  g.fillStyle = def.especial ? '#ff9a1a' : '#1d8ff0'; g.fill();
+  g.fillStyle = gold ? goldFill() : def.especial ? '#ff9a1a' : '#1d8ff0'; g.fill();
   g.lineWidth = 7; g.strokeStyle = '#1b2a3a'; g.stroke();
   g.textAlign = 'center'; g.textBaseline = 'middle';
   g.lineJoin = 'round'; g.lineWidth = 10; g.strokeStyle = '#1b2a3a';

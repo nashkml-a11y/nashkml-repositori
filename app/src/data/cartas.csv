@@ -1,10 +1,10 @@
 ﻿numero,nombre,copias,frase,efecto,archivo
-1,Paloma gris,22,Yo solo pasaba por aquí.,No hace nada. Solo puedes jugarla si hay migas en el centro.,01_paloma_gris.webp
+1,Paloma gris,22,Yo solo pasaba por aquí.,Solo puedes jugarla si hay 2 o más migas en el centro. Coge 1 de ellas.,01_paloma_gris.webp
 2,Paloma con miga,21,¡Mirad lo que traigo!,Pon 1 miga de la reserva en el centro.,02_paloma_con_miga.webp
 3,Cortejo,2,¡Vivan los novios! Celebrémoslo.,Pon 2 migas de la reserva en el centro.,03_cortejo.webp
 4,Contenedor de basura,2,¡Bufé libre!,Pon 3 migas en el centro. El siguiente jugador roba 2 cartas antes de jugar.,04_contenedor.webp
 5,Panadero descuidado,2,Regla de los cinco segundos: ganan las palomas.,Pon 1 miga en el centro y roba 1 carta. No puedes jugarla en este turno.,05_panadero.webp
-6,Abuelo del banco,5,"Tiiitas, tiiitas...",Coge todas las migas del centro.,06_abuelo.webp
+6,Abuelo del banco,4,"Tiiitas, tiiitas...",Coge todas las migas del centro.,06_abuelo.webp
 7,Gaviota atracadora,2,Lo tuyo es mío y lo mío... ya veremos.,Cambia todas tus migas por todas las del centro.,07_gaviota.webp
 8,Cagada en el hombro,2,"Dicen que trae suerte. A mí, sí.","Quita 1 miga a otro jugador y quédatela. Si no tiene, cógela del centro.",08_cagada_en_el_hombro.webp
 9,Mesa de restaurante,1,¡Se han levantado sin recoger!,"Di «¡tres, dos, uno, miga!». Todos intentan coger 1 miga del centro a la vez.",09_mesa_de_restaurante.webp
@@ -22,3 +22,4 @@
 21,Palomas dando vueltas,1,"No cotilleo, superviso desde el aire.",Mira en secreto la mano de otro jugador.,21_dando_vueltas.webp
 22,El charco,1,Un traguito y suelto lastre.,Descarta 1 carta de tu mano sin hacer su efecto.,22_charco.webp
 23,Loro intruso,1,¡Lorito repite!,"Haz lo que dice la carta que jugó el anterior en su turno. No hace nada si no jugó, o si jugó Loro, Paloma gris o Escondite.",23_loro.webp
+24,Abuelo de oro,1,¡Hoy he cobrado la pensión!,Coge todas las migas del centro y 2 más de la reserva.,06_abuelo.webp

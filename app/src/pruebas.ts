@@ -88,7 +88,7 @@ function render() {
   const discarding = pd?.type === 'discard' && pd.player === 0;
   $('#hand').innerHTML = s.hands[0].map((c, i) => {
     const ok = (myTurn && pd.playable.includes(i)) || discarding;
-    const why = myTurn && !ok ? (c === C.GRIS && s.center === 0 && !s.estatua.length && !s.cableNow ? ' · necesita migas en el centro' : !canPlay(s, 0, c) ? ' · bloqueada' : '') : '';
+    const why = myTurn && !ok ? (c === C.GRIS && s.center < 2 && !s.estatua.length && !s.cableNow ? ' · necesita 2 migas en el centro' : !canPlay(s, 0, c) ? ' · bloqueada' : '') : '';
     return `<button class="hc ${ok ? 'ok' : ''}" data-i="${i}" ${ok && !busy ? '' : 'disabled'}><b>${esc(nm(c))}</b><small>${esc(card(c).efecto)}${why}</small></button>`;
   }).join('');
   document.querySelectorAll<HTMLButtonElement>('#hand .hc').forEach(b => b.onclick = () => {

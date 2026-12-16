@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>a-migas · Las cartas</title>
+<meta name="claude:search" content="Galería de las 24 cartas del juego ¿Jugamos a-migas? tal como las dibuja la app: ilustración, nombre, frase y efecto, con el número de copias de cada una.">
+<style>
+body{margin:0;background:#1d8ff0;color:#fff;font:16px/1.4 system-ui,sans-serif;padding:12px}
+h1{margin:4px 0 12px;font-size:24px}
+#g{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:12px}
+figure{margin:0}figure img{width:100%;display:block;border-radius:9%/6%;filter:drop-shadow(0 6px 8px #0005)}
+figcaption{font-weight:700;margin-top:4px;text-align:center}
+</style>
+</head>
+<body>
+<h1>Las cartas (<span id="tot">…</span>)</h1>
+<div id="g">Cargando…</div>
+<script type="module" src="/src/galeria.ts"></script>
+</body>
+</html>

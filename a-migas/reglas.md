@@ -38,7 +38,7 @@ Tras la quinta ronda, gana el nido con más migas. En caso de empate, gana quien
 ## Para no discutir
 - Las migas delante de ti se pueden robar. Las del nido, nunca.
 - Las cartas especiales (todas menos la Paloma gris y la Paloma con miga) se pueden jugar aunque no consigan nada.
-- La Paloma gris también puede ser tu última carta, siempre que haya migas en el centro.
+- La Paloma gris solo se puede jugar si hay 2 o más migas en el centro, y entonces coges 1. También puede ser tu última carta.
 - «Todos» te incluye a ti.
 - «Elige otro jugador» nunca te incluye a ti.
 - La Paloma blanca y la Estatua se quedan delante de ti hasta que empieza tu próximo turno.
@@ -46,7 +46,7 @@ Tras la quinta ronda, gana el nido con más migas. En caso de empate, gana quien
 ### Cartas que te afectan
 Son estas. Un Loro que copia una de ellas cuenta como esa carta (se puede usar el Escondite y la Paloma blanca protege igual): Contenedor, Cagada en el hombro, En el cable de luz, Paloma coja, Niños corriendo, Lluvia, Perro al ataque, Bandada en la plaza, Paloma mensajera y Palomas dando vueltas.
 
-No te afectan las que solo tocan el centro o al que la juega (Abuelo, Gaviota, Caca en el parabrisas...), ni la Mesa de restaurante.
+No te afectan las que solo tocan el centro o al que la juega (Abuelo del banco, Abuelo de oro, Gaviota, Caca en el parabrisas...), ni la Mesa de restaurante.
 
 ### Escondite
 - Se juega fuera de tu turno, cuando una de las cartas que te afectan va a afectarte. A ti no te afecta; al resto, sí.
@@ -61,9 +61,10 @@ No te afectan las que solo tocan el centro o al que la juega (Abuelo, Gaviota, C
 - No libra de la Estatua.
 
 ### Otras cartas
+- **Abuelo de oro:** coges todas las migas del centro (aunque no haya ninguna) y 2 más de la reserva.
 - **Contenedor:** el siguiente roba las 2 cartas en ese momento, no al empezar su turno.
 - **Cagada en el hombro:** si eliges a alguien sin migas delante, coges 1 del centro.
 - **Mesa de restaurante:** si hay menos migas en el centro que jugadores, se quedan sin miga los más lentos.
 - **Estatua llena de cacas:** dura hasta que empieza tu próximo turno.
 - **Bandada en la plaza:** las dos cartas son al azar, la tuya y la del otro.
-- **Loro intruso:** copia la carta que jugó el jugador anterior en su turno. Un Escondite usado como reacción no cuenta. No hace nada si el anterior no jugó carta, o si jugó un Loro, una Paloma gris o un Escondite. Con la Estatua en juego puede copiar una Paloma con miga.
+- **Loro intruso:** copia la carta que jugó el jugador anterior en su turno. Un Escondite usado como reacción no cuenta. No hace nada si el anterior no jugó carta, o si jugó un Loro, una Paloma gris o un Escondite. Con la Estatua en juego puede copiar una Paloma con miga. Si copia el Abuelo de oro, coge también las 2 migas de la reserva.

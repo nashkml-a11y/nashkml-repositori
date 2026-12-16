@@ -2,13 +2,13 @@
 export const C = {
   GRIS: 1, CON_MIGA: 2, CORTEJO: 3, CONTENEDOR: 4, PANADERO: 5, ABUELO: 6, GAVIOTA: 7, CAGADA: 8,
   MESA: 9, CACA: 10, ESCONDITE: 11, BLANCA: 12, CABLE: 13, ESTATUA: 14, COJA: 15, NINOS: 16,
-  LLUVIA: 17, PERRO: 18, BANDADA: 19, MENSAJERA: 20, VUELTAS: 21, CHARCO: 22, LORO: 23,
+  LLUVIA: 17, PERRO: 18, BANDADA: 19, MENSAJERA: 20, VUELTAS: 21, CHARCO: 22, LORO: 23, ORO: 24,
 } as const;
 export type CardId = number;
 
 export const COPIES: Record<CardId, number> = {
-  1: 22, 2: 21, 3: 2, 4: 2, 5: 2, 6: 5, 7: 2, 8: 2,
-  9: 1, 10: 1, 11: 1, 12: 1, 13: 1, 14: 1, 15: 1, 16: 1, 17: 1, 18: 1, 19: 1, 20: 1, 21: 1, 22: 1, 23: 1,
+  1: 22, 2: 21, 3: 2, 4: 2, 5: 2, 6: 4, 7: 2, 8: 2,
+  9: 1, 10: 1, 11: 1, 12: 1, 13: 1, 14: 1, 15: 1, 16: 1, 17: 1, 18: 1, 19: 1, 20: 1, 21: 1, 22: 1, 23: 1, 24: 1,
 };
 export const TOTAL_CARDS = Object.values(COPIES).reduce((a, b) => a + b, 0); // 73
 
@@ -25,6 +25,9 @@ export const TARGETED = new Set<CardId>([C.CAGADA, C.CABLE, C.COJA, C.PERRO, C.B
 
 /** El Loro no hace nada si la carta anterior es una de estas. */
 export const LORO_IGNORES = new Set<CardId>([C.LORO, C.GRIS, C.ESCONDITE]);
+
+/** Migas mínimas en el centro para jugar la Paloma gris. */
+export const GRIS_MIN = 2;
 
 export const ROUNDS = 5;
 export const HAND_SIZE = 5;
