@@ -10,6 +10,7 @@ const nm = (id: number) => card(id).nombre;
 const who = (p: number) => NAMES[p];
 const wait = (ms: number) => new Promise(r => setTimeout(r, ms));
 
+let shownCenter = 0;
 let s: GameState; let busy = false; let paused = false; let level: Level = 'normal';
 
 document.head.insertAdjacentHTML('beforeend', `<style>
@@ -28,7 +29,7 @@ button.pri{background:var(--acc);color:#1b2a3a}button:disabled{opacity:.4}
 #hand{display:flex;flex-wrap:wrap;gap:8px}
 .hc{flex:1 1 150px;text-align:left;display:flex;flex-direction:column;gap:2px;padding:8px 10px}.hc small{opacity:.8;font-size:13px}
 .hc.ok{border-color:var(--blue)}
-#log{padding-left:22px;font-size:15px}#log li{margin:2px 0}#log li.me{font-weight:700}#log li.r{font-weight:800;color:var(--blue)}
+#log{list-style:none;padding:0;font-size:15px}#log>li{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:6px 10px;margin:0 0 6px}#log>li:first-child{border:2px solid var(--blue)}#log ul{margin:0;padding-left:18px}#log li li{margin:2px 0}#log li.me{font-weight:700}#log li.r{font-weight:800;color:var(--blue)}
 .big{font-size:28px;padding:16px 40px}
 </style>`);
 
@@ -37,21 +38,24 @@ const fromTxt = (pl: Place) => pl === 'reserve' ? 'de la reserva' : pl === 'cent
 const toTxt = (pl: Place) => pl === 'reserve' ? 'a la reserva' : pl === 'center' ? 'al centro' : pl.p === 0 ? 'para ti' : `para ${who(pl.p)}`;
 function describe(e: GameEvent): string | null {
   switch (e.t) {
-    case 'deal': return `— Ronda ${e.round}. Empieza ${who(e.starter)}. —`;
+    case 'deal': shownCenter = 0; return `— Ronda ${e.round}. Empieza ${who(e.starter)}. —`;
     case 'turn': return null;
-    case 'play': return `${who(e.p)} juega ${nm(e.card)}.`;
+    case 'play': return e.p === 0 ? `Juegas ${nm(e.card)}.` : `${who(e.p)} juega ${nm(e.card)}.`;
     case 'copy': return e.card ? `El Loro copia ${nm(e.card)}.` : 'El Loro no tiene nada que copiar.';
-    case 'draw': return e.cards.length === 0 ? `${who(e.p)} no puede robar: el mazo está vacío.` :
+    case 'draw': return e.cards.length === 0 ? `${e.p === 0 ? 'No puedes' : who(e.p) + ' no puede'} robar: el mazo está vacío.` :
       e.p === 0 ? `Robas: ${e.cards.map(nm).join(', ')}.` : `${who(e.p)} roba ${e.cards.length}.`;
     case 'deckOut': return 'Se ha acabado el mazo.';
-    case 'migas': return `${e.n} miga${e.n > 1 ? 's' : ''} ${fromTxt(e.from)} ${toTxt(e.to)}.`;
-    case 'protect': return `${who(e.p)} queda protegido hasta su próximo turno.`;
+    case 'migas': {
+      if (e.from === 'center') shownCenter -= e.n; if (e.to === 'center') shownCenter += e.n;
+      return `${e.n} miga${e.n > 1 ? 's' : ''} ${fromTxt(e.from)} ${toTxt(e.to)}. (Centro: ${shownCenter})`;
+    }
+    case 'protect': return e.p === 0 ? 'Quedas protegido hasta tu próximo turno.' : `${who(e.p)} queda protegido hasta su próximo turno.`;
     case 'estatua': return 'Nadie puede jugar Palomas grises ni con miga hasta el próximo turno de ' + who(e.p) + '.';
     case 'cable': return `${who(e.p)} no podrá jugar Palomas grises ni con miga en su próximo turno.`;
     case 'expire': return `Se acaba el efecto de ${nm(e.card)} de ${who(e.p)}.`;
-    case 'escondite': return `${who(e.p)} usa el Escondite: ${nm(e.card)} no le afecta.`;
-    case 'immune': return `${who(e.p)} está protegido por la Paloma blanca.`;
-    case 'discard': return `${who(e.p)} descarta ${nm(e.card)}${e.reason === 'perro' ? ' (Perro)' : ''}.`;
+    case 'escondite': return e.p === 0 ? `Usas el Escondite: ${nm(e.card)} no te afecta.` : `${who(e.p)} usa el Escondite: ${nm(e.card)} no le afecta.`;
+    case 'immune': return e.p === 0 ? 'Te protege la Paloma blanca.' : `${who(e.p)} está protegido por la Paloma blanca.`;
+    case 'discard': return `${e.p === 0 ? 'Descartas' : who(e.p) + ' descarta'} ${nm(e.card)}${e.reason === 'perro' ? ' (Perro)' : ''}.`;
     case 'swapCards': return e.a === 0 || e.b === 0
       ? `Intercambio: das ${nm(e.a === 0 ? e.aGave : e.bGave)} y recibes ${nm(e.a === 0 ? e.bGave : e.aGave)}.`
       : `${who(e.a)} y ${who(e.b)} intercambian una carta al azar.`;
@@ -59,19 +63,26 @@ function describe(e: GameEvent): string | null {
     case 'peek': return e.p === 0 ? `Mano de ${who(e.target)}: ${e.cards.map(nm).join(', ')}.` : `${who(e.p)} mira la mano de ${who(e.target)}.`;
     case 'mesa': return `¡Tres, dos, uno, miga! Orden: ${e.order.map(who).join(', ')}. Cogen miga: ${e.got.map(who).join(', ') || 'nadie'}.`;
     case 'noEffect': return `${nm(e.card)} no hace nada.`;
-    case 'closer': return `${who(e.p)} se ha quedado sin cartas y gana 1 miga extra.`;
-    case 'roundEnd': return `Fin de la ronda ${e.round}. Nidos: ${e.nests.map((n, p) => `${who(p)} ${n}`).join(', ')}.`;
+    case 'closer': return e.p === 0 ? 'Te has quedado sin cartas: ganas 1 miga extra.' : `${who(e.p)} se ha quedado sin cartas y gana 1 miga extra.`;
+    case 'roundEnd': shownCenter = 0; return `Fin de la ronda ${e.round}. Nidos: ${e.nests.map((n, p) => `${who(p)} ${n}`).join(', ')}.`;
     case 'gameOver': return `FIN DE LA PARTIDA. Gana${e.winners.length > 1 ? 'n' : ''}: ${e.winners.map(who).join(' y ')}.`;
   }
 }
+/** Un bloque por turno; los bloques más recientes arriba y, dentro de cada uno, en orden de lectura. */
+let block: HTMLUListElement | null = null; let newBlock = true;
 function log(ev: GameEvent[]) {
-  const ol = $('#log');
   for (const e of ev) {
+    if (e.t === 'turn' || e.t === 'deal' || e.t === 'roundEnd') newBlock = true;
     const t = describe(e); if (!t) continue;
+    if (newBlock || !block) {
+      const box = document.createElement('li'); block = document.createElement('ul'); box.append(block);
+      $('#log').prepend(box); newBlock = false;
+    }
     const li = document.createElement('li'); li.textContent = t;
     if (e.t === 'deal' || e.t === 'roundEnd' || e.t === 'gameOver') li.className = 'r';
     else if ('p' in e && e.p === 0) li.className = 'me';
-    ol.prepend(li);
+    block.append(li);
+    if (e.t === 'deal' || e.t === 'roundEnd') newBlock = true;
   }
 }
 
