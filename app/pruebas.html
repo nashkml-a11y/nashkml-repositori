@@ -7,9 +7,10 @@
 <meta name="claude:search" content="Mesa de pruebas en texto del motor de reglas del juego de cartas ¿Jugamos a-migas?. Se juega una partida completa contra rivales automáticos al azar, con un registro de cada jugada, para comprobar las reglas antes de la versión en 3D.">
 </head>
 <body>
-<header><h1>Mesa de pruebas del motor</h1><p>Versión en texto para comprobar las reglas. Los rivales juegan al azar.</p></header>
+<header><h1>Mesa de pruebas del motor</h1><p>Versión en texto para comprobar las reglas y los rivales.</p></header>
 <section id="setup">
   <label>Rivales <select id="nriv"><option>2</option><option selected>3</option><option>4</option><option>5</option></select></label>
+  <label>Nivel <select id="lvl"><option value="facil">Fácil (al azar)</option><option value="normal" selected>Normal (con criterio)</option></select></label>
   <button id="go">Empezar partida</button>
 </section>
 <main id="game" hidden>

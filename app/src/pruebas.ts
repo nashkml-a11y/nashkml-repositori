@@ -1,6 +1,7 @@
-// Mesa de pruebas en texto: usa el motor real, sin 3D. Rivales al azar.
-import { newGame, apply, legalActions, canPlay, C, type GameState, type GameEvent, type Action, type Place } from './engine/game';
+// Mesa de pruebas en texto: usa el motor real y los rivales automáticos, sin 3D.
+import { newGame, apply, canPlay, C, type GameState, type GameEvent, type Action, type Place } from './engine/game';
 import { card } from './data/cards';
+import { chooseAction, reactionTime, type Level } from './engine/bots';
 
 const NAMES = ['Tú', 'Rulo', 'Chispa', 'Pepa', 'Lola', 'Paco'];
 const $ = (s: string) => document.querySelector(s) as HTMLElement;
@@ -9,7 +10,7 @@ const nm = (id: number) => card(id).nombre;
 const who = (p: number) => NAMES[p];
 const wait = (ms: number) => new Promise(r => setTimeout(r, ms));
 
-let s: GameState; let busy = false; let paused = false;
+let s: GameState; let busy = false; let paused = false; let level: Level = 'normal';
 
 document.head.insertAdjacentHTML('beforeend', `<style>
 :root{color-scheme:light dark;--bg:light-dark(#f4f8fc,#0f1720);--ink:light-dark(#1b2a3a,#e6edf5);--card:light-dark(#fff,#1a2633);--line:light-dark(#d5dee8,#2c3b4c);--acc:#ffc21a;--blue:#1d8ff0}
@@ -134,7 +135,7 @@ async function mesa() {
   await wait(700 + Math.random() * 900);
   const btn = $('#miga') as HTMLButtonElement; btn.disabled = false; btn.textContent = '¡MIGA!';
   const t0 = performance.now(); const times = new Map<number, number>();
-  for (let p = 1; p < s.n; p++) times.set(p, 350 + Math.random() * 750);
+  for (let p = 1; p < s.n; p++) times.set(p, reactionTime(level));
   const mine = await new Promise<number>(res => { btn.onclick = () => res(performance.now() - t0); setTimeout(() => res(99999), 2500); });
   times.set(0, mine);
   busy = false;
@@ -147,7 +148,7 @@ async function loop() {
     if (pd.type === 'mesa') return mesa();
     if (pd.player === 0) return;
     busy = true; render(); await wait(450);
-    const acts = legalActions(s); const x = acts[Math.floor(Math.random() * acts.length)];
+    const x = chooseAction(s, level)!;
     const r = apply(s, x); s = r.state; log(r.events);
     if (r.events.some(e => e.t === 'roundEnd') && !s.over) paused = true;
     busy = false; render();
@@ -156,6 +157,7 @@ async function loop() {
 
 $('#go').onclick = () => {
   const n = +(($('#nriv') as HTMLSelectElement).value) + 1;
+  level = ($('#lvl') as HTMLSelectElement).value as Level;
   const r = newGame({ players: n }); s = r.state; log(r.events);
   $('#setup').hidden = true; $('#game').hidden = false; render(); loop();
 };
