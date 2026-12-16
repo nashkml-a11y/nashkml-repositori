@@ -98,8 +98,8 @@ export class Stage {
     const leg = new THREE.Mesh(new THREE.CylinderGeometry(.35, .9, 1.5, 20), new THREE.MeshLambertMaterial({ color: '#5b3a1e' }));
     leg.position.y = -.9; s.add(leg);
     // Marca del centro
-    const ring = new THREE.Mesh(new THREE.RingGeometry(.62, .7, 48), new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: .35 }));
-    ring.rotation.x = -Math.PI / 2; ring.position.set(0, .004, .55); s.add(ring);
+    const ring = new THREE.Mesh(new THREE.RingGeometry(.95, 1.03, 56), new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: .35 }));
+    ring.rotation.x = -Math.PI / 2; ring.position.set(0, .004, .2); s.add(ring);
 
     // Plaza: fachadas, árboles, farolas, bancos, fuente
     const hues = [32, 12, 45, 200, 20, 38, 8];
