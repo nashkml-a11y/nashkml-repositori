@@ -1,5 +1,5 @@
 // Dibuja la cara de una carta: ilustración sin deformar + nombre, frase y efecto encima.
-import type { CardDef } from '../data/cards';
+import { TIPO_COLOR, type CardDef } from '../data/cards';
 
 export const CW = 768, CH = 1152; // 2:3, igual que las ilustraciones
 
@@ -51,7 +51,7 @@ export function drawFace(def: CardDef, art: HTMLImageElement): HTMLCanvasElement
   const nw = Math.min(CW - 70, g.measureText(def.nombre).width + 64), nh = nameSize + 30;
   const nx = (CW - nw) / 2, ny = 34;
   rr(g, nx, ny, nw, nh, nh / 2);
-  g.fillStyle = gold ? goldFill() : def.especial ? '#ff9a1a' : '#1d8ff0'; g.fill();
+  g.fillStyle = gold ? goldFill() : TIPO_COLOR[def.tipo]; g.fill();
   g.lineWidth = 7; g.strokeStyle = '#1b2a3a'; g.stroke();
   g.textAlign = 'center'; g.textBaseline = 'middle';
   g.lineJoin = 'round'; g.lineWidth = 10; g.strokeStyle = '#1b2a3a';
