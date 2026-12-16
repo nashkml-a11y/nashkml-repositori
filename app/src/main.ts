@@ -82,9 +82,10 @@ function refresh(bumpSeat = -1, bumpCenter = false) {
 function placeLabels() {
   const handTop = innerHeight - $('#hand').offsetHeight;
   stage.seats.forEach((s, i) => {
-    const p = stage.worldToScreen(i === 0 ? s.nest.position.clone().setY(.5) : s.nest.position.clone().setY(1.05));
-    let y = p.y; if (i === 0) y = Math.min(y, handTop - 34);
-    labels[i].style.left = `${THREE.MathUtils.clamp(p.x, 54, innerWidth - 54)}px`; labels[i].style.top = `${y}px`;
+    const p = stage.worldToScreen(i === 0 ? s.nest.position.clone().setY(.5) : s.nest.position.clone().setY(1.75));
+    // Mi etiqueta: siempre visible, encima de mi mano a la izquierda
+    const x = i === 0 ? 70 : THREE.MathUtils.clamp(p.x, 54, innerWidth - 54), y = i === 0 ? handTop - 26 : p.y;
+    labels[i].style.left = `${x}px`; labels[i].style.top = `${y}px`;
   });
   const c = stage.worldToScreen(CENTER.clone().add(new THREE.Vector3(0, 0, .5)));
   centerLabel.style.left = `${c.x}px`; centerLabel.style.top = `${c.y}px`;
@@ -278,13 +279,13 @@ async function play() {
   await wait(.7); hint('');
   st.turn = 0; refresh(); layoutHand();
   await say('¡Empiezas tú!', .9);
-  hint('No puedes jugar ninguna carta: toca el mazo para robar');
+  hint('No puedes jugar: toca el mazo para robar');
   // Robar
   await new Promise<void>(res => { deckClick = res; });
   deckClick = null; deckGlow.visible = false; hint('');
   const c = takeFromDeck(); await fly(c.group, { p: deckTop().add(new THREE.Vector3(0, .6, .3)), q: flatQ(false, .2), s: 1.1 }, .3, 0);
   await toHand(c, 6, .7);
-  hint('Has robado el Abuelo del banco. Después de robar, pasa el turno.');
+  hint('Has robado el Abuelo. Ahora pasa el turno.');
   await wait(2.2); hint('');
   // Turnos de los rivales
   await rivalPlay(1, 2); await dropToCenter(1);
@@ -292,7 +293,7 @@ async function play() {
   await rivalPlay(3, 2); await dropToCenter(1);
   st.turn = 0; refresh(); layoutHand();
   await say('¡Tu turno!', .7);
-  hint('Toca una carta para verla de cerca y jugarla');
+  hint('Toca una carta para verla y jugarla');
   const el = await new Promise<HTMLElement>(res => { onPlay = res; });
   hint('');
   await humanPlay(el);

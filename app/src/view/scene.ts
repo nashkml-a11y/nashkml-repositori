@@ -177,13 +177,14 @@ export class Stage {
       const human = i === 0;
       const color = PLAYER_COLORS[i];
       const nest = makeNest(color);
-      const np = human ? new THREE.Vector3(1.5, 0, 2.45) : at(.8);
+      const np = human ? new THREE.Vector3(0, 0, 2.3) : at(.8);
       nest.position.copy(np); nest.rotation.y = -angle; this.scene.add(nest);
       let pigeon: THREE.Group | undefined;
       if (!human) {
-        pigeon = makePigeon('#9aa3b2', color); pigeon.scale.setScalar(1.05);
-        pigeon.position.copy(np).add(new THREE.Vector3(0, .12, 0));
-        pigeon.lookAt(0, pigeon.position.y, .5); this.scene.add(pigeon);
+        pigeon = makePigeon('#9aa3b2', color); pigeon.scale.setScalar(1.45);
+        pigeon.position.copy(np).add(new THREE.Vector3(0, .05, 0));
+        // Mira hacia el jugador (la cámara) para que se le vea la cara
+        pigeon.lookAt(np.x * .35, pigeon.position.y, 6); this.scene.add(pigeon);
         gsap.to(pigeon.userData.head.rotation, { x: .5, duration: .25, yoyo: true, repeat: -1, repeatDelay: rnd(1.5, 4) });
       }
       this.seats.push({
@@ -267,7 +268,7 @@ export function makePigeon(body: string, scarf?: string) {
   const bm = new THREE.MeshLambertMaterial({ color: body, flatShading: true });
   const b = new THREE.Mesh(new THREE.SphereGeometry(.32, 10, 8), bm); b.scale.set(1, .85, 1.35); b.position.y = .38; b.castShadow = true; inner.add(b);
   const tail = new THREE.Mesh(new THREE.ConeGeometry(.16, .4, 6), new THREE.MeshLambertMaterial({ color: '#6c7585', flatShading: true }));
-  tail.rotation.x = -Math.PI / 2 - .4; tail.position.set(0, .45, -.5); inner.add(tail);
+  tail.rotation.x = -Math.PI / 2 + .35; tail.position.set(0, .32, -.5); inner.add(tail);
   const head = new THREE.Group(); head.position.set(0, .68, .3); inner.add(head);
   const h = new THREE.Mesh(new THREE.SphereGeometry(.2, 10, 8), bm); head.add(h);
   const neck = new THREE.Mesh(new THREE.SphereGeometry(.2, 10, 8), new THREE.MeshLambertMaterial({ color: '#6aa58a', flatShading: true }));
