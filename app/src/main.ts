@@ -617,8 +617,8 @@ async function roundEnd(round: number, closer: Player | null) {
   if (disp.center) jobs.push(moveMigas('center', 'reserve', disp.center, .05));
   await Promise.all(jobs); await wait(.6);
   await coach('fin', closer !== null
-    ? 'La ronda acaba cuando alguien <b>se queda sin cartas</b> (gana 1 miga extra) o <b>se acaba el mazo</b>. Las migas de delante pasan al <b>nido</b>: ahí ya nadie puede quitarlas.'
-    : 'La ronda acaba cuando <b>se acaba el mazo</b> o alguien <b>se queda sin cartas</b> (gana 1 miga extra). Las migas de delante pasan al <b>nido</b>: ahí ya nadie puede quitarlas.');
+    ? 'La ronda acaba cuando alguien <b>se queda sin cartas</b> (gana 1 miga extra) o <b>se acaba el mazo</b>. Entonces <b>añades tus migas al nido</b>: ahí ya nadie puede quitarlas.'
+    : 'La ronda acaba cuando <b>se acaba el mazo</b> o alguien <b>se queda sin cartas</b> (gana 1 miga extra). Entonces <b>añades tus migas al nido</b>: ahí ya nadie puede quitarlas.');
   if (tutorial) {
     await coach('listo', '¡Ya sabes jugar! Un consejo: quedarte pronto sin cartas te da la miga extra y pone a salvo tus migas. Quedan 4 rondas. ¡Suerte!');
     tutorial = false; try { localStorage.setItem('amigas.tutorial', '1'); } catch { /* */ }
@@ -882,7 +882,7 @@ async function tutorAfter(e: GameEvent) {
   if (!tutorial) return;
   if (e.t === 'play' && e.p !== 0) await coach('rival', 'Cuando juega un rival, su carta se ve en grande un momento para que sepas qué ha hecho. El número azul junto a su nombre son las cartas que le quedan.');
   if (e.t === 'migas' && e.to === 'center') await coach('centro', 'Esas migas están en el <b>centro</b> de la mesa. Cartas como la <b>Paloma gris</b> o el <b>Abuelo</b> sirven para cogerlas.');
-  if (e.t === 'migas' && typeof e.to === 'object') await coach('delante', 'Las migas que se ganan se quedan <b>delante</b> de cada uno (el número junto al nombre). Aún te las pueden quitar: solo están a salvo cuando acaba la ronda y pasan al <b>nido</b>.');
+  if (e.t === 'migas' && typeof e.to === 'object') await coach('delante', 'Las migas que se ganan se quedan <b>delante</b> de cada uno. Aún te las pueden quitar: solo están a salvo cuando acaba la ronda y las <b>añades al nido</b>.');
 }
 
 // ======================================================================

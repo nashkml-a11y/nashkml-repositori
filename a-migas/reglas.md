@@ -2,14 +2,14 @@
 
 Sois palomas y queréis migas. **Gana quien tenga más al cabo de 5 rondas.**
 
-De 3 a 6 jugadores. Se necesitan las 73 cartas, las fichas de miga, un nido por jugador y el contador de rondas con su marcador.
+De 3 a 6 jugadores, con un mazo de 73 cartas. Cada jugador tiene su nido.
 
 ## Antes de empezar
-- Dejad las fichas a un lado: es la reserva. Es ilimitada.
+- Las migas que se ganan salen de la reserva. Es ilimitada.
 - Barajad y repartid 5 cartas a cada uno. No las enseñéis.
 - El resto es el mazo, boca abajo.
 - El centro es el hueco de la mesa donde se ponen las migas. Empieza vacío.
-- Cada jugador coge un nido. Poned el marcador en el 1. Empieza cualquiera y se sigue hacia la izquierda.
+- Empieza cualquiera y se sigue hacia la izquierda.
 
 ## Mano nueva
 - Después de repartir, antes del primer turno, quien no tenga ninguna Paloma gris, Abuelo del banco, Abuelo de oro, Gaviota, Cagada en el hombro, Paloma blanca ni Mesa de restaurante puede pedir mano nueva.
@@ -21,7 +21,7 @@ De 3 a 6 jugadores. Se necesitan las 73 cartas, las fichas de miga, un nido por 
 - Si puedes jugar una carta, tienes que jugar una. Haz lo que dice y déjala en el montón de descartes.
 - Si no puedes, roba 1 carta y le toca al siguiente.
 
-Las migas que ganes ponlas delante de ti.
+Las migas que ganes quedan delante de ti hasta que acabe la ronda.
 
 ## Fin de la ronda
 - **Alguien se queda sin cartas.** Se comprueba cuando la carta termina de resolverse: solo cierra quien tenga 0 cartas en ese momento. Ese jugador gana 1 miga de la reserva. Vale aunque las haya perdido por la carta de otro. Si son varios a la vez, la gana el primero contando hacia la izquierda desde quien jugó la carta, empezando por él mismo.
@@ -31,10 +31,10 @@ Las migas que ganes ponlas delante de ti.
   - Si en ese momento alguien se ha quedado sin cartas, manda el cierre: gana la miga extra como en el punto anterior.
 
 Después:
-1. Guardad vuestras migas en el nido: lo que hay dentro ya nadie lo puede tocar.
+1. Añade tus migas al nido: lo que hay dentro ya nadie lo puede tocar.
 2. Las migas del centro vuelven a la reserva.
 3. Se cancelan los efectos pendientes (Paloma blanca, Estatua, Cable de luz).
-4. Avanzad el marcador, barajad todas las cartas y repartid 5 a cada uno. Tras la quinta ronda, no repartáis.
+4. Empieza la ronda siguiente: barajad todas las cartas y repartid 5 a cada uno. Tras la quinta ronda, no repartáis.
 
 Empieza la nueva ronda quien tenga menos migas. Si hay empate, se cuenta hacia la izquierda empezando por el jugador a la izquierda de quien empezó la anterior; ese jugador va el último.
 
