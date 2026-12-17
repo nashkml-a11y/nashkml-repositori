@@ -45,6 +45,7 @@ function describe(e: GameEvent): string | null {
     case 'draw': return e.cards.length === 0 ? `${e.p === 0 ? 'No puedes' : who(e.p) + ' no puede'} robar: el mazo está vacío.` :
       e.p === 0 ? `Robas: ${e.cards.map(nm).join(', ')}.` : `${who(e.p)} roba ${e.cards.length}.`;
     case 'deckOut': return 'Se ha acabado el mazo.';
+    case 'mano': return e.p === 0 ? `Enseñas tu mano (${e.shown.map(nm).join(', ')}), la devuelves al mazo y robas 5 nuevas: ${e.cards.map(nm).join(', ')}.` : `${who(e.p)} enseña su mano (${e.shown.map(nm).join(', ')}), la devuelve al mazo y roba 5 nuevas.`;
     case 'botin': return e.p === 0 ? `¡Botín gordo! Había ${e.n} migas: coges 2 más de la reserva.` : `¡Botín gordo! Había ${e.n} migas: ${who(e.p)} coge 2 más de la reserva.`;
     case 'migas': {
       if (e.from === 'center') shownCenter -= e.n; if (e.to === 'center') shownCenter += e.n;
@@ -127,6 +128,9 @@ function renderAsk() {
   } else if (pd.type === 'escondite' && pd.player === 0) {
     a.innerHTML = `<div class="box">${who(pd.by)} juega ${esc(nm(pd.card))} y te afecta. ¿Usas el Escondite?<div class="row"><button class="pri" id="si">Sí, me escondo</button><button id="no">No</button></div></div>`;
     $('#si').onclick = () => act({ type: 'escondite', player: 0, use: true }); $('#no').onclick = () => act({ type: 'escondite', player: 0, use: false });
+  } else if (pd.type === 'mano' && pd.player === 0) {
+    a.innerHTML = `<div class="box">No tienes Abuelo, Gaviota, Cagada, Paloma blanca ni Mesa. ¿Pides mano nueva? (enseñas tu mano, la devuelves al mazo y robas 5)<div class="row"><button class="pri" id="si">Mano nueva</button><button id="no">Me quedo esta</button></div></div>`;
+    $('#si').onclick = () => act({ type: 'mano', player: 0, use: true }); $('#no').onclick = () => act({ type: 'mano', player: 0, use: false });
   } else if (pd.type === 'discard' && pd.player === 0) {
     a.innerHTML = `<div class="box">${pd.reason === 'lluvia' ? 'Lluvia: elige una carta para descartar.' : 'Charco: elige una carta para descartar sin hacer su efecto.'}</div>`;
   } else a.innerHTML = '';

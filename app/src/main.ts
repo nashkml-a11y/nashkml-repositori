@@ -6,7 +6,7 @@ import '@fontsource/nunito/latin-900.css';
 import './style.css';
 import * as THREE from 'three';
 import gsap from 'gsap';
-import { CARDS, card, TIPO_COLOR } from './data/cards';
+import { CARDS, card, TIPO_COLOR, ALL_ICONS } from './data/cards';
 import { drawFace, drawBack, downscale, loadImage } from './view/cardFace';
 import { Stage } from './view/scene';
 import { Card3D, Deck, fly, flatQ, camQ, CARD_H } from './view/cards3d';
@@ -42,8 +42,9 @@ async function load() {
     Promise.all(['40px "Lilita One"', '700 20px Nunito', 'italic 700 20px Nunito', '800 20px Nunito', '900 20px Nunito'].map(f => document.fonts.load(f))),
   ]);
   const art = new Map(files.map((f, i) => [f, imgs[i]]));
+  const icons = new Map(await Promise.all(ALL_ICONS.map(async n => [n, await loadImage(`img/iconos/${n}.webp`)] as const)));
   for (const c of CARDS) {
-    const big = drawFace(c, art.get(c.archivo)!);
+    const big = drawFace(c, art.get(c.archivo)!, icons);
     faces.set(c.id, { small: downscale(big, 320), url: big.toDataURL('image/webp', .88) });
     big.width = big.height = 0; // libera memoria
     step(); await new Promise(r => setTimeout(r, 0));
@@ -504,6 +505,7 @@ async function animateOne(e: GameEvent, after: GameState) {
       return moveMigas(e.from, e.to, e.n, e.n > 4 ? .08 : .16);
     }
     case 'botin': return botinGordo(e.p);
+    case 'mano': return manoNueva(e.p, e.shown, e.cards);
     case 'protect': disp.blanca[e.p] = true; shield(e.p, true); refresh(); return say(e.p === 0 ? '¡Estás protegida hasta tu turno!' : `${who(e.p)} está protegida`, .8);
     case 'estatua': disp.estatua.push(e.p); refresh(); stage.focusOn(seatPos(e.p).setY(.3), .9, .75); return say('¡Nadie puede jugar Palomas grises ni con miga!', 1.2);
     case 'cable': disp.cable[e.p] = true; refresh(); return say(e.p === 0 ? 'En tu próximo turno no podrás jugar Palomas' : `${who(e.p)} no podrá jugar Palomas en su turno`, 1);
@@ -668,6 +670,17 @@ async function askHuman(): Promise<Action> {
         modal(`<p><b>${esc(who(pd.by))}</b> juega <b>${esc(nm(pd.card))}</b> y te afecta.</p><img class="mini-card" src="${faces.get(pd.card)!.url}" alt=""><p>¿Usas el Escondite?</p>`,
           [{ label: 'Sí, me escondo', pri: true }, { label: 'No' }]).then(i => humanAct({ type: 'escondite', player: 0, use: i === 0 }));
         break;
+      case 'mano': {
+        const sh = $('#sheet');
+        (sh.querySelector('p') as HTMLElement).innerHTML = 'No tienes Abuelo, Gaviota, Cagada, Paloma blanca ni Mesa. <b>¿Pides mano nueva?</b> Enseñas tus cartas, vuelven al mazo y robas 5.';
+        const o = sh.querySelector('.opts') as HTMLElement; o.innerHTML = '';
+        const b1 = document.createElement('button'); b1.textContent = '🔄 Mano nueva'; b1.style.background = 'var(--sun)'; b1.style.color = 'var(--ink)';
+        b1.onclick = () => humanAct({ type: 'mano', player: 0, use: true });
+        const b2 = document.createElement('button'); b2.textContent = 'Me la quedo'; b2.style.background = '#fff'; b2.style.color = 'var(--ink)';
+        b2.onclick = () => humanAct({ type: 'mano', player: 0, use: false });
+        o.append(b1, b2); sh.hidden = false; gsap.fromTo(sh, { y: 40, opacity: 0 }, { y: 0, opacity: 1, duration: .3 });
+        break;
+      }
       case 'discard':
         hint(pd.reason === 'lluvia' ? 'Lluvia: toca la carta que quieres descartar' : 'Charco: toca la carta que quieres descartar');
         break;
@@ -861,6 +874,7 @@ async function tutorAsk(pd: NonNullable<GameState['pending']>) {
       return;
     case 'target': return coach('objetivo', 'Esta carta te pide <b>elegir a otro jugador</b>. Toca su nombre abajo.');
     case 'escondite': return coach('escondite', 'Un rival ha jugado una carta que te afecta y tienes el <b>Escondite</b>: si lo usas, no te afecta.');
+    case 'mano': return coach('mano-nueva', 'Tu mano no tiene ninguna carta para conseguir migas. <b>Una vez por ronda</b>, justo al repartir, puedes enseñarla, devolverla al mazo y robar 5 nuevas.');
     case 'discard': return coach('descartar', 'Elige qué carta <b>descartas</b>: tócala y pulsa «Descartar».');
   }
 }
@@ -1092,4 +1106,30 @@ async function botinGordo(p: Player) {
   gsap.to(b, { scale: 1.06, duration: .25, yoyo: true, repeat: 3 });
   await wait(1.1);
   gsap.to(b, { scale: 0, opacity: 0, duration: .3, ease: 'back.in(2)', onComplete: () => b.remove() });
+}
+
+/** Mano nueva: enseña las 5 cartas, vuelven al mazo, se baraja y roba 5. */
+async function manoNueva(p: Player, shown: number[], cards: number[]) {
+  say(p === 0 ? '¡Mano nueva!' : `${who(p)} pide mano nueva`, 1);
+  gsap.to('#labels', { opacity: 0, duration: .2 });
+  const cs = shown.map(id => { const c = fromHand(p, id); disp.cards[p]--; return c; }); refresh();
+  // Las enseña en fila
+  const w = innerWidth / 5.8, h = w * 1.5;
+  await Promise.all(cs.map((c, i) => {
+    c.setFace(faces.get(shown[i])!.small);
+    const { p: pos, pxWorld } = stage.screenToWorld(innerWidth / 2 + (i - (cs.length - 1) / 2) * w * 1.05, innerHeight * .4, 3);
+    return fly(c.group, { p: pos, q: camQ(stage, true), s: (h * pxWorld) / CARD_H }, .45, .3).delay(i * .06).then();
+  }));
+  sfx.flip();
+  await wait(1.3);
+  gsap.to('#labels', { opacity: 1, duration: .3 });
+  // Al mazo y a barajar
+  await Promise.all(cs.map((c, i) => fly(c.group, { p: deckTop(), q: flatQ(false, .08), s: 1 }, .4, .5).delay(i * .05).then()));
+  cs.forEach(c => c.dispose()); disp.deck += cs.length; deck.set(disp.deck); sfx.whoosh(.3);
+  await gsap.to(deck.group.rotation, { y: .35, duration: .09, yoyo: true, repeat: 5, ease: 'sine.inOut' });
+  deck.group.rotation.y = 0;
+  for (const id of cards) {
+    disp.cards[p]++; const c = takeFromDeck(); refresh();
+    if (p === 0) await toHand(c, id, .35); else await toFan(p, c, .3);
+  }
 }

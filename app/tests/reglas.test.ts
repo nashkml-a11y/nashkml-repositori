@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { newGame, apply, legalActions, COPIES, TOTAL_CARDS, totalCards, type GameState } from '../src/engine/game';
+import { newGame, apply, legalActions, COPIES, TOTAL_CARDS, totalCards, canChangeHand, orderFrom, eventsFor, MANO_NUEVA_BLOQUEA, type GameState, type GameEvent } from '../src/engine/game';
 import { scenario, Game, C } from './helpers';
 
 const { GRIS, CON_MIGA, CORTEJO, CONTENEDOR, PANADERO, ABUELO, GAVIOTA, CAGADA, MESA, CACA, ESCONDITE, BLANCA,
@@ -452,4 +452,76 @@ describe('Partidas completas al azar', () => {
       expect(s.round).toBe(5); expect(s.winners.length).toBeGreaterThan(0);
     }
   }, 180_000);
+});
+
+describe('Mano nueva', () => {
+  /** Partidas recién repartidas en las que al menos alguien puede pedir mano nueva. */
+  const games = () => Array.from({ length: 60 }, (_, i) => newGame({ players: 3 + (i % 4), seed: 1000 + i })).filter(g => g.state.pending?.type === 'mano');
+
+  it('tras repartir se ofrece, en orden desde quien abre, solo a quien no tiene cartas buenas', () => {
+    let offered = 0;
+    for (let i = 0; i < 80; i++) {
+      const { state: s0 } = newGame({ players: 3 + (i % 4), seed: 500 + i });
+      const want = orderFrom(s0, s0.starter).filter(p => !s0.hands[p].some(c => MANO_NUEVA_BLOQUEA.has(c)));
+      let s = s0; const asked: number[] = [];
+      while (s.pending?.type === 'mano') { asked.push(s.pending.player); s = apply(s, { type: 'mano', player: s.pending.player, use: false }).state; }
+      expect(asked).toEqual(want);
+      expect(s.pending).toMatchObject({ type: 'turn', player: s0.starter });
+      offered += asked.length;
+    }
+    expect(offered).toBeGreaterThan(0);
+  });
+  it('bloquean: Abuelo del banco, Abuelo de oro, Gaviota, Cagada, Paloma blanca y Mesa', () => {
+    expect([...MANO_NUEVA_BLOQUEA].sort((a, b) => a - b)).toEqual([ABUELO, GAVIOTA, CAGADA, MESA, BLANCA, C.ORO].sort((a, b) => a - b));
+  });
+  it('enseña la mano, la devuelve al mazo, baraja y roba 5; no se pierde ninguna carta', () => {
+    const list = games(); expect(list.length).toBeGreaterThan(5);
+    for (const { state: s } of list) {
+      const p = (s.pending as { player: number }).player; const old = [...s.hands[p]]; const deck = s.deck.length;
+      const r = apply(s, { type: 'mano', player: p, use: true });
+      const e = r.events.find(x => x.t === 'mano') as Extract<GameEvent, { t: 'mano' }>;
+      expect(e.shown).toEqual(old);
+      expect(r.state.hands[p]).toHaveLength(5); expect(e.cards).toEqual(r.state.hands[p]);
+      expect(r.state.deck.length).toBe(deck);
+      expect(totalCards(r.state)).toBe(TOTAL_CARDS);
+    }
+  });
+  it('una vez por ronda: aunque la mano nueva siga sin cartas buenas, no se vuelve a ofrecer', () => {
+    for (const { state: s } of games()) {
+      const p = (s.pending as { player: number }).player;
+      let t = apply(s, { type: 'mano', player: p, use: true }).state; const seen = [p];
+      while (t.pending?.type === 'mano') { expect(seen).not.toContain(t.pending.player); seen.push(t.pending.player); t = apply(t, { type: 'mano', player: t.pending.player, use: false }).state; }
+      expect(t.pending?.type).toBe('turn');
+    }
+  });
+  it('si no la pide, se queda su mano', () => {
+    const { state: s } = games()[0]; const p = (s.pending as { player: number }).player;
+    expect(apply(s, { type: 'mano', player: p, use: false }).state.hands[p]).toEqual(s.hands[p]);
+  });
+  it('los demás ven la mano enseñada, pero no las cartas nuevas', () => {
+    const { state: s } = games()[0]; const p = (s.pending as { player: number }).player;
+    const r = apply(s, { type: 'mano', player: p, use: true });
+    const other = (p + 1) % s.n;
+    const e = eventsFor(r.events, other).find(x => x.t === 'mano') as Extract<GameEvent, { t: 'mano' }>;
+    expect(e.shown).toEqual(s.hands[p]); expect(e.cards.every(c => c === 0)).toBe(true);
+    const mine = eventsFor(r.events, p).find(x => x.t === 'mano') as Extract<GameEvent, { t: 'mano' }>;
+    expect(mine.cards).toEqual(r.state.hands[p]);
+  });
+  it('se ofrece de nuevo en cada ronda', () => {
+    let rounds = 0;
+    for (let seed = 1; seed < 40 && rounds < 2; seed++) {
+      let s = newGame({ players: 4, seed }).state; const seenRounds = new Set<number>();
+      let guard = 0;
+      while (!s.over && guard++ < 3000) {
+        if (s.pending?.type === 'mano') seenRounds.add(s.round);
+        const a = legalActions(s)[0]; s = apply(s, a).state;
+      }
+      if ([...seenRounds].some(r => r > 1)) rounds++;
+    }
+    expect(rounds).toBeGreaterThan(0);
+  });
+  it('canChangeHand coincide con la regla', () => {
+    const s = scenario({ hands: [[CORTEJO, PANADERO, CON_MIGA, GRIS, ESCONDITE], [CORTEJO, MESA], [GAVIOTA]] });
+    expect(canChangeHand(s, 0)).toBe(true); expect(canChangeHand(s, 1)).toBe(false); expect(canChangeHand(s, 2)).toBe(false);
+  });
 });

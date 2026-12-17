@@ -18,7 +18,8 @@ export type Step =
   | { k: 'lluviaAsk'; ps: Player[] }
   | { k: 'mark'; p: Player }
   | { k: 'charco'; p: Player }
-  | { k: 'mesa' };
+  | { k: 'mesa' }
+  | { k: 'mano'; ps: Player[] };
 
 /** Decisión que la partida espera de alguien. */
 export type Pending =
@@ -26,7 +27,8 @@ export type Pending =
   | { type: 'target'; player: Player; card: CardId; options: Player[] }
   | { type: 'escondite'; player: Player; card: CardId; by: Player }
   | { type: 'discard'; player: Player; reason: 'lluvia' | 'charco' }
-  | { type: 'mesa'; players: Player[] };
+  | { type: 'mesa'; players: Player[] }
+  | { type: 'mano'; player: Player };
 
 export type Action =
   | { type: 'play'; player: Player; index: number }
@@ -34,7 +36,8 @@ export type Action =
   | { type: 'target'; player: Player; target: Player }
   | { type: 'escondite'; player: Player; use: boolean }
   | { type: 'discard'; player: Player; index: number }
-  | { type: 'mesa'; order: Player[] };
+  | { type: 'mesa'; order: Player[] }
+  | { type: 'mano'; player: Player; use: boolean };
 
 export type Place = 'reserve' | 'center' | { p: Player };
 
@@ -48,6 +51,7 @@ export type GameEvent =
   | { t: 'deckOut' }
   | { t: 'migas'; from: Place; to: Place; n: number }
   | { t: 'botin'; p: Player; n: number }
+  | { t: 'mano'; p: Player; shown: CardId[]; cards: CardId[] }
   | { t: 'protect'; p: Player }
   | { t: 'estatua'; p: Player }
   | { t: 'cable'; p: Player }

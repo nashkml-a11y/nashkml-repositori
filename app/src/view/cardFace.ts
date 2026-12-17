@@ -22,7 +22,7 @@ export function loadImage(src: string): Promise<HTMLImageElement> {
   return new Promise((ok, ko) => { const i = new Image(); i.onload = () => ok(i); i.onerror = ko; i.src = src; });
 }
 
-export function drawFace(def: CardDef, art: HTMLImageElement): HTMLCanvasElement {
+export function drawFace(def: CardDef, art: HTMLImageElement, icons?: Map<string, HTMLImageElement>): HTMLCanvasElement {
   const c = document.createElement('canvas'); c.width = CW; c.height = CH;
   const g = c.getContext('2d')!;
   const R = 56, B = def.id === 24 ? 30 : 16;
@@ -79,6 +79,15 @@ export function drawFace(def: CardDef, art: HTMLImageElement): HTMLCanvasElement
   y += 18;
   g.font = `800 ${fs}px Nunito`; g.fillStyle = '#1b2a3a';
   for (const l of el) { g.fillText(l, CW / 2, y); y += fs * 1.18; }
+  // Iconos de acción: esquina inferior derecha de la ilustración, justo encima del panel
+  const ims = def.iconos.map(n => icons?.get(n)).filter((i): i is HTMLImageElement => !!i);
+  const S = 150, gap = 8;
+  ims.forEach((im, i) => {
+    const s = S / Math.max(im.width, im.height), w = im.width * s, h2 = im.height * s;
+    const x = CW - px - 4 - (ims.length - i) * (S + gap) + gap + (S - w) / 2, yy = py - S + 18 + (S - h2) / 2;
+    g.save(); g.shadowColor = 'rgba(0,0,0,.35)'; g.shadowBlur = 14; g.shadowOffsetY = 5;
+    g.drawImage(im, x, yy, w, h2); g.restore();
+  });
   return c;
 }
 

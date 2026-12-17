@@ -14,7 +14,7 @@ export function scenario(o: Setup): GameState {
   s.front = o.front ? [...o.front] : Array(n).fill(0);
   s.nest = o.nest ? [...o.nest] : Array(n).fill(0);
   s.turn = o.turn ?? 0; s.starter = o.starter ?? s.turn; s.round = o.round ?? 1;
-  _refreshTurn(s);
+  s.stack = []; _refreshTurn(s);
   return s;
 }
 

@@ -32,8 +32,10 @@ describe('giro de asientos para el juego en red', () => {
           const k = 1 + Math.floor(r() * (n - 1));
           const real = apply(s, a);
           const rot = apply(rotateState(s, k), rotate(a, k, n));
-          expect(rot.state).toEqual(rotateState(real.state, k));
-          expect(rot.events).toEqual(rotateEvents(real.events, k, n));
+          // El orden de la lista de ganadores no importa (es la misma gente)
+          const norm = <T>(x: T): T => JSON.parse(JSON.stringify(x), (key, v) => (key === 'winners' && Array.isArray(v) ? [...v].sort() : v));
+          expect(norm(rot.state)).toEqual(norm(rotateState(real.state, k)));
+          expect(norm(rot.events)).toEqual(norm(rotateEvents(real.events, k, n)));
           s = real.state;
         }
       }

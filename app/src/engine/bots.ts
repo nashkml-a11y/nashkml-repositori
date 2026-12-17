@@ -1,6 +1,6 @@
 // Rivales automáticos. Fácil: al azar. Normal: con criterio.
 // Solo usan lo que su jugador puede ver (viewFor): no hacen trampas con las manos ajenas.
-import { C, BOTIN_MIN, BOTIN_EXTRA, legalActions, viewFor, next, orderFrom, type Action, type GameState, type Player, type CardId } from './game';
+import { C, COPIES, BOTIN_MIN, BOTIN_EXTRA, legalActions, viewFor, next, orderFrom, type Action, type GameState, type Player, type CardId } from './game';
 
 export type Level = 'facil' | 'normal';
 type Rand = () => number;
@@ -35,7 +35,17 @@ export function chooseAction(state: GameState, level: Level, r: Rand = Math.rand
       h.forEach((c, i) => { if (keepValue(s, me, c) < keepValue(s, me, h[worst])) worst = i; });
       return { type: 'discard', player: me, index: worst };
     }
+    case 'mano': return { type: 'mano', player: me, use: wantsNewHand(s, me) };
   }
+}
+
+/** Mano nueva: la pide si su mano vale menos que una mano media del mazo. */
+export function wantsNewHand(s: GameState, me: Player): boolean {
+  const deck: CardId[] = [];
+  for (const [id, k] of Object.entries(COPIES)) for (let i = 0; i < k; i++) deck.push(+id);
+  const avg = deck.reduce((a, c) => a + keepValue(s, me, c), 0) / deck.length;
+  const mine = s.hands[me].reduce((a, c) => a + keepValue(s, me, c), 0);
+  return mine < avg * s.hands[me].length;
 }
 
 const COLLECTORS = new Set<CardId>([C.ABUELO, C.ORO, C.GAVIOTA]);

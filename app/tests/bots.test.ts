@@ -53,4 +53,11 @@ describe('Rivales automáticos', () => {
       expect(a.type === 'play' && s.hands[0][a.index] === C.ABUELO).toBe(expected);
     }
   });
+
+  it('normal pide mano nueva con una mano floja y se la queda si es buena', async () => {
+    const { wantsNewHand } = await import('../src/engine/bots');
+    const weak = scenario({ hands: [[C.NINOS, C.PANADERO, C.CON_MIGA, C.CORTEJO, C.VUELTAS], [], []] });
+    const ok = scenario({ hands: [[C.ESCONDITE, C.PERRO, C.COJA, C.CHARCO, C.MENSAJERA], [], []] });
+    expect(wantsNewHand(weak, 0)).toBe(true); expect(wantsNewHand(ok, 0)).toBe(false);
+  });
 });

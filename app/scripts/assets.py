@@ -31,3 +31,8 @@ for s in (192, 512): ic.resize((s,s), Image.LANCZOS).save(out/f'icono-{s}.png', 
 (APP/'src'/'data').mkdir(parents=True, exist_ok=True)
 shutil.copy(SRC/'cartas.csv', APP/'src'/'data'/'cartas.csv')
 print('ok', len(seen))
+
+# Iconos de acción (recortados de las láminas de iconos)
+icdir = out/'iconos'; icdir.mkdir(parents=True, exist_ok=True)
+for f in sorted((SRC/'iconos').glob('*.png')):
+    i = Image.open(f); i.thumbnail((256, 256), Image.LANCZOS); i.save(icdir/(f.stem + '.webp'), quality=90, method=6)

@@ -1,5 +1,5 @@
 // Motor de reglas de ¿Jugamos a-migas?  Sin dependencias de la interfaz: se puede usar en un servidor.
-import { C, COPIES, AFFECTS, TARGETED, LORO_IGNORES, ROUNDS, HAND_SIZE, GRIS_MIN, BOTIN_MIN, BOTIN_EXTRA, type CardId } from './cards';
+import { C, COPIES, AFFECTS, TARGETED, LORO_IGNORES, ROUNDS, HAND_SIZE, GRIS_MIN, BOTIN_MIN, BOTIN_EXTRA, MANO_NUEVA_BLOQUEA, type CardId } from './cards';
 import type { Action, GameEvent, GameState, Pending, Player, Place, Step } from './types';
 
 export * from './types';
@@ -72,8 +72,14 @@ function startRound(c: Ctx, starter: Player) {
   s.starter = starter;
   for (let r = 0; r < HAND_SIZE; r++) for (const p of orderFrom(s, starter)) s.hands[p].push(s.deck.pop()!);
   c.ev.push({ t: 'deal', round: s.round, starter });
-  beginTurn(c, starter);
+  // Mano nueva: se ofrece, empezando por quien abre, a quien no tenga ninguna carta buena
+  s.turn = starter;
+  const ask = orderFrom(s, starter).filter(p => canChangeHand(s, p));
+  if (ask.length) { s.stack = [{ k: 'mano', ps: ask }]; s.pending = { type: 'mano', player: ask[0] }; }
+  else beginTurn(c, starter);
 }
+/** ¿Puede pedir mano nueva? (no tiene Abuelo, Abuelo de oro, Gaviota, Cagada, Paloma blanca ni Mesa) */
+export function canChangeHand(s: GameState, p: Player) { return !s.hands[p].some(c => MANO_NUEVA_BLOQUEA.has(c)); }
 
 function beginTurn(c: Ctx, p: Player) {
   const { s } = c;
@@ -358,6 +364,22 @@ export function apply(prevState: GameState, a: Action): { state: GameState; even
       }
       run(c); break;
     }
+    case 'mano': {
+      if (pd.type !== 'mano') throw new Error('Ahora no se puede pedir mano nueva');
+      const st = s.stack[s.stack.length - 1]; if (st?.k !== 'mano') throw new Error('Estado inconsistente');
+      s.pending = null;
+      if (a.use) {
+        // Enseña la mano, la devuelve al mazo, baraja y roba 5
+        const shown = s.hands[a.player]; s.hands[a.player] = [];
+        s.deck.push(...shown); shuffle(s, s.deck);
+        for (let i = 0; i < HAND_SIZE; i++) s.hands[a.player].push(s.deck.pop()!);
+        c.ev.push({ t: 'mano', p: a.player, shown: [...shown], cards: [...s.hands[a.player]] });
+      }
+      st.ps.shift();
+      if (st.ps.length) s.pending = { type: 'mano', player: st.ps[0] };
+      else { s.stack.pop(); beginTurn(c, s.starter); }
+      break;
+    }
     case 'mesa': {
       if (pd.type !== 'mesa') throw new Error('No se espera la Mesa');
       const ok = a.order.length === s.n && new Set(a.order).size === s.n && a.order.every(p => p >= 0 && p < s.n);
@@ -384,6 +406,7 @@ export function legalActions(s: GameState): Action[] {
     case 'escondite': return [{ type: 'escondite', player: pd.player, use: true }, { type: 'escondite', player: pd.player, use: false }];
     case 'discard': return s.hands[pd.player].map((_, index) => ({ type: 'discard', player: pd.player, index }));
     case 'mesa': return [{ type: 'mesa', order: [...pd.players] }];
+    case 'mano': return [{ type: 'mano', player: pd.player, use: true }, { type: 'mano', player: pd.player, use: false }];
   }
 }
 
@@ -401,6 +424,7 @@ export function eventsFor(ev: GameEvent[], p: Player): GameEvent[] {
   return ev.map(e => {
     if (e.t === 'draw' && e.p !== p) return { ...e, cards: e.cards.map(() => 0) };
     if (e.t === 'peek' && e.p !== p) return { ...e, cards: [] };
+    if (e.t === 'mano' && e.p !== p) return { ...e, cards: e.cards.map(() => 0) }; // la mano enseñada es pública; la nueva, no
     if (e.t === 'swapCards' && e.a !== p && e.b !== p) return { ...e, aGave: 0, bGave: 0 };
     return e;
   });
