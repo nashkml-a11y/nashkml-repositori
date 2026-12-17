@@ -9,6 +9,7 @@ import gsap from 'gsap';
 import { CARDS, card, TIPO_COLOR, ALL_ICONS } from './data/cards';
 import { drawFace, drawBack, downscale, loadImage } from './view/cardFace';
 import { Stage } from './view/scene';
+import { CrumbPile } from './view/crumbs';
 import { Card3D, Deck, fly, flatQ, camQ, CARD_H } from './view/cards3d';
 import { sfx, unlockAudio, isMuted, setMuted } from './view/sound';
 import { makeFlyer, makeDog, dropPoop, splatSprite, splatDecal, splatCanvas, droplets, startRain, travel } from './view/fx';
@@ -60,7 +61,7 @@ let fans: Card3D[][] = [];
 let tableCards: Card3D[][] = [];
 let discardPile: Card3D[] = [];
 let shields: (THREE.Mesh | null)[] = [];
-let centerSprite: THREE.Sprite, deckGlow: THREE.Mesh;
+let pile: CrumbPile | undefined, deckGlow: THREE.Mesh;
 
 // Lo que se ve (va por detrás del estado real mientras se anima)
 const disp = { round: 1, center: 0, front: [] as number[], nest: [] as number[], cards: [] as number[], deck: 0, turn: -1, blanca: [] as boolean[], estatua: [] as number[], cable: [] as boolean[] };
@@ -73,7 +74,7 @@ const labels: HTMLElement[] = []; let centerLabel: HTMLElement;
 function buildLabels() {
   const box = $('#labels'); box.innerHTML = ''; labels.length = 0;
   stage.seats.forEach((s, i) => {
-    const d = document.createElement('div'); d.className = 'seat';
+    const d = document.createElement('div'); d.className = i === 0 ? 'seat me' : 'seat rival'; d.style.setProperty('--c', s.color);
     d.innerHTML = `<div class="name" style="background:${s.color}">${esc(s.name)}</div><div class="chip"></div><div class="tags"></div>`;
     box.append(d); labels[i] = d;
   });
@@ -94,7 +95,7 @@ function refresh(bumpSeat = -1, bumpCenter = false) {
   }
   const cc = centerLabel.querySelector('.chip') as HTMLElement; cc.innerHTML = chipHTML(disp.center);
   if (bumpCenter) { cc.classList.remove('bump'); void cc.offsetWidth; cc.classList.add('bump'); }
-  centerSprite.visible = disp.center > 0;
+  pile?.set(disp.center, bumpCenter);
   deck.set(disp.deck);
   $('#round b').textContent = String(disp.round);
   $('#turn').textContent = disp.turn < 0 ? '' : disp.turn === 0 ? 'Tu turno' : `Turno de ${who(disp.turn)}`;
@@ -102,15 +103,24 @@ function refresh(bumpSeat = -1, bumpCenter = false) {
 function placeLabels() {
   if (!labels.length) return;
   const handTop = innerHeight - $('#hand').offsetHeight;
+  const pos: { x: number; y: number; w: number; h: number }[] = [];
   stage.seats.forEach((s, i) => {
     let x: number, y: number;
-    if (i === 0) { // mi etiqueta: a la derecha de mi nido, sin salirse ni tapar la mano
-      const c = stage.worldToScreen(s.nest.position.clone().setY(.3)), r = stage.worldToScreen(s.nest.position.clone().add(new THREE.Vector3(.75, .3, 0)));
-      const w = labels[i].offsetWidth, h = labels[i].offsetHeight;
-      x = Math.min(r.x + w / 2 + 6, innerWidth - w / 2 - 6); y = Math.min(c.y, handTop - h / 2 - 6);
-    } else { const p = stage.worldToScreen(s.nest.position.clone().setY(1.75)); x = THREE.MathUtils.clamp(p.x, 54, innerWidth - 54); y = p.y; }
-    labels[i].style.left = `${x}px`; labels[i].style.top = `${y}px`;
+    if (i === 0) { // mi etiqueta: dentro de mi nido, sin tapar la mano
+      const c = stage.worldToScreen(s.nest.position.clone().setY(.3)), h = labels[i].offsetHeight;
+      x = c.x; y = Math.min(c.y, handTop - h / 2 - 6);
+    } else { // rivales: justo delante de su nido (debajo de su paloma), con un piquito que la señala
+      const p = stage.worldToScreen(s.nest.position.clone().add(new THREE.Vector3(0, .1, .62))), w = labels[i].offsetWidth, h = labels[i].offsetHeight;
+      x = THREE.MathUtils.clamp(p.x, w / 2 + 4, innerWidth - w / 2 - 4); y = p.y + h / 2;
+    }
+    pos[i] = { x, y, w: labels[i].offsetWidth, h: labels[i].offsetHeight };
   });
+  // Si dos etiquetas de rivales se pisan, la de más abajo baja
+  for (let it = 0; it < 4; it++) for (let a = 1; a < pos.length; a++) for (let b = 1; b < pos.length; b++) {
+    const A = pos[a], B = pos[b]; if (a === b || A.y > B.y) continue;
+    if (Math.abs(A.x - B.x) < (A.w + B.w) / 2 + 4 && B.y - A.y < (A.h + B.h) / 2 + 4) B.y = A.y + (A.h + B.h) / 2 + 4;
+  }
+  pos.forEach((q, i) => { labels[i].style.left = `${q.x}px`; labels[i].style.top = `${q.y}px`; });
   const c = stage.worldToScreen(CENTER.clone().add(new THREE.Vector3(0, 0, .58)));
   centerLabel.style.left = `${c.x}px`; centerLabel.style.top = `${c.y}px`;
 }
@@ -299,7 +309,7 @@ function migaSprite(size = .42) {
   s.scale.set(size, size * migaImg.height / migaImg.width, 1); stage.scene.add(s); return s;
 }
 function placePos(pl: Place): THREE.Vector3 {
-  if (pl === 'center') return CENTER.clone().setY(.25);
+  if (pl === 'center') return CENTER.clone().add(new THREE.Vector3(0, .25, -.22));
   if (pl === 'reserve') return new THREE.Vector3(0, 5.5, -1.5);
   return stage.seats[pl.p].frontAnchor.clone().setY(.35);
 }
@@ -810,14 +820,13 @@ async function boot() {
   deckGlow = new THREE.Mesh(new THREE.RingGeometry(.55, .68, 40), new THREE.MeshBasicMaterial({ color: '#ffd84a', transparent: true, opacity: .8 }));
   deckGlow.rotation.x = -Math.PI / 2; deckGlow.position.copy(DECK_POS).setY(.01); stage.scene.add(deckGlow); deckGlow.visible = false;
   gsap.to(deckGlow.scale, { x: 1.25, y: 1.25, duration: .7, yoyo: true, repeat: -1, ease: 'sine.inOut' });
-  centerSprite = migaSprite(.55); centerSprite.position.copy(CENTER).setY(.22); centerSprite.visible = false;
-  gsap.to(centerSprite.position, { y: .3, duration: 1.2, yoyo: true, repeat: -1, ease: 'sine.inOut' });
+  pile = new CrumbPile(stage.scene, CENTER.clone().add(new THREE.Vector3(0, .01, -.22)));
   stage.setupSeats(ALL_NAMES.slice(0, 4)); deck.set(73);
   stage.onFrame.push(() => placeLabels());
   setupDeckPicking(canvas);
   addEventListener('resize', () => layoutHand(false));
   (window as unknown as { __amigas: unknown }).__amigas = { state: () => G, deckXY: () => stage.worldToScreen(DECK_POS.clone().setY(.1)), waiting: () => waitingHuman, auto: () => { const a = chooseAction(G, 'normal'); if (a) humanAct(a); },
-    fx: { botin: botinGordo, gull: gullArrive, poop: poopOn, caca: poopCenter, dog: (t: Player) => dogSteal(t, G.hands[t][0]), rain: rainStart, endRain } };
+    fx: { pile: (n: number) => { disp.center = n; refresh(); }, botin: botinGordo, gull: gullArrive, poop: poopOn, caca: poopCenter, dog: (t: Player) => dogSteal(t, G.hands[t][0]), rain: rainStart, endRain } };
 
   $('#hud').style.visibility = 'hidden';
   $('#start').hidden = false; $('#bar').style.display = 'none'; $('#loadtxt').style.display = 'none';
