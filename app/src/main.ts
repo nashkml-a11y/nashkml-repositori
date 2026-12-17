@@ -161,13 +161,14 @@ function layoutHand(animate = true) {
 }
 
 // ---------- Lupa: al pasar el ratón o mantener pulsada una carta se agranda un poco; al soltar (o tocar), se abre en grande ----------
-const LUPA = 1.45;
+// Sutil: con el dedo apenas crece; con el ratón, algo más
+let lupa = 1.15;
 let focused: HTMLElement | null = null, pressing = false;
 function placeFocused(el: HTMLElement, dur = .15) {
   const els = handEls(); const r = slotRect(els.indexOf(el), els.length);
-  const half = r.w * LUPA / 2, cx = Math.min(Math.max(r.cx, half + 6), innerWidth - half - 6);
+  const half = r.w * lupa / 2, cx = Math.min(Math.max(r.cx, half + 6), innerWidth - half - 6);
   el.style.zIndex = '60';
-  gsap.to(el, { x: cx - innerWidth / 2 - r.w / 2, y: -10, rotation: 0, scale: LUPA, duration: dur, ease: 'power2.out', overwrite: 'auto' });
+  gsap.to(el, { x: cx - innerWidth / 2 - r.w / 2, y: -6, rotation: r.rot * .4, scale: lupa, duration: dur, ease: 'power2.out', overwrite: 'auto' });
 }
 function focusCard(el: HTMLElement | null) {
   if (el === focused) return;
@@ -178,19 +179,27 @@ function focusCard(el: HTMLElement | null) {
     gsap.to(prev, { x: r.cx - innerWidth / 2 - r.w / 2, y: 0, rotation: r.rot, scale: 1, duration: .18, ease: 'power2.out', overwrite: 'auto' });
   }
   $('#hand').classList.toggle('lupa', !!el); // por encima de avisos y paneles mientras se agranda
-  if (el) { placeFocused(el); sfx.flip(); }
+  if (el) placeFocused(el);
 }
-const cardAt = (x: number, y: number) => (document.elementFromPoint(x, y)?.closest('#hand .hc') as HTMLElement | null) ?? null;
+/** La carta bajo el dedo o el ratón, según su sitio en el abanico (no según la carta agrandada, para que pasar a la de al lado sea natural). */
+function cardAt(x: number, y: number): HTMLElement | null {
+  const els = handEls(); if (!els.length) return null;
+  const top = slotRect(0, els.length); if (y < innerHeight - top.h * 1.15 - 20) return null;
+  let best: HTMLElement | null = null, d = Infinity;
+  els.forEach((el, i) => { const r = slotRect(i, els.length); const k = Math.abs(r.cx - x); if (k < d) { d = k; best = el; } });
+  return d <= top.w * .75 ? best : null;
+}
 function setupHandLupa() {
   const hand = $('#hand');
   hand.addEventListener('pointerdown', e => {
     const el = (e.target as HTMLElement).closest('.hc') as HTMLElement | null; if (!el) return;
     (e.target as Element).releasePointerCapture?.(e.pointerId); // que el dedo pueda pasar de una carta a otra
-    pressing = true; focusCard(el);
+    lupa = e.pointerType === 'mouse' ? 1.25 : 1.15;
+    pressing = true; focusCard(e.pointerType === 'mouse' ? el : cardAt(e.clientX, e.clientY) ?? el);
   });
   addEventListener('pointermove', e => {
     if (pressing) { const el = cardAt(e.clientX, e.clientY); if (el) focusCard(el); }
-    else if (e.pointerType === 'mouse') focusCard(cardAt(e.clientX, e.clientY));
+    else if (e.pointerType === 'mouse') { lupa = 1.25; focusCard(cardAt(e.clientX, e.clientY)); }
   });
   addEventListener('pointerup', e => {
     if (!pressing) return; pressing = false;
