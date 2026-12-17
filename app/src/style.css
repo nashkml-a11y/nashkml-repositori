@@ -57,7 +57,7 @@ h2,.title,#round,#turn,button{font-family:"Lilita One","Nunito",sans-serif;font-
 #hand{position:fixed;left:0;right:0;bottom:0;height:calc(min(46vw,200px) + 24px + var(--safe-b));z-index:9;pointer-events:none}
 .hc{position:absolute;bottom:calc(10px + var(--safe-b));left:50%;width:min(30vw,128px);aspect-ratio:2/3;pointer-events:auto;
   transform-origin:50% 120%;filter:drop-shadow(0 6px 6px #0006);will-change:transform;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
-.hc img{width:100%;height:100%;display:block;border-radius:9%/6%}
+.hc img{width:100%;height:100%;display:block;border-radius:9%/6%;pointer-events:none;-webkit-user-drag:none;-webkit-touch-callout:none}
 .hc.off img{filter:saturate(.25) brightness(.8)}
 .hc.off::after{content:"";position:absolute;inset:0;border-radius:9%/6%;background:repeating-linear-gradient(135deg,#0000 0 10px,#0001 10px 20px)}
 

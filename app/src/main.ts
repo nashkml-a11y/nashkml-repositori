@@ -191,6 +191,9 @@ function cardAt(x: number, y: number): HTMLElement | null {
 }
 function setupHandLupa() {
   const hand = $('#hand');
+  // Sin el menú del navegador («Copiar imagen»…) al mantener pulsada una carta
+  hand.addEventListener('contextmenu', e => e.preventDefault());
+  $('#preview').addEventListener('contextmenu', e => e.preventDefault());
   hand.addEventListener('pointerdown', e => {
     const el = (e.target as HTMLElement).closest('.hc') as HTMLElement | null; if (!el) return;
     (e.target as Element).releasePointerCapture?.(e.pointerId); // que el dedo pueda pasar de una carta a otra
