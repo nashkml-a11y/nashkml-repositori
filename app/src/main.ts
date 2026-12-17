@@ -103,8 +103,12 @@ function placeLabels() {
   if (!labels.length) return;
   const handTop = innerHeight - $('#hand').offsetHeight;
   stage.seats.forEach((s, i) => {
-    const p = stage.worldToScreen(i === 0 ? s.nest.position.clone().setY(.5) : s.nest.position.clone().setY(1.75));
-    const x = i === 0 ? 70 : THREE.MathUtils.clamp(p.x, 54, innerWidth - 54), y = i === 0 ? handTop - 26 : p.y;
+    let x: number, y: number;
+    if (i === 0) { // mi etiqueta: a la derecha de mi nido, sin salirse ni tapar la mano
+      const c = stage.worldToScreen(s.nest.position.clone().setY(.3)), r = stage.worldToScreen(s.nest.position.clone().add(new THREE.Vector3(.75, .3, 0)));
+      const w = labels[i].offsetWidth, h = labels[i].offsetHeight;
+      x = Math.min(r.x + w / 2 + 6, innerWidth - w / 2 - 6); y = Math.min(c.y, handTop - h / 2 - 6);
+    } else { const p = stage.worldToScreen(s.nest.position.clone().setY(1.75)); x = THREE.MathUtils.clamp(p.x, 54, innerWidth - 54); y = p.y; }
     labels[i].style.left = `${x}px`; labels[i].style.top = `${y}px`;
   });
   const c = stage.worldToScreen(CENTER.clone().add(new THREE.Vector3(0, 0, .58)));
