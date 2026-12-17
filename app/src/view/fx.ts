@@ -6,71 +6,149 @@ import type { Stage } from './scene';
 const lam = (color: string) => new THREE.MeshLambertMaterial({ color, flatShading: true });
 const rnd = (a: number, b: number) => a + Math.random() * (b - a);
 
-/** Pájaro en vuelo (gaviota o paloma) con alas que baten. */
+/** Ala con borde de plumas (forma plana con algo de grosor), apuntando hacia +x. */
+function wingShape(len: number, wid: number, feathers: number) {
+  const sh = new THREE.Shape();
+  sh.moveTo(0, wid * .5); sh.lineTo(len * .55, wid * .55);
+  // borde de ataque redondeado hasta la punta
+  sh.quadraticCurveTo(len * .95, wid * .45, len, wid * .05);
+  // borde de salida en dientes de sierra (plumas)
+  for (let k = 1; k <= feathers; k++) {
+    const t = k / feathers, x = len * (1 - t);
+    sh.lineTo(x + len / feathers * .45, -wid * (.45 + .1 * Math.sin(t * Math.PI)) );
+    sh.lineTo(x, -wid * .28);
+  }
+  sh.lineTo(0, -wid * .35);
+  const g = new THREE.ExtrudeGeometry(sh, { depth: .035, bevelEnabled: true, bevelThickness: .012, bevelSize: .012, bevelSegments: 1, curveSegments: 6 });
+  g.rotateX(Math.PI / 2); g.translate(0, .02, 0);
+  return g;
+}
+
+/** Pájaro en vuelo (gaviota o paloma) con alas articuladas que baten, mismo estilo que las palomas de la mesa. */
 export function makeFlyer(kind: 'gaviota' | 'paloma') {
   const gull = kind === 'gaviota';
   const g = new THREE.Group();
-  const body = new THREE.Mesh(new THREE.SphereGeometry(.3, 10, 8), lam(gull ? '#f4f6f8' : '#9aa3b2'));
-  body.scale.set(.85, .75, 1.6); g.add(body);
-  const head = new THREE.Mesh(new THREE.SphereGeometry(.2, 10, 8), lam(gull ? '#ffffff' : '#8d96a6'));
-  head.position.set(0, .14, .48); g.add(head);
-  const beak = new THREE.Mesh(new THREE.ConeGeometry(.06, gull ? .3 : .16, 6), lam(gull ? '#ffcc1a' : '#ffb020'));
-  beak.rotation.x = Math.PI / 2; beak.position.set(0, .1, gull ? .78 : .7); g.add(beak);
-  if (gull) { const dot = new THREE.Mesh(new THREE.SphereGeometry(.03, 6, 4), lam('#e33')); dot.position.set(0, .07, .84); g.add(dot); }
-  const eyeM = new THREE.MeshBasicMaterial({ color: '#111' });
+  const inner = new THREE.Group(); g.add(inner);
+  const white = lam(gull ? '#f7f8fa' : '#9aa3b2'), back = lam(gull ? '#aab4bf' : '#7d8696');
+  // Cuerpo: blanco por debajo y gris por encima (gaviota) o gris (paloma)
+  const body = new THREE.Mesh(new THREE.SphereGeometry(.3, 12, 9), white); body.scale.set(.9, .8, 1.55); body.castShadow = true; inner.add(body);
+  const mantle = new THREE.Mesh(new THREE.SphereGeometry(.3, 12, 9, 0, Math.PI * 2, 0, Math.PI * .42), back);
+  mantle.scale.set(.93, .82, 1.5); mantle.position.y = .015; inner.add(mantle);
+  // Cola en abanico
+  const tail = new THREE.Mesh(new THREE.ConeGeometry(.2, .42, 5), white); tail.scale.set(1, .3, 1); tail.rotation.x = -Math.PI / 2; tail.position.set(0, .02, -.6); inner.add(tail);
+  // Cabeza
+  const head = new THREE.Group(); head.position.set(0, .2, .45); inner.add(head);
+  const hm = new THREE.Mesh(new THREE.SphereGeometry(.2, 12, 9), gull ? white : lam('#8d96a6')); hm.scale.set(1, .95, 1.05); head.add(hm);
+  if (!gull) { const neck = new THREE.Mesh(new THREE.SphereGeometry(.19, 10, 8), lam('#6aa58a')); neck.scale.set(1, .8, 1); neck.position.set(0, -.12, -.06); head.add(neck); }
+  // Pico: gancho amarillo con mancha roja (gaviota) o corto (paloma)
+  const beakM = lam(gull ? '#ffc61a' : '#ffb020');
+  const upper = new THREE.Mesh(new THREE.ConeGeometry(.065, gull ? .34 : .18, 6), beakM); upper.rotation.x = Math.PI / 2; upper.position.set(0, -.01, gull ? .33 : .26); head.add(upper);
+  if (gull) {
+    const hook = new THREE.Mesh(new THREE.ConeGeometry(.035, .09, 5), beakM); hook.rotation.x = Math.PI * .85; hook.position.set(0, -.04, .49); head.add(hook);
+    const lower = new THREE.Mesh(new THREE.ConeGeometry(.045, .24, 5), beakM); lower.rotation.x = Math.PI / 2 + .18; lower.position.set(0, -.06, .3); head.add(lower);
+    const dot = new THREE.Mesh(new THREE.SphereGeometry(.026, 6, 4), lam('#e2332b')); dot.position.set(0, -.075, .4); head.add(dot);
+  }
+  // Ojos grandes como los de las palomas; la gaviota, con antifaz de atracadora y cejas de mala
+  const eyeW = new THREE.MeshBasicMaterial({ color: '#fff' }), eyeB = new THREE.MeshBasicMaterial({ color: '#111' });
+  if (gull) { const mask = new THREE.Mesh(new THREE.TorusGeometry(.19, .05, 6, 18, Math.PI * 1.1), lam('#1d2026')); mask.rotation.set(0, 0, Math.PI * -.05); mask.scale.set(1, .55, 1.08); mask.position.set(0, .05, .02); mask.rotation.x = -.05; head.add(mask); }
   for (const sx of [-1, 1]) {
-    const e = new THREE.Mesh(new THREE.SphereGeometry(.035, 6, 4), eyeM); e.position.set(sx * .13, .2, .6); g.add(e);
-    if (gull) { // ceja de malo
-      const b = new THREE.Mesh(new THREE.BoxGeometry(.12, .025, .02), eyeM); b.position.set(sx * .12, .27, .62); b.rotation.z = sx * -.45; g.add(b);
+    const e = new THREE.Mesh(new THREE.SphereGeometry(.07, 8, 6), eyeW); e.position.set(sx * .11, .06, .14); head.add(e);
+    const pu = new THREE.Mesh(new THREE.SphereGeometry(.032, 6, 4), eyeB); pu.position.set(sx * .12, .055, .2); head.add(pu);
+    if (gull) {
+      const brow = new THREE.Mesh(new THREE.BoxGeometry(.13, .035, .04), lam('#1d2026'));
+      brow.position.set(sx * .1, .15, .17); brow.rotation.z = sx * -.5; head.add(brow);
     }
   }
-  const wingM = lam(gull ? '#b9c2cc' : '#7d8696'), tipM = lam(gull ? '#2a2f36' : '#5d6676');
-  const wings: THREE.Group[] = [];
+  // Patas recogidas
+  const legM = lam(gull ? '#f2b23a' : '#ff8a3a');
   for (const sx of [-1, 1]) {
-    const w = new THREE.Group(); w.position.set(sx * .2, .08, 0);
-    const a = new THREE.Mesh(new THREE.BoxGeometry(.75, .04, .42), wingM); a.position.x = sx * .38; w.add(a);
-    const t = new THREE.Mesh(new THREE.BoxGeometry(.3, .035, .3), tipM); t.position.x = sx * .88; w.add(t);
-    g.add(w); wings.push(w);
+    const leg = new THREE.Mesh(new THREE.CylinderGeometry(.022, .022, .22, 4), legM); leg.rotation.x = Math.PI / 2 - .3; leg.position.set(sx * .09, -.2, -.32); inner.add(leg);
+    const foot = new THREE.Mesh(new THREE.ConeGeometry(.06, .1, 3), legM); foot.rotation.x = -Math.PI / 2; foot.scale.set(1, 1, .3); foot.position.set(sx * .09, -.24, -.45); inner.add(foot);
   }
-  const tail = new THREE.Mesh(new THREE.ConeGeometry(.16, .4, 4), wingM); tail.rotation.x = -Math.PI / 2; tail.position.z = -.6; g.add(tail);
-  const flap = gsap.to({ a: 0 }, { a: 1, duration: .16, yoyo: true, repeat: -1, ease: 'sine.inOut', onUpdate() { const v = (this.targets()[0] as { a: number }).a; wings[0].rotation.z = .7 - v * 1.3; wings[1].rotation.z = -.7 + v * 1.3; } });
+  // Alas de dos tramos: brazo gris y punta negra con motas blancas (gaviota)
+  const wingM = back, tipM = lam(gull ? '#22262c' : '#5d6676');
+  const armG = wingShape(.62, .42, 4), tipG = wingShape(.55, .32, 5);
+  const wings: { arm: THREE.Group; hand: THREE.Group }[] = [];
+  for (const sx of [-1, 1]) {
+    const arm = new THREE.Group(); arm.position.set(sx * .2, .1, .05); arm.scale.x = sx; inner.add(arm);
+    const am = new THREE.Mesh(armG, wingM); am.castShadow = true; arm.add(am);
+    const hand = new THREE.Group(); hand.position.x = .58; arm.add(hand);
+    const tm = new THREE.Mesh(tipG, tipM); tm.castShadow = true; hand.add(tm);
+    if (gull) for (const x of [.36, .47]) { const sp = new THREE.Mesh(new THREE.SphereGeometry(.03, 6, 4), lam('#ffffff')); sp.scale.set(1, .4, 1); sp.position.set(x, .045, .02); hand.add(sp); }
+    wings.push({ arm, hand });
+  }
+  // Aleteo: el brazo sube y baja; la punta va con retraso (más natural). El cuerpo sube y baja un poco.
+  const st = { t: 0 };
+  const flap = gsap.to(st, { t: Math.PI * 2, duration: gull ? .42 : .3, repeat: -1, ease: 'none', onUpdate() {
+    const a = Math.sin(st.t), b = Math.sin(st.t - .9);
+    for (const w of wings) { w.arm.rotation.z = (.1 + a * .55) * w.arm.scale.x; w.hand.rotation.z = .05 + b * .35; }
+    inner.position.y = -a * .05; head.rotation.x = a * .05;
+  } });
   g.userData.stop = () => flap.kill();
   return g;
 }
 
-/** Perro de bloques con patas que corren y cola que se mueve. */
+/** Perro «Toby»: redondeado como las palomas, con orejas que botan, lengua fuera y cola que no para. */
 export function makeDog() {
   const g = new THREE.Group();
-  const fur = lam('#b9773d'), dark = lam('#6b3f1c'), light = lam('#f0d2a8');
-  const body = new THREE.Mesh(new THREE.BoxGeometry(.46, .36, .82), fur); body.position.y = .5; body.castShadow = true; g.add(body);
-  const belly = new THREE.Mesh(new THREE.BoxGeometry(.4, .1, .6), light); belly.position.y = .34; g.add(belly);
-  const head = new THREE.Group(); head.position.set(0, .78, .46); g.add(head);
-  head.add(new THREE.Mesh(new THREE.BoxGeometry(.38, .34, .36), fur));
-  const snout = new THREE.Mesh(new THREE.BoxGeometry(.22, .16, .22), light); snout.position.set(0, -.06, .26); head.add(snout);
-  const nose = new THREE.Mesh(new THREE.BoxGeometry(.08, .06, .05), lam('#1b1b1b')); nose.position.set(0, 0, .38); head.add(nose);
+  const body3 = new THREE.Group(); g.add(body3); // lo que bota al correr
+  const fur = lam('#c07a3a'), dark = lam('#6b3f1c'), light = lam('#f3dcb6');
+  const body = new THREE.Mesh(new THREE.CapsuleGeometry(.22, .48, 6, 12), fur); body.rotation.x = Math.PI / 2; body.position.y = .52; body.castShadow = true; body3.add(body);
+  const belly = new THREE.Mesh(new THREE.CapsuleGeometry(.17, .36, 5, 10), light); belly.rotation.x = Math.PI / 2; belly.position.set(0, .44, .02); body3.add(belly);
+  for (const [x, y, z, r] of [[.14, .66, -.08, .11], [-.12, .62, .14, .08]]) { const spot = new THREE.Mesh(new THREE.SphereGeometry(r, 8, 6), dark); spot.scale.set(1, .5, 1.2); spot.position.set(x, y, z); body3.add(spot); }
+  // Cabeza
+  const head = new THREE.Group(); head.position.set(0, .82, .42); body3.add(head);
+  const skull = new THREE.Mesh(new THREE.SphereGeometry(.22, 12, 9), fur); skull.scale.set(1, .95, 1); skull.castShadow = true; head.add(skull);
+  const snout = new THREE.Mesh(new THREE.CapsuleGeometry(.1, .12, 5, 10), light); snout.rotation.x = Math.PI / 2; snout.position.set(0, -.07, .22); head.add(snout);
+  const nose = new THREE.Mesh(new THREE.SphereGeometry(.055, 8, 6), lam('#1b1b1b')); nose.scale.set(1.2, .8, .9); nose.position.set(0, -.03, .36); head.add(nose);
+  const tongue = new THREE.Mesh(new THREE.CapsuleGeometry(.045, .09, 4, 8), lam('#ff6f8e')); tongue.scale.set(1, .4, 1); tongue.position.set(.03, -.17, .27); tongue.rotation.set(.9, 0, .2); head.add(tongue);
   const eyeW = new THREE.MeshBasicMaterial({ color: '#fff' }), eyeB = new THREE.MeshBasicMaterial({ color: '#111' });
+  const ears: THREE.Group[] = [];
   for (const sx of [-1, 1]) {
-    const e = new THREE.Mesh(new THREE.SphereGeometry(.05, 6, 4), eyeW); e.position.set(sx * .1, .06, .18); head.add(e);
-    const p = new THREE.Mesh(new THREE.SphereGeometry(.028, 6, 4), eyeB); p.position.set(sx * .1, .06, .22); head.add(p);
-    const ear = new THREE.Mesh(new THREE.BoxGeometry(.08, .24, .14), dark); ear.position.set(sx * .22, -.02, -.02); ear.rotation.z = sx * .25; head.add(ear);
+    const e = new THREE.Mesh(new THREE.SphereGeometry(.07, 8, 6), eyeW); e.position.set(sx * .1, .07, .16); head.add(e);
+    const pu = new THREE.Mesh(new THREE.SphereGeometry(.035, 6, 4), eyeB); pu.position.set(sx * .1, .06, .22); head.add(pu);
+    const brow = new THREE.Mesh(new THREE.BoxGeometry(.1, .03, .03), dark); brow.position.set(sx * .1, .16, .17); brow.rotation.z = sx * -.35; head.add(brow);
+    // Orejas caídas que botan
+    const ear = new THREE.Group(); ear.position.set(sx * .17, .12, -.02); head.add(ear);
+    const em = new THREE.Mesh(new THREE.CapsuleGeometry(.065, .16, 4, 8), dark); em.scale.set(.55, 1, 1); em.position.y = -.12; ear.add(em);
+    ear.rotation.z = sx * .35; ears.push(ear);
   }
-  const collar = new THREE.Mesh(new THREE.BoxGeometry(.42, .07, .1), lam('#e0322f')); collar.position.set(0, .64, .36); g.add(collar);
+  // Collar rojo con chapa dorada
+  const collar = new THREE.Mesh(new THREE.TorusGeometry(.17, .035, 6, 16), lam('#e0322f')); collar.rotation.x = Math.PI / 2 - .5; collar.position.set(0, .7, .33); body3.add(collar);
+  const tag = new THREE.Mesh(new THREE.CylinderGeometry(.045, .045, .015, 10), new THREE.MeshLambertMaterial({ color: '#ffd23a', emissive: '#6a4a00' })); tag.rotation.x = Math.PI / 2; tag.position.set(0, .58, .47); body3.add(tag);
+  // Patas con zarpas claras
   const legs: THREE.Group[] = [];
-  for (const [x, z] of [[-.15, .3], [.15, .3], [-.15, -.3], [.15, -.3]]) {
-    const l = new THREE.Group(); l.position.set(x, .36, z);
-    const m = new THREE.Mesh(new THREE.BoxGeometry(.1, .34, .1), fur); m.position.y = -.17; l.add(m); g.add(l); legs.push(l);
+  for (const [x, z] of [[-.13, .26], [.13, .26], [-.13, -.26], [.13, -.26]]) {
+    const l = new THREE.Group(); l.position.set(x, .42, z);
+    const m = new THREE.Mesh(new THREE.CapsuleGeometry(.055, .22, 4, 8), fur); m.position.y = -.17; m.castShadow = true; l.add(m);
+    const paw = new THREE.Mesh(new THREE.SphereGeometry(.07, 8, 6), light); paw.scale.set(1, .6, 1.3); paw.position.set(0, -.33, .03); l.add(paw);
+    g.add(l); legs.push(l);
   }
-  const tail = new THREE.Group(); tail.position.set(0, .62, -.4); g.add(tail);
-  const tm = new THREE.Mesh(new THREE.BoxGeometry(.06, .3, .06), fur); tm.position.y = .15; tail.add(tm); tail.rotation.x = -.6;
-  gsap.to(tail.rotation, { z: .5, duration: .12, yoyo: true, repeat: -1, ease: 'sine.inOut' });
-  let run: gsap.core.Tween | null = null;
+  // Cola curvada de dos tramos
+  const tail = new THREE.Group(); tail.position.set(0, .64, -.42); body3.add(tail);
+  const t1 = new THREE.Mesh(new THREE.CapsuleGeometry(.04, .16, 4, 8), fur); t1.position.y = .1; tail.add(t1);
+  const tail2 = new THREE.Group(); tail2.position.y = .2; tail.add(tail2);
+  const t2 = new THREE.Mesh(new THREE.CapsuleGeometry(.035, .12, 4, 8), light); t2.position.y = .07; tail2.add(t2);
+  tail.rotation.x = -.7; tail2.rotation.x = .6;
+  const wag = gsap.to(tail.rotation, { z: .55, duration: .11, yoyo: true, repeat: -1, ease: 'sine.inOut' });
+  const st = { t: 0 }; let running = false;
+  // Ciclo de carrera: patas en diagonal, el cuerpo bota y las orejas se sacuden
+  const cycle = gsap.to(st, { t: Math.PI * 2, duration: .32, repeat: -1, ease: 'none', paused: true, onUpdate() {
+    const a = Math.sin(st.t);
+    legs[0].rotation.x = legs[3].rotation.x = a * .75; legs[1].rotation.x = legs[2].rotation.x = -a * .75;
+    body3.position.y = Math.abs(Math.cos(st.t)) * .06; body3.rotation.x = a * .05;
+    ears.forEach((e, i) => (e.rotation.x = -.3 - Math.abs(a) * .5 + i * .05));
+    tongue.rotation.z = .2 + a * .25;
+  } });
   g.userData.run = (on: boolean) => {
-    run?.kill(); run = null; legs.forEach(l => (l.rotation.x = 0));
-    if (on) run = gsap.to({ a: 0 }, { a: 1, duration: .11, yoyo: true, repeat: -1, onUpdate() { const v = ((this.targets()[0] as { a: number }).a - .5) * 1.4; legs[0].rotation.x = legs[3].rotation.x = v; legs[1].rotation.x = legs[2].rotation.x = -v; } });
+    running = on;
+    if (on) cycle.play();
+    else { cycle.pause(); legs.forEach(l => (l.rotation.x = 0)); body3.position.y = 0; body3.rotation.x = 0; ears.forEach(e => (e.rotation.x = 0)); }
   };
+  void running;
   g.userData.head = head;
-  g.userData.mouth = new THREE.Vector3(0, .7, .82); // donde lleva la carta (coordenadas del perro)
-  g.userData.stop = () => { run?.kill(); gsap.killTweensOf(tail.rotation); };
+  g.userData.mouth = new THREE.Vector3(0, .72, .8); // donde lleva la carta (coordenadas del perro)
+  g.userData.stop = () => { cycle.kill(); wag.kill(); };
   return g;
 }
 
