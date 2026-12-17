@@ -1,5 +1,5 @@
 // Mesa de pruebas en texto: usa el motor real y los rivales automáticos, sin 3D.
-import { newGame, apply, canPlay, C, type GameState, type GameEvent, type Action, type Place } from './engine/game';
+import { newGame, apply, canPlay, C, RETURN_COUNT, type GameState, type GameEvent, type Action, type Place } from './engine/game';
 import { card } from './data/cards';
 import { chooseAction, reactionTime, type Level } from './engine/bots';
 
@@ -110,7 +110,7 @@ function render() {
   }).join('');
   document.querySelectorAll<HTMLButtonElement>('#hand .hc').forEach(b => b.onclick = () => {
     const i = +b.dataset.i!;
-    if (returningNow) { picked = picked.includes(i) ? picked.filter(x => x !== i) : [...picked, i].slice(-2); render(); return; }
+    if (returningNow) { picked = picked.includes(i) ? picked.filter(x => x !== i) : [...picked, i].slice(-RETURN_COUNT); render(); return; }
     act(discarding ? { type: 'discard', player: 0, index: i } : { type: 'play', player: 0, index: i });
   });
   renderAsk();
@@ -133,7 +133,7 @@ function renderAsk() {
     a.innerHTML = `<div class="box">${who(pd.by)} juega ${esc(nm(pd.card))} y te afecta. ¿Usas el Escondite?<div class="row"><button class="pri" id="si">Sí, me escondo</button><button id="no">No</button></div></div>`;
     $('#si').onclick = () => act({ type: 'escondite', player: 0, use: true }); $('#no').onclick = () => act({ type: 'escondite', player: 0, use: false });
   } else if (pd.type === 'devolver' && pd.player === 0) {
-    a.innerHTML = `<div class="box">Te quedas 5: toca las <b>2 cartas que devuelves al mazo</b> (${picked.length}/2). Nadie verá cuáles.<div class="row"><button class="pri" id="dev" ${picked.length === 2 ? '' : 'disabled'}>Devolver al mazo</button></div></div>`;
+    a.innerHTML = `<div class="box">Te quedas 5: toca la <b>carta que devuelves al mazo</b>. Nadie verá cuál.<div class="row"><button class="pri" id="dev" ${picked.length === RETURN_COUNT ? '' : 'disabled'}>Devolver al mazo</button></div></div>`;
     $('#dev').onclick = () => { const ix = picked; picked = []; act({ type: 'devolver', player: 0, indices: ix }); };
   } else if (pd.type === 'discard' && pd.player === 0) {
     a.innerHTML = `<div class="box">${pd.reason === 'lluvia' ? 'Lluvia: elige una carta para descartar.' : 'Charco: elige una carta para descartar sin hacer su efecto.'}</div>`;

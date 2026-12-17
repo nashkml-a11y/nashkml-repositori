@@ -51,9 +51,9 @@ export class CrumbPile {
       const i = this.items.length, p = slot(i);
       // Se apoya sobre la rebanada más alta que tenga debajo (nunca la atraviesa)
       let y = 0;
-      for (const o of this.items) if (Math.hypot(o.position.x - p.x, o.position.z - p.z) < .44) y = Math.max(y, o.position.y + THICK);
+      for (const o of this.items) if (Math.hypot(o.position.x - p.x, o.position.z - p.z) < .44) y = Math.max(y, (o.userData.restY as number) + THICK);
       const m = new THREE.Mesh(geo!, mats); m.castShadow = true; m.receiveShadow = true;
-      m.position.set(p.x, y, p.z); m.rotation.set(p.rx, p.ry, p.rz); 
+      m.position.set(p.x, y, p.z); m.userData.restY = y; m.rotation.set(p.rx, p.ry, p.rz); 
       this.group.add(m); this.items.push(m);
       if (animate) {
         gsap.from(m.position, { y: y + .45, duration: .38, ease: 'bounce.out' });

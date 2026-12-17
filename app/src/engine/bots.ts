@@ -38,7 +38,7 @@ export function chooseAction(state: GameState, level: Level, r: Rand = Math.rand
   return acts[0];
 }
 
-/** Elige qué 2 cartas devolver al mazo: conserva antes las de cobrar; luego, las que más valen. */
+/** Elige qué carta(s) devolver al mazo (RETURN_COUNT): conserva antes las de cobrar; luego, las que más valen. */
 export function cardsToReturn(s: GameState, me: Player, level: Level = 'normal', r: Rand = Math.random): number[] {
   const h = s.hands[me];
   const score = (c: CardId) => (COBRAR.has(c) ? 100 : 0) + (level === 'facil' ? r() * 10 : keepValue(s, me, c) + r() * 0.01);

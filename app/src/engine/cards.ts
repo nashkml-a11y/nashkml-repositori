@@ -36,5 +36,5 @@ export const COBRAR = new Set<CardId>([C.GRIS, C.ABUELO, C.ORO, C.GAVIOTA, C.CAG
 export const ROUNDS = 5;
 export const HAND_SIZE = 5;
 /** Al repartir cada uno recibe DEAL_SIZE cartas, se queda HAND_SIZE y devuelve el resto en secreto al mazo. */
-export const DEAL_SIZE = 7;
+export const DEAL_SIZE = 6;
 export const RETURN_COUNT = DEAL_SIZE - HAND_SIZE;

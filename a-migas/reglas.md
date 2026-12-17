@@ -6,14 +6,14 @@ De 3 a 6 jugadores, con un mazo de 73 cartas. Cada jugador tiene su nido.
 
 ## Antes de empezar
 - Las migas que se ganan salen de la reserva. Es ilimitada.
-- Barajad y repartid 7 cartas a cada uno. No las enseñéis.
+- Barajad y repartid 6 cartas a cada uno. No las enseñéis.
 - El resto es el mazo, boca abajo.
 - El centro es el hueco de la mesa donde se ponen las migas. Empieza vacío.
 - Empieza cualquiera y se sigue hacia la izquierda.
 
 ## Elegir mano
-- Cada jugador elige 5 de sus 7 cartas y devuelve las otras 2 al mazo, boca abajo y sin enseñarlas.
-- Cuando todos han devuelto sus 2 cartas, se baraja el mazo y empieza la ronda.
+- Cada jugador elige 5 de sus 6 cartas y devuelve la otra al mazo, boca abajo y sin enseñarla.
+- Cuando todos han devuelto su carta, se baraja el mazo y empieza la ronda.
 
 ## En tu turno
 - Si puedes jugar una carta, tienes que jugar una. Haz lo que dice y déjala en el montón de descartes.
@@ -32,7 +32,7 @@ Después:
 1. Añade tus migas al nido: lo que hay dentro ya nadie lo puede tocar.
 2. Las migas del centro vuelven a la reserva.
 3. Se cancelan los efectos pendientes (Paloma blanca, Estatua, Cable de luz).
-4. Empieza la ronda siguiente: barajad todas las cartas y repartid 7 a cada uno; cada uno elige 5. Tras la quinta ronda, no repartáis.
+4. Empieza la ronda siguiente: barajad todas las cartas y repartid 6 a cada uno; cada uno elige 5. Tras la quinta ronda, no repartáis.
 
 Empieza la nueva ronda quien tenga menos migas. Si hay empate, se cuenta hacia la izquierda empezando por el jugador a la izquierda de quien empezó la anterior; ese jugador va el último.
 

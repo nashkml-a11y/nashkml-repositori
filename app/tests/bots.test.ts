@@ -59,17 +59,16 @@ describe('Rivales automáticos', () => {
     const s = scenario({ hands: [[C.GRIS, C.ESCONDITE, C.ABUELO, C.NINOS, C.MESA, C.GRIS, C.PERRO], [], []] });
     for (const lv of ['normal', 'facil'] as Level[]) for (let k = 0; k < 20; k++) {
       const back = cardsToReturn(s, 0, lv, rng(k)).map(i => s.hands[0][i]);
-      expect(back).toHaveLength(2);
+      expect(back).toHaveLength(1);
       expect(back.every(c => c !== C.GRIS && c !== C.ABUELO && c !== C.MESA)).toBe(true);
     }
-    // normal: de las que no cobran, devuelve las que menos valen (Niños y Perro antes que el Escondite)
-    expect(cardsToReturn(s, 0, 'normal').map(i => s.hands[0][i]).sort()).toEqual([C.NINOS, C.PERRO].sort());
+    // normal: de las que no cobran, devuelve la que menos vale (Niños antes que el Perro o el Escondite)
+    expect(cardsToReturn(s, 0, 'normal').map(i => s.hands[0][i])).toEqual([C.NINOS]);
   });
-  it('si tiene más de 5 de cobrar, devuelve de las de cobrar las que menos valen', async () => {
+  it('si todas son de cobrar, devuelve la que menos vale', async () => {
     const { cardsToReturn } = await import('../src/engine/bots');
-    const s = scenario({ hands: [[C.GRIS, C.ORO, C.ABUELO, C.GAVIOTA, C.MESA, C.BLANCA, C.NINOS], [], []] });
-    const back = cardsToReturn(s, 0, 'normal').map(i => s.hands[0][i]);
-    expect(back).toContain(C.NINOS); expect(back).not.toContain(C.ORO); expect(back).not.toContain(C.ABUELO);
+    const s = scenario({ hands: [[C.GRIS, C.ORO, C.ABUELO, C.GAVIOTA, C.MESA, C.BLANCA], [], []] });
+    expect(cardsToReturn(s, 0, 'normal').map(i => s.hands[0][i])).toEqual([C.GRIS]); // sin migas en el centro, la Paloma gris es la que menos sirve
   });
   it('si pueden jugar, juegan; si no, roban', () => {
     const s = scenario({ hands: [[C.GRIS, C.GRIS], [C.CON_MIGA], [C.CON_MIGA]], deck: [C.CON_MIGA] });

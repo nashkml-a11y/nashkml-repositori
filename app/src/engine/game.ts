@@ -73,7 +73,7 @@ function startRound(c: Ctx, starter: Player) {
   s.starter = starter;
   for (let r = 0; r < DEAL_SIZE; r++) for (const p of orderFrom(s, starter)) s.hands[p].push(s.deck.pop()!);
   c.ev.push({ t: 'deal', round: s.round, starter });
-  // Cada uno se queda 5 y devuelve 2 en secreto al mazo (se decide por orden desde quien abre; nadie ve lo de los demás)
+  // Cada uno se queda 5 y devuelve el resto (1) en secreto al mazo (se decide por orden desde quien abre; nadie ve lo de los demás)
   s.turn = starter;
   const ps = orderFrom(s, starter);
   s.stack = [{ k: 'devolver', ps }]; s.pending = { type: 'devolver', player: ps[0] };
@@ -366,7 +366,7 @@ export function apply(prevState: GameState, a: Action): { state: GameState; even
       if (pd.type !== 'devolver') throw new Error('Ahora no toca devolver cartas');
       const h = s.hands[a.player], ix = [...new Set(a.indices)];
       if (ix.length !== RETURN_COUNT || a.indices.length !== RETURN_COUNT || ix.some(i => !Number.isInteger(i) || i < 0 || i >= h.length))
-        throw new Error(`Tienes que devolver ${RETURN_COUNT} cartas distintas`);
+        throw new Error(RETURN_COUNT === 1 ? 'Tienes que devolver 1 carta' : `Tienes que devolver ${RETURN_COUNT} cartas distintas`);
       const st = s.stack[s.stack.length - 1]; if (st?.k !== 'devolver') throw new Error('Estado inconsistente');
       s.pending = null;
       const back = ix.sort((x, y) => y - x).map(i => h.splice(i, 1)[0]);
@@ -405,9 +405,13 @@ export function legalActions(s: GameState): Action[] {
     case 'discard': return s.hands[pd.player].map((_, index) => ({ type: 'discard', player: pd.player, index }));
     case 'mesa': return [{ type: 'mesa', order: [...pd.players] }];
     case 'devolver': {
+      // Todas las combinaciones de RETURN_COUNT cartas de la mano
       const n = s.hands[pd.player].length, acts: Action[] = [];
-      for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) acts.push({ type: 'devolver', player: pd.player, indices: [i, j] });
-      return acts;
+      const go = (from: number, pick: number[]) => {
+        if (pick.length === RETURN_COUNT) { acts.push({ type: 'devolver', player: pd.player, indices: pick }); return; }
+        for (let i = from; i < n; i++) go(i + 1, [...pick, i]);
+      };
+      go(0, []); return acts;
     }
   }
 }

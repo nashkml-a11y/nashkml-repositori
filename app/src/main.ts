@@ -255,7 +255,7 @@ function openPreview(el: HTMLElement) {
   } else if (waitingHuman && pd?.type === 'discard' && pd.player === 0) { can = true; label = 'Descartar'; }
   else if (waitingHuman && pd?.type === 'devolver' && pd.player === 0) {
     can = true; label = returning.has(el) ? 'Me la quedo' : 'Devolver al mazo';
-    why = `Elige ${RETURN_COUNT} cartas para devolver al mazo (${returning.size}/${RETURN_COUNT}). Nadie verá cuáles.`;
+    why = RETURN_COUNT === 1 ? 'Elige la carta que devuelves al mazo. Nadie verá cuál.' : `Elige ${RETURN_COUNT} cartas para devolver al mazo (${returning.size}/${RETURN_COUNT}). Nadie verá cuáles.`;
   }
   else why = 'Espera a tu turno.';
   $('.pv-why').textContent = why; $('.pv-play').textContent = label; $('.pv-play').hidden = !can;
@@ -292,7 +292,7 @@ function toggleReturn(el: HTMLElement) {
 }
 function returnSheet() {
   const sh = $('#sheet'); const k = returning.size;
-  (sh.querySelector('p') as HTMLElement).innerHTML = `Te quedas 5: <b>elige ${RETURN_COUNT} cartas para devolver al mazo</b> (${k}/${RETURN_COUNT}). Toca una carta para verla.`;
+  (sh.querySelector('p') as HTMLElement).innerHTML = (RETURN_COUNT === 1 ? `Te quedas 5: <b>elige 1 carta para devolver al mazo</b>${k ? ' y confírmalo' : ''}. Toca una carta para verla.` : `Te quedas 5: <b>elige ${RETURN_COUNT} cartas para devolver al mazo</b> (${k}/${RETURN_COUNT}). Toca una carta para verla.`);
   const o = sh.querySelector('.opts') as HTMLElement; o.innerHTML = '';
   const b = document.createElement('button'); b.textContent = '↩ Devolver al mazo'; b.style.background = 'var(--sun)'; b.style.color = 'var(--ink)';
   b.disabled = k !== RETURN_COUNT; b.style.opacity = b.disabled ? '.45' : '1';
@@ -707,7 +707,7 @@ async function dealRound(round: number, starter: Player, after: GameState) {
     await wait(.07);
   }
   await wait(.6);
-  await say(`Cada uno se queda 5 y devuelve ${RETURN_COUNT} al mazo`, 1);
+  await say(RETURN_COUNT === 1 ? 'Cada uno se queda 5 y devuelve 1 al mazo' : `Cada uno se queda 5 y devuelve ${RETURN_COUNT} al mazo`, 1);
 }
 /** Alguien devuelve cartas al mazo (las de los rivales, boca abajo). */
 async function returnCards(p: Player, cards: number[]) {
@@ -978,7 +978,7 @@ async function tutorAsk(pd: NonNullable<GameState['pending']>) {
       return;
     case 'target': return coach('objetivo', 'Esta carta te pide <b>elegir a otro jugador</b>. Toca su nombre abajo.');
     case 'escondite': return coach('escondite', 'Un rival ha jugado una carta que te afecta y tienes el <b>Escondite</b>: si lo usas, no te afecta.');
-    case 'devolver': return coach('devolver', `Te han repartido <b>7 cartas</b>. Quédate con 5: toca una, pulsa «Devolver al mazo» y repite con otra. Nadie verá cuáles devuelves. Consejo: guarda las que te dan migas.`);
+    case 'devolver': return coach('devolver', `Te han repartido <b>${DEAL_SIZE} cartas</b> y te quedas con 5: toca la que no quieras, pulsa «Devolver al mazo» y confirma abajo. Nadie verá cuál devuelves. Consejo: guarda las que te dan migas.`);
     case 'discard': return coach('descartar', 'Elige qué carta <b>descartas</b>: tócala y pulsa «Descartar».');
   }
 }

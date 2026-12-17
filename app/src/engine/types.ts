@@ -37,7 +37,7 @@ export type Action =
   | { type: 'discard'; player: Player; index: number }
   | { type: 'mesa'; order: Player[] }
   | { type: 'draw'; player: Player }
-  | { type: 'devolver'; player: Player; indices: number[] };  // las 2 cartas que devuelve al mazo
+  | { type: 'devolver'; player: Player; indices: number[] };  // las cartas que devuelve al mazo (1)
 
 export type Place = 'reserve' | 'center' | { p: Player };
 

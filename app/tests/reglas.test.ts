@@ -15,11 +15,11 @@ describe('Material', () => {
     expect(rows.length).toBe(24);
     for (const r of rows) { const [id, , copias] = r.split(','); expect(COPIES[+id]).toBe(+copias); }
   });
-  it('reparte 7 cartas a cada uno y empieza eligiendo quien abre', () => {
+  it('reparte 6 cartas a cada uno y empieza eligiendo quien abre', () => {
     for (let n = 3; n <= 6; n++) {
       const { state: s } = newGame({ players: n, seed: n, starter: 1 });
-      expect(s.hands.every(h => h.length === 7)).toBe(true);
-      expect(s.deck.length).toBe(73 - 7 * n);
+      expect(s.hands.every(h => h.length === 6)).toBe(true);
+      expect(s.deck.length).toBe(73 - 6 * n);
       expect(s.pending).toEqual({ type: 'devolver', player: 1 }); expect(s.center).toBe(0);
     }
   });
@@ -454,15 +454,15 @@ describe('Partidas completas al azar', () => {
   }, 180_000);
 });
 
-/** Todos devuelven sus 2 primeras cartas. */
-function allReturn(g: Game) { while (g.s.pending?.type === 'devolver') g.act({ type: 'devolver', player: g.s.pending.player, indices: [0, 1] }); }
+/** Todos devuelven su primera carta. */
+function allReturn(g: Game) { while (g.s.pending?.type === 'devolver') g.act({ type: 'devolver', player: g.s.pending.player, indices: [0] }); }
 
-describe('Elegir mano (7 cartas, te quedas 5)', () => {
-  it('cada uno devuelve 2, por orden desde quien abre; luego se baraja y empieza quien abre', () => {
+describe('Elegir mano (6 cartas, te quedas 5)', () => {
+  it('cada uno devuelve 1, por orden desde quien abre; luego se baraja y empieza quien abre', () => {
     for (let n = 3; n <= 6; n++) {
       const g = new Game(newGame({ players: n, seed: 40 + n, starter: n - 1 }).state);
       const asked: number[] = [];
-      while (g.s.pending?.type === 'devolver') { asked.push(g.s.pending.player); g.act({ type: 'devolver', player: g.s.pending.player, indices: [5, 2] }); }
+      while (g.s.pending?.type === 'devolver') { asked.push(g.s.pending.player); g.act({ type: 'devolver', player: g.s.pending.player, indices: [5] }); }
       expect(asked).toEqual(orderFrom(g.s, n - 1));
       expect(g.s.hands.every(h => h.length === 5)).toBe(true);
       expect(g.s.deck.length).toBe(73 - 5 * n);
@@ -474,26 +474,26 @@ describe('Elegir mano (7 cartas, te quedas 5)', () => {
   it('las cartas devueltas son las elegidas y vuelven al mazo', () => {
     const g = new Game(newGame({ players: 3, seed: 5, starter: 0 }).state);
     const h = [...g.s.hands[0]];
-    g.act({ type: 'devolver', player: 0, indices: [1, 4] });
-    expect(g.s.hands[0]).toEqual(h.filter((_, i) => i !== 1 && i !== 4));
+    g.act({ type: 'devolver', player: 0, indices: [4] });
+    expect(g.s.hands[0]).toEqual(h.filter((_, i) => i !== 4));
     const e = g.events.find(x => x.t === 'devolver') as Extract<GameEvent, { t: 'devolver' }>;
-    expect([...e.cards].sort()).toEqual([h[1], h[4]].sort());
+    expect(e.cards).toEqual([h[4]]);
   });
-  it('hay que devolver exactamente 2 cartas distintas', () => {
+  it('hay que devolver exactamente 1 carta', () => {
     const { state: s } = newGame({ players: 3, seed: 5, starter: 0 });
-    expect(() => apply(s, { type: 'devolver', player: 0, indices: [1] })).toThrow();
+    expect(() => apply(s, { type: 'devolver', player: 0, indices: [] })).toThrow();
     expect(() => apply(s, { type: 'devolver', player: 0, indices: [1, 1] })).toThrow();
-    expect(() => apply(s, { type: 'devolver', player: 0, indices: [1, 2, 3] })).toThrow();
-    expect(() => apply(s, { type: 'devolver', player: 0, indices: [1, 9] })).toThrow();
-    expect(() => apply(s, { type: 'devolver', player: 1, indices: [0, 1] })).toThrow();
+    expect(() => apply(s, { type: 'devolver', player: 0, indices: [1, 2] })).toThrow();
+    expect(() => apply(s, { type: 'devolver', player: 0, indices: [9] })).toThrow();
+    expect(() => apply(s, { type: 'devolver', player: 1, indices: [0] })).toThrow();
   });
   it('en secreto: los demás no ven qué cartas devuelve', () => {
     const g = new Game(newGame({ players: 3, seed: 5, starter: 0 }).state);
-    const ev = g.act({ type: 'devolver', player: 0, indices: [0, 1] });
+    const ev = g.act({ type: 'devolver', player: 0, indices: [0] });
     const mine = eventsFor(ev, 0).find(x => x.t === 'devolver') as Extract<GameEvent, { t: 'devolver' }>;
     const theirs = eventsFor(ev, 1).find(x => x.t === 'devolver') as Extract<GameEvent, { t: 'devolver' }>;
     expect(mine.cards.every(c => c > 0)).toBe(true);
-    expect(theirs.cards).toEqual([0, 0]);
+    expect(theirs.cards).toEqual([0]);
   });
   it('se repite en cada ronda', () => {
     const g = new Game(newGame({ players: 3, seed: 9, starter: 0 }).state);
@@ -506,7 +506,7 @@ describe('Elegir mano (7 cartas, te quedas 5)', () => {
     }
     expect(g.s.round).toBe(2);
     expect(g.s.pending?.type).toBe('devolver');
-    expect(g.s.hands.every(h => h.length === 7)).toBe(true);
+    expect(g.s.hands.every(h => h.length === 6)).toBe(true);
   });
 });
 
