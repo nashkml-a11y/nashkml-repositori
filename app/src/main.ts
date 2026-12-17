@@ -101,7 +101,7 @@ function refresh(bumpSeat = -1, bumpCenter = false) {
   pile?.set(disp.center, bumpCenter);
   deck.set(disp.deck);
   $('#round b').textContent = String(disp.round);
-  $('#turn').textContent = G?.pending?.type === 'devolver' ? 'Elegid vuestras 5 cartas' : disp.turn < 0 ? '' : disp.turn === 0 ? 'Tu turno' : `Turno de ${who(disp.turn)}`;
+  $('#turn').textContent = G?.pending?.type === 'devolver' ? 'Elegid 5 cartas' : disp.turn < 0 ? '' : disp.turn === 0 ? 'Tu turno' : `Turno de ${who(disp.turn)}`;
 }
 function placeLabels() {
   if (!labels.length) return;
@@ -150,17 +150,59 @@ function slotRect(i: number, n: number) {
 }
 function layoutHand(animate = true) {
   const els = handEls();
+  if (focused && !focused.isConnected) focused = null;
   els.forEach((el, i) => {
+    if (el === focused) return placeFocused(el, animate ? .2 : 0);
     const r = slotRect(i, els.length);
-    gsap.to(el, { x: r.cx - innerWidth / 2 - r.w / 2, y: 0, rotation: r.rot, duration: animate ? .35 : 0, ease: 'back.out(1.6)' });
+    gsap.to(el, { x: r.cx - innerWidth / 2 - r.w / 2, y: 0, rotation: r.rot, scale: 1, duration: animate ? .35 : 0, ease: 'back.out(1.6)' });
     el.style.zIndex = String(i);
   });
   markHand();
 }
+
+// ---------- Lupa: al pasar el ratón o mantener pulsada una carta se agranda un poco; al soltar (o tocar), se abre en grande ----------
+const LUPA = 1.45;
+let focused: HTMLElement | null = null, pressing = false;
+function placeFocused(el: HTMLElement, dur = .15) {
+  const els = handEls(); const r = slotRect(els.indexOf(el), els.length);
+  const half = r.w * LUPA / 2, cx = Math.min(Math.max(r.cx, half + 6), innerWidth - half - 6);
+  el.style.zIndex = '60';
+  gsap.to(el, { x: cx - innerWidth / 2 - r.w / 2, y: -10, rotation: 0, scale: LUPA, duration: dur, ease: 'power2.out', overwrite: 'auto' });
+}
+function focusCard(el: HTMLElement | null) {
+  if (el === focused) return;
+  const prev = focused; focused = el;
+  if (prev && prev.isConnected) {
+    const els = handEls(), i = els.indexOf(prev), r = slotRect(i, els.length);
+    prev.style.zIndex = String(i);
+    gsap.to(prev, { x: r.cx - innerWidth / 2 - r.w / 2, y: 0, rotation: r.rot, scale: 1, duration: .18, ease: 'power2.out', overwrite: 'auto' });
+  }
+  $('#hand').classList.toggle('lupa', !!el); // por encima de avisos y paneles mientras se agranda
+  if (el) { placeFocused(el); sfx.flip(); }
+}
+const cardAt = (x: number, y: number) => (document.elementFromPoint(x, y)?.closest('#hand .hc') as HTMLElement | null) ?? null;
+function setupHandLupa() {
+  const hand = $('#hand');
+  hand.addEventListener('pointerdown', e => {
+    const el = (e.target as HTMLElement).closest('.hc') as HTMLElement | null; if (!el) return;
+    (e.target as Element).releasePointerCapture?.(e.pointerId); // que el dedo pueda pasar de una carta a otra
+    pressing = true; focusCard(el);
+  });
+  addEventListener('pointermove', e => {
+    if (pressing) { const el = cardAt(e.clientX, e.clientY); if (el) focusCard(el); }
+    else if (e.pointerType === 'mouse') focusCard(cardAt(e.clientX, e.clientY));
+  });
+  addEventListener('pointerup', e => {
+    if (!pressing) return; pressing = false;
+    const el = cardAt(e.clientX, e.clientY) ?? focused;
+    if (e.pointerType !== 'mouse') focusCard(null);
+    if (el) openPreview(el);
+  });
+  addEventListener('pointercancel', () => { pressing = false; focusCard(null); });
+}
 function addHandCard(id: number, at?: number) {
   const el = document.createElement('div'); el.className = 'hc'; el.dataset.id = String(id);
-  el.innerHTML = `<img src="${faces.get(id)!.url}" alt="${esc(nm(id))}">`;
-  el.onclick = () => openPreview(el);
+  el.innerHTML = `<img src="${faces.get(id)!.url}" alt="${esc(nm(id))}" draggable="false">`;
   const box = $('#hand'); const ref = at !== undefined ? handEls()[at] : undefined;
   if (ref) box.insertBefore(el, ref); else box.append(el);
   return el;
@@ -193,21 +235,21 @@ function whyNot(id: number): string {
   return '';
 }
 function openPreview(el: HTMLElement) {
+  focusCard(null);
   const id = +el.dataset.id!; previewEl = el; const i = handEls().indexOf(el);
   const pv = $('#preview'); (pv.querySelector('img') as HTMLImageElement).src = faces.get(id)!.url;
-  const pd = G.pending; let why = ''; let label = 'Jugar'; let can = false; let swap = false;
+  const pd = G.pending; let why = ''; let label = 'Jugar'; let can = false;
   if (waitingHuman && pd?.type === 'turn' && pd.player === 0) {
-    if (pd.mustChange) why = 'No puedes jugar ninguna carta: tienes que cambiar una (la descartas sin efecto y robas otra).';
-    else if (!pd.playable.includes(i)) why = (whyNot(id) || 'Ahora no puedes jugar esta carta.') + ' Puedes cambiarla: la descartas sin efecto y robas otra.';
-    else { can = true; why = '«Cambiar»: la descartas sin que haga nada y robas otra.'; }
-    swap = pd.canChange;
+    if (pd.mustDraw) why = 'No puedes jugar ninguna carta: toca el mazo para robar.';
+    else if (!pd.playable.includes(i)) why = whyNot(id) || 'Ahora no puedes jugar esta carta.';
+    else can = true;
   } else if (waitingHuman && pd?.type === 'discard' && pd.player === 0) { can = true; label = 'Descartar'; }
   else if (waitingHuman && pd?.type === 'devolver' && pd.player === 0) {
     can = true; label = returning.has(el) ? 'Me la quedo' : 'Devolver al mazo';
     why = `Elige ${RETURN_COUNT} cartas para devolver al mazo (${returning.size}/${RETURN_COUNT}). Nadie verá cuáles.`;
   }
   else why = 'Espera a tu turno.';
-  $('.pv-why').textContent = why; $('.pv-play').textContent = label; $('.pv-play').hidden = !can; $('.pv-swap').hidden = !swap;
+  $('.pv-why').textContent = why; $('.pv-play').textContent = label; $('.pv-play').hidden = !can;
   pv.hidden = false; sfx.flip();
   gsap.fromTo('.pv-card', { scale: .6, y: 120, opacity: 0 }, { scale: 1, y: 0, opacity: 1, duration: .3, ease: 'back.out(1.7)' });
 }
@@ -219,10 +261,18 @@ $('.pv-play').onclick = () => {
   else if (pd.type === 'discard') humanAct({ type: 'discard', player: 0, index: i });
   else if (pd.type === 'devolver') { toggleReturn(el); $('#preview').hidden = true; previewEl = null; }
 };
-$('.pv-swap').onclick = () => {
-  const el = previewEl; const pd = G.pending; if (!el || !waitingHuman || pd?.type !== 'turn' || !pd.canChange) return;
-  humanAct({ type: 'cambiar', player: 0, index: handEls().indexOf(el) });
-};
+
+// Si no puedes jugar ninguna carta, tocas el mazo para robar
+function setupDeckPicking(canvas: HTMLCanvasElement) {
+  const ray = new THREE.Raycaster(); const v = new THREE.Vector2();
+  canvas.addEventListener('pointerup', e => {
+    if (canvas.dataset.dragged) { delete canvas.dataset.dragged; return; }
+    const pd = G?.pending;
+    if (!waitingHuman || pd?.type !== 'turn' || !pd.mustDraw) return;
+    v.set(e.clientX / innerWidth * 2 - 1, -(e.clientY / innerHeight) * 2 + 1); ray.setFromCamera(v, stage.camera);
+    if (ray.intersectObjects([deck.group, deckGlow], true).length) humanAct({ type: 'draw', player: 0 });
+  });
+}
 
 // ---------- Elegir mano: devolver 2 de las 7 ----------
 const returning = new Set<HTMLElement>();
@@ -558,15 +608,6 @@ async function animateOne(e: GameEvent, after: GameState) {
     case 'botin': return botinGordo(e.p);
     case 'devolver': return returnCards(e.p, e.cards);
     case 'barajar': return shuffleDeck();
-    case 'cambiar': {
-      disp.cards[e.p]--;
-      if (e.p !== 0) await hop(e.p);
-      const c = fromHand(e.p, e.card); refresh(); sfx.whoosh();
-      say(e.p === 0 ? 'Cambias una carta' : `${who(e.p)} cambia una carta`, .8);
-      await fly(c.group, { p: c.group.position.clone().setY(1.3), q: camQ(stage, true), s: .9 }, .35, 0);
-      await wait(.35 * speed);
-      return toDiscard(c);
-    }
     case 'protect': disp.blanca[e.p] = true; shield(e.p, true); refresh(); return say(e.p === 0 ? '¡Estás protegida hasta tu turno!' : `${who(e.p)} está protegida`, .8);
     case 'estatua': disp.estatua.push(e.p); refresh(); stage.focusOn(seatPos(e.p).setY(.3), .9, .75); return say('¡Nadie puede jugar Palomas grises ni con miga!', 1.2);
     case 'cable': disp.cable[e.p] = true; refresh(); return say(e.p === 0 ? 'En tu próximo turno no podrás jugar Palomas' : `${who(e.p)} no podrá jugar Palomas en su turno`, 1);
@@ -731,7 +772,8 @@ async function askHuman(): Promise<Action> {
     cancelAsk = () => { waitingHuman = false; resolveHuman = null; cancelAsk = null; $('#preview').hidden = true; $('#sheet').hidden = true; hint(''); deckGlow.visible = false; res(null as unknown as Action); };
     switch (pd.type) {
       case 'turn':
-        hint(pd.mustChange ? 'No puedes jugar ninguna: toca una carta y pulsa «Cambiar»' : 'Tu turno: toca una carta para jugarla o cambiarla');
+        if (pd.mustDraw) { hint('No puedes jugar ninguna carta: toca el mazo para robar'); deckGlow.visible = true; }
+        else hint('Tu turno: toca una carta para verla y jugarla');
         break;
       case 'target': {
         const sh = $('#sheet'); (sh.querySelector('p') as HTMLElement).textContent = `${nm(pd.card)}: elige a otro jugador`;
@@ -863,6 +905,7 @@ async function boot() {
   pile = new CrumbPile(stage.scene, CENTER.clone().add(new THREE.Vector3(0, .01, -.22)));
   stage.setupSeats(ALL_NAMES.slice(0, 4)); deck.set(73);
   stage.onFrame.push(() => placeLabels());
+  setupDeckPicking(canvas); setupHandLupa();
   addEventListener('resize', () => layoutHand(false));
   (window as unknown as { __amigas: unknown }).__amigas = { state: () => G, deckXY: () => stage.worldToScreen(DECK_POS.clone().setY(.1)), waiting: () => waitingHuman, auto: () => { const a = chooseAction(G, 'normal'); if (a) humanAct(a); },
     fx: { pile: (n: number) => { disp.center = n; refresh(); }, botin: botinGordo, gull: gullArrive, poop: poopOn, caca: poopCenter, dog: (t: Player) => dogSteal(t, G.hands[t][0]), rain: rainStart, endRain } };
@@ -921,8 +964,8 @@ async function tutorAsk(pd: NonNullable<GameState['pending']>) {
   switch (pd.type) {
     case 'turn':
       await coach('mano', `Abajo están <b>tus cartas</b>. Toca una para verla en grande y jugarla. El color del nombre te dice para qué sirve:${chips}`);
-      await coach('reglas', 'En tu turno <b>juegas una carta</b> o <b>cambias una</b>. Las que salen apagadas no se pueden jugar ahora: tócalas y te digo por qué. Arrastra el dedo para girar la mesa; doble toque para volver.');
-      await coach('cambiar', 'En tu turno, en vez de jugar, puedes <b>cambiar</b> una carta: la descartas sin que haga nada y robas otra. Si no puedes jugar ninguna, tienes que cambiar. Toca la carta y pulsa «Cambiar».');
+      await coach('reglas', 'En tu turno <b>tienes que jugar una carta</b> si puedes. Las que salen apagadas no se pueden jugar ahora: tócalas y te digo por qué. Arrastra el dedo para girar la mesa; doble toque para volver.');
+      if (pd.mustDraw) await coach('robar', 'Ahora no puedes jugar ninguna carta: <b>toca el mazo</b> para robar una y pasa el turno.');
       return;
     case 'target': return coach('objetivo', 'Esta carta te pide <b>elegir a otro jugador</b>. Toca su nombre abajo.');
     case 'escondite': return coach('escondite', 'Un rival ha jugado una carta que te afecta y tienes el <b>Escondite</b>: si lo usas, no te afecta.');

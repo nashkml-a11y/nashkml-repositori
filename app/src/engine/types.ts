@@ -23,7 +23,7 @@ export type Step =
 
 /** Decisión que la partida espera de alguien. */
 export type Pending =
-  | { type: 'turn'; player: Player; playable: number[]; mustChange: boolean; canChange: boolean }
+  | { type: 'turn'; player: Player; playable: number[]; mustDraw: boolean }
   | { type: 'target'; player: Player; card: CardId; options: Player[] }
   | { type: 'escondite'; player: Player; card: CardId; by: Player }
   | { type: 'discard'; player: Player; reason: 'lluvia' | 'charco' }
@@ -36,8 +36,8 @@ export type Action =
   | { type: 'escondite'; player: Player; use: boolean }
   | { type: 'discard'; player: Player; index: number }
   | { type: 'mesa'; order: Player[] }
-  | { type: 'devolver'; player: Player; indices: number[] }   // las 2 cartas que devuelve al mazo
-  | { type: 'cambiar'; player: Player; index: number };     // descarta sin efecto y roba 1
+  | { type: 'draw'; player: Player }
+  | { type: 'devolver'; player: Player; indices: number[] };  // las 2 cartas que devuelve al mazo
 
 export type Place = 'reserve' | 'center' | { p: Player };
 
@@ -53,7 +53,6 @@ export type GameEvent =
   | { t: 'botin'; p: Player; n: number }
   | { t: 'devolver'; p: Player; cards: CardId[] }   // secreto: los demás solo ven cuántas
   | { t: 'barajar' }
-  | { t: 'cambiar'; p: Player; card: CardId }
   | { t: 'protect'; p: Player }
   | { t: 'estatua'; p: Player }
   | { t: 'cable'; p: Player }

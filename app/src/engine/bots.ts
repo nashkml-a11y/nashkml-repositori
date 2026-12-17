@@ -16,26 +16,17 @@ export function reactionTime(level: Level, r: Rand = Math.random) {
 export function chooseAction(state: GameState, level: Level, r: Rand = Math.random): Action | null {
   const pd = state.pending; if (!pd || pd.type === 'mesa') return null;
   const me = pd.player; const s = viewFor(state, me);
-  // Estas dos decisiones siguen el mismo criterio en los dos niveles (el fácil, con más azar)
+  // Elegir mano sigue el mismo criterio en los dos niveles (el fácil, con más azar)
   if (pd.type === 'devolver') return { type: 'devolver', player: me, indices: cardsToReturn(s, me, level, r) };
-  if (pd.type === 'turn') {
-    const h = s.hands[me];
-    const vals = pd.playable.map(i => ({ i, v: cardValue(s, me, h[i], h) }));
-    // Cambia (descarta sin efecto y roba 1) cuando ninguna jugada le beneficia o no puede jugar ninguna
-    if (pd.canChange && (pd.mustChange || vals.every(x => x.v <= 0))) {
-      let worst = 0;
-      if (level === 'facil') worst = Math.floor(r() * h.length);
-      else h.forEach((c, i) => { if (keepValue(s, me, c) < keepValue(s, me, h[worst])) worst = i; });
-      return { type: 'cambiar', player: me, index: worst };
-    }
-    if (level === 'facil') return { type: 'play', player: me, index: pick(pd.playable, r) };
-    let best = vals[0].i, bestV = -Infinity;
-    for (const { i, v } of vals) { const w = v + r() * 0.05; if (w > bestV) { bestV = w; best = i; } }
-    return { type: 'play', player: me, index: best };
-  }
   const acts = legalActions(state);
   if (level === 'facil' || acts.length === 1) return pick(acts, r);
   switch (pd.type) {
+    case 'turn': {
+      if (pd.mustDraw) return acts[0];
+      const h = s.hands[me]; let best = pd.playable[0], bestV = -Infinity;
+      for (const i of pd.playable) { const v = cardValue(s, me, h[i], h) + r() * 0.05; if (v > bestV) { bestV = v; best = i; } }
+      return { type: 'play', player: me, index: best };
+    }
     case 'target': return { type: 'target', player: me, target: bestTarget(s, me, pd.card, pd.options) };
     case 'escondite': return { type: 'escondite', player: me, use: worthHiding(s, me, pd.card) };
     case 'discard': {

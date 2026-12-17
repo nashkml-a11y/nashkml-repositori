@@ -58,8 +58,8 @@ export function canPlay(s: GameState, p: Player, card: CardId): boolean {
 function turnPending(s: GameState): Pending {
   const p = s.turn;
   const playable = s.hands[p].map((c, i) => (canPlay(s, p, c) ? i : -1)).filter(i => i >= 0);
-  // En su turno siempre juega una carta o cambia una (la descarta sin efecto y roba 1). Si no puede jugar ninguna, debe cambiar.
-  return { type: 'turn', player: p, playable, mustChange: playable.length === 0, canChange: s.hands[p].length > 0 };
+  // Si puede jugar una carta, debe jugarla; solo si no puede, roba 1
+  return { type: 'turn', player: p, playable, mustDraw: playable.length === 0 };
 }
 
 // ---------- Rondas y turnos ----------
@@ -323,6 +323,14 @@ export function apply(prevState: GameState, a: Action): { state: GameState; even
       s.stack.push({ k: 'effect', card, by: a.player, loro: false, origin: a.player });
       run(c); break;
     }
+    case 'draw': {
+      if (pd.type !== 'turn' || !pd.mustDraw) throw new Error('Si puedes jugar una carta, tienes que jugarla');
+      s.pending = null;
+      drawCards(c, a.player, 1);
+      s.lastTurnCard[a.player] = null;
+      if (s.deckOut) endRound(c, null); else beginTurn(c, next(s, a.player));
+      break;
+    }
     case 'target': {
       if (pd.type !== 'target' || !pd.options.includes(a.target)) throw new Error('No puedes elegir a ese jugador');
       const st = s.stack.pop()!; if (st.k !== 'target') throw new Error('Estado inconsistente');
@@ -369,17 +377,6 @@ export function apply(prevState: GameState, a: Action): { state: GameState; even
       else { s.stack.pop(); shuffle(s, s.deck); c.ev.push({ t: 'barajar' }); beginTurn(c, s.starter); }
       break;
     }
-    case 'cambiar': {
-      if (pd.type !== 'turn' || !pd.canChange) throw new Error('Ahora no puedes cambiar una carta');
-      if (!Number.isInteger(a.index) || a.index < 0 || a.index >= s.hands[a.player].length) throw new Error('Carta inexistente');
-      s.pending = null;
-      const [card] = s.hands[a.player].splice(a.index, 1); s.discard.push(card);
-      c.ev.push({ t: 'cambiar', p: a.player, card });
-      drawCards(c, a.player, 1);
-      s.lastTurnCard[a.player] = null; // no ha jugado carta: el Loro no tiene nada que copiar
-      if (s.deckOut || s.deck.length === 0) endRound(c, null); else beginTurn(c, next(s, a.player));
-      break;
-    }
     case 'mesa': {
       if (pd.type !== 'mesa') throw new Error('No se espera la Mesa');
       const ok = a.order.length === s.n && new Set(a.order).size === s.n && a.order.every(p => p >= 0 && p < s.n);
@@ -402,11 +399,7 @@ export function _refreshTurn(s: GameState) { s.pending = turnPending(s); }
 export function legalActions(s: GameState): Action[] {
   const pd = s.pending; if (!pd || s.over) return [];
   switch (pd.type) {
-    case 'turn': {
-      const acts: Action[] = pd.playable.map(index => ({ type: 'play', player: pd.player, index }));
-      if (pd.canChange) s.hands[pd.player].forEach((_, index) => acts.push({ type: 'cambiar', player: pd.player, index }));
-      return acts;
-    }
+    case 'turn': return pd.mustDraw ? [{ type: 'draw', player: pd.player }] : pd.playable.map(index => ({ type: 'play', player: pd.player, index }));
     case 'target': return pd.options.map(target => ({ type: 'target', player: pd.player, target }));
     case 'escondite': return [{ type: 'escondite', player: pd.player, use: true }, { type: 'escondite', player: pd.player, use: false }];
     case 'discard': return s.hands[pd.player].map((_, index) => ({ type: 'discard', player: pd.player, index }));

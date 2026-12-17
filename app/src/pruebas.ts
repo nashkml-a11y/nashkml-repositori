@@ -36,7 +36,7 @@ button.pri{background:var(--acc);color:#1b2a3a}button:disabled{opacity:.4}
 // ---------- Textos de lo que pasa ----------
 const fromTxt = (pl: Place) => pl === 'reserve' ? 'de la reserva' : pl === 'center' ? 'del centro' : pl.p === 0 ? 'tuya' : `de ${who(pl.p)}`;
 const toTxt = (pl: Place) => pl === 'reserve' ? 'a la reserva' : pl === 'center' ? 'al centro' : pl.p === 0 ? 'para ti' : `para ${who(pl.p)}`;
-let picked: number[] = [], swapMode = false;
+let picked: number[] = [];
 function describe(e: GameEvent): string | null {
   switch (e.t) {
     case 'deal': shownCenter = 0; return `— Ronda ${e.round}. Empieza ${who(e.starter)}. —`;
@@ -48,7 +48,6 @@ function describe(e: GameEvent): string | null {
     case 'deckOut': return 'Se ha acabado el mazo.';
     case 'devolver': return e.p === 0 ? `Devuelves al mazo: ${e.cards.map(nm).join(', ')}.` : `${who(e.p)} devuelve ${e.cards.length} cartas al mazo.`;
     case 'barajar': return 'Se baraja el mazo.';
-    case 'cambiar': return e.p === 0 ? `Cambias ${nm(e.card)}: la descartas sin efecto.` : `${who(e.p)} cambia ${nm(e.card)}: la descarta sin efecto.`;
     case 'botin': return e.p === 0 ? `¡Botín gordo! Había ${e.n} migas: coges 2 más de la reserva.` : `¡Botín gordo! Había ${e.n} migas: ${who(e.p)} coge 2 más de la reserva.`;
     case 'migas': {
       if (e.from === 'center') shownCenter -= e.n; if (e.to === 'center') shownCenter += e.n;
@@ -104,16 +103,14 @@ function render() {
   const myTurn = pd?.type === 'turn' && pd.player === 0;
   const discarding = pd?.type === 'discard' && pd.player === 0;
   const returningNow = pd?.type === 'devolver' && pd.player === 0;
-  const swapping = myTurn && (swapMode || pd.mustChange) && pd.canChange;
   $('#hand').innerHTML = s.hands[0].map((c, i) => {
-    const ok = (myTurn && (pd.playable.includes(i) || swapping)) || discarding || returningNow;
+    const ok = (myTurn && pd.playable.includes(i)) || discarding || returningNow;
     const why = myTurn && !ok ? (c === C.GRIS && s.center < 2 && !s.estatua.length && !s.cableNow ? ' · necesita 2 migas en el centro' : !canPlay(s, 0, c) ? ' · bloqueada' : '') : '';
     return `<button class="hc ${ok ? 'ok' : ''} ${returningNow && picked.includes(i) ? 'sel' : ''}" data-i="${i}" ${ok && !busy ? '' : 'disabled'}><b>${esc(nm(c))}</b><small>${esc(card(c).efecto)}${why}</small></button>`;
   }).join('');
   document.querySelectorAll<HTMLButtonElement>('#hand .hc').forEach(b => b.onclick = () => {
     const i = +b.dataset.i!;
     if (returningNow) { picked = picked.includes(i) ? picked.filter(x => x !== i) : [...picked, i].slice(-2); render(); return; }
-    if (swapping) { swapMode = false; act({ type: 'cambiar', player: 0, index: i }); return; }
     act(discarding ? { type: 'discard', player: 0, index: i } : { type: 'play', player: 0, index: i });
   });
   renderAsk();
@@ -125,8 +122,10 @@ function renderAsk() {
   if (paused) { a.innerHTML = `<div class="box"><b>Fin de la ronda.</b> Las migas de delante pasan al nido.<div class="row"><button class="pri" id="cont">Siguiente ronda</button></div></div>`; $('#cont').onclick = () => { paused = false; render(); loop(); }; return; }
   if (!pd || busy) { a.innerHTML = ''; return; }
   if (pd.type === 'turn' && pd.player === 0) {
-    a.innerHTML = `<div class="box">${pd.mustChange ? 'No puedes jugar ninguna: tienes que cambiar una. ' : ''}${swapMode || pd.mustChange ? 'Toca la carta que quieres <b>cambiar</b> (se descarta sin efecto y robas 1).' : 'Tu turno: toca una carta para jugarla.'}${pd.canChange && !pd.mustChange ? `<div class="row"><button id="swp">${swapMode ? 'No, mejor juego' : '🔄 Cambiar una carta'}</button></div>` : ''}</div>`;
-    if (pd.canChange && !pd.mustChange) $('#swp').onclick = () => { swapMode = !swapMode; render(); };
+    a.innerHTML = pd.mustDraw
+      ? `<div class="box">No puedes jugar ninguna carta.<div class="row"><button class="pri" id="drw">Robar 1 carta</button></div></div>`
+      : `<div class="box">Tu turno: toca una carta para jugarla.</div>`;
+    if (pd.mustDraw) $('#drw').onclick = () => act({ type: 'draw', player: 0 });
   } else if (pd.type === 'target' && pd.player === 0) {
     a.innerHTML = `<div class="box">${esc(nm(pd.card))}: elige a otro jugador.<div class="row">${pd.options.map(o => `<button class="pri" data-t="${o}">${who(o)}</button>`).join('')}</div></div>`;
     a.querySelectorAll<HTMLButtonElement>('[data-t]').forEach(b => b.onclick = () => act({ type: 'target', player: 0, target: +b.dataset.t! }));

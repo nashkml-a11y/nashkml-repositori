@@ -27,8 +27,7 @@ export class Game {
     if (i < 0) throw new Error(`El jugador ${p} no tiene la carta ${card}`);
     return this.act({ type: 'play', player: p, index: i });
   }
-  /** Cambia una carta: la descarta sin efecto y roba 1. */
-  cambiar(p: Player, index = 0) { return this.act({ type: 'cambiar', player: p, index }); }
+  draw(p: Player) { return this.act({ type: 'draw', player: p }); }
   target(p: Player, t: Player) { return this.act({ type: 'target', player: p, target: t }); }
   escondite(p: Player, use: boolean) { return this.act({ type: 'escondite', player: p, use }); }
   discard(p: Player, card: number) { return this.act({ type: 'discard', player: p, index: this.s.hands[p].indexOf(card) }); }
