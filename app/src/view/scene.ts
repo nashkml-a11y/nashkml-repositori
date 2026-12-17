@@ -202,7 +202,7 @@ export class Stage {
     // Ajusta la distancia para que quepa el ancho de la mesa también en vertical
     const vf = THREE.MathUtils.degToRad(this.camera.fov / 2);
     const hTan = Math.tan(vf) * this.camera.aspect;
-    this.rig.dist = THREE.MathUtils.clamp(Math.max((TABLE.rx + .45) / hTan, (TABLE.rz + 1.5) / Math.tan(vf)), 7, 20);
+    this.rig.dist = THREE.MathUtils.clamp(Math.max((TABLE.rx + .95) / hTan, (TABLE.rz + 1.5) / Math.tan(vf)), 7, 20);
     this.camera.updateProjectionMatrix();
   }
 

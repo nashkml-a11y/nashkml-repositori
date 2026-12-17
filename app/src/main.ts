@@ -70,13 +70,16 @@ let G: GameState; let N = 4; let NAMES: string[] = []; let LEVEL: Level = 'norma
 const who = (p: Player) => NAMES[p];
 
 // ---------- Etiquetas sobre la mesa ----------
-const labels: HTMLElement[] = []; let centerLabel: HTMLElement;
+const labels: HTMLElement[] = [], nameEls: HTMLElement[] = []; let centerLabel: HTMLElement;
 function buildLabels() {
   const box = $('#labels'); box.innerHTML = ''; labels.length = 0;
   stage.seats.forEach((s, i) => {
     const d = document.createElement('div'); d.className = i === 0 ? 'seat me' : 'seat rival'; d.style.setProperty('--c', s.color);
-    d.innerHTML = `<div class="name" style="background:${s.color}">${esc(s.name)}</div><div class="chip"></div><div class="tags"></div>`;
+    const nameHTML = `<div class="name" style="background:${s.color}">${esc(s.name)}</div>`;
+    d.innerHTML = `${i === 0 ? nameHTML : ''}<div class="chip"></div><div class="tags"></div>`;
     box.append(d); labels[i] = d;
+    // Rivales: el nombre va aparte, encima de la cabeza de su paloma
+    if (i > 0) { const n = document.createElement('div'); n.className = 'seat nm'; n.style.setProperty('--c', s.color); n.innerHTML = nameHTML; box.append(n); nameEls[i] = n; }
   });
   centerLabel = document.createElement('div'); centerLabel.className = 'seat';
   centerLabel.innerHTML = `<div class="chip center-chip"></div>`; box.append(centerLabel);
@@ -89,7 +92,7 @@ function refresh(bumpSeat = -1, bumpCenter = false) {
     const c = labels[i].querySelector('.chip') as HTMLElement;
     c.innerHTML = chipHTML(disp.front[i], disp.nest[i], i === 0 ? undefined : disp.cards[i]);
     if (i === bumpSeat) { c.classList.remove('bump'); void c.offsetWidth; c.classList.add('bump'); }
-    labels[i].classList.toggle('active', disp.turn === i);
+    (nameEls[i] ?? labels[i]).classList.toggle('active', disp.turn === i);
     const tags = [disp.blanca[i] && '<span class="tag bl">Protegida</span>', disp.estatua.includes(i) && '<span class="tag es">Estatua</span>', disp.cable[i] && '<span class="tag ca">Cable</span>'].filter(Boolean);
     (labels[i].querySelector('.tags') as HTMLElement).innerHTML = tags.join('');
   }
@@ -103,24 +106,30 @@ function refresh(bumpSeat = -1, bumpCenter = false) {
 function placeLabels() {
   if (!labels.length) return;
   const handTop = innerHeight - $('#hand').offsetHeight;
-  const pos: { x: number; y: number; w: number; h: number }[] = [];
+  type Box = { el: HTMLElement; x: number; y: number; w: number; h: number };
+  const chips: Box[] = [], names: Box[] = [];
+  const box = (el: HTMLElement, x: number, y: number): Box => { const w = el.offsetWidth, h = el.offsetHeight; return { el, x: THREE.MathUtils.clamp(x, w / 2 + 4, innerWidth - w / 2 - 4), y, w, h }; };
   stage.seats.forEach((s, i) => {
-    let x: number, y: number;
     if (i === 0) { // mi etiqueta: dentro de mi nido, sin tapar la mano
-      const c = stage.worldToScreen(s.nest.position.clone().setY(.3)), h = labels[i].offsetHeight;
-      x = c.x; y = Math.min(c.y, handTop - h / 2 - 6);
-    } else { // rivales: justo delante de su nido (debajo de su paloma), con un piquito que la señala
-      const p = stage.worldToScreen(s.nest.position.clone().add(new THREE.Vector3(0, .1, .62))), w = labels[i].offsetWidth, h = labels[i].offsetHeight;
-      x = THREE.MathUtils.clamp(p.x, w / 2 + 4, innerWidth - w / 2 - 4); y = p.y + h / 2;
+      const c = stage.worldToScreen(s.nest.position.clone().setY(.3)), b = box(labels[0], c.x, 0);
+      b.y = Math.min(c.y, handTop - b.h / 2 - 6); chips.push(b); return;
     }
-    pos[i] = { x, y, w: labels[i].offsetWidth, h: labels[i].offsetHeight };
+    // Rivales: migas/nido/cartas en el borde delantero del nido, justo debajo de la paloma…
+    const f = stage.worldToScreen(s.nest.position.clone().add(new THREE.Vector3(0, .3, .5))), b = box(labels[i], f.x, 0);
+    b.y = f.y; chips.push(b);
+    // …y el nombre encima de su cabeza
+    const top = s.pigeon ? s.pigeon.localToWorld(new THREE.Vector3(0, .9, .3)) : s.nest.position.clone().setY(1.3);
+    const hd = stage.worldToScreen(top), n = box(nameEls[i], hd.x, 0);
+    n.y = hd.y - n.h / 2 - 6; names.push(n);
   });
-  // Si dos etiquetas de rivales se pisan, la de más abajo baja
-  for (let it = 0; it < 4; it++) for (let a = 1; a < pos.length; a++) for (let b = 1; b < pos.length; b++) {
-    const A = pos[a], B = pos[b]; if (a === b || A.y > B.y) continue;
-    if (Math.abs(A.x - B.x) < (A.w + B.w) / 2 + 4 && B.y - A.y < (A.h + B.h) / 2 + 4) B.y = A.y + (A.h + B.h) / 2 + 4;
+  const overlap = (A: Box, B: Box) => Math.abs(A.x - B.x) < (A.w + B.w) / 2 + 3 && Math.abs(A.y - B.y) < (A.h + B.h) / 2 + 3;
+  for (let it = 0; it < 4; it++) {
+    for (const A of chips) for (const B of chips) if (A !== B && A.y <= B.y && overlap(A, B)) B.y = A.y + (A.h + B.h) / 2 + 3; // la de abajo baja
+    for (const A of names) for (const B of names) if (A !== B && A.y <= B.y && overlap(A, B)) A.y = B.y - (A.h + B.h) / 2 - 3; // la de arriba sube
   }
-  pos.forEach((q, i) => { labels[i].style.left = `${q.x}px`; labels[i].style.top = `${q.y}px`; });
+  // Un nombre que tapa las migas de otra paloma (la de detrás) baja hasta quedar entre esas migas y su propia cabeza
+  for (const N of names) for (const C of chips) if (overlap(N, C)) N.y = C.y + (C.h + N.h) / 2 + 3;
+  for (const q of [...chips, ...names]) { q.el.style.left = `${q.x}px`; q.el.style.top = `${q.y}px`; }
   const c = stage.worldToScreen(CENTER.clone().add(new THREE.Vector3(0, 0, .58)));
   centerLabel.style.left = `${c.x}px`; centerLabel.style.top = `${c.y}px`;
 }

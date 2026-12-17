@@ -3,6 +3,7 @@ import gsap from 'gsap';
 
 /** Montón de rebanadas 3D (con corteza y miga con poros en relieve) que se acumula en el centro. */
 let geo: THREE.ExtrudeGeometry | null = null, mats: THREE.Material[] = [];
+const THICK = .105; // grosor de una rebanada (con la corteza) más un pelín de holgura
 
 function poresCanvas(base: string, dark: string, n: number) {
   const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d')!;
@@ -33,8 +34,7 @@ function build() {
 function slot(i: number) {
   const r = (k: number) => { const x = Math.sin((i + 1) * 12.9898 + k * 78.233) * 43758.5453; return x - Math.floor(x); };
   const ring = i < 6 ? .17 : .24, a = r(1) * Math.PI * 2, d = (i === 0 ? 0 : ring) * (.6 + r(2) * .5);
-  const layer = Math.floor(i / 5);
-  return { x: Math.cos(a) * d, z: Math.sin(a) * d * .8, y: layer * .07 + r(3) * .015, ry: r(4) * Math.PI * 2, rx: (r(5) - .5) * .25, rz: (r(6) - .5) * .25 };
+  return { x: Math.cos(a) * d, z: Math.sin(a) * d * .8, ry: r(4) * Math.PI * 2, rx: (r(5) - .5) * .08, rz: (r(6) - .5) * .08 };
 }
 
 export class CrumbPile {
@@ -49,11 +49,14 @@ export class CrumbPile {
     n = Math.max(0, Math.min(n, 40));
     while (this.items.length < n) {
       const i = this.items.length, p = slot(i);
+      // Se apoya sobre la rebanada más alta que tenga debajo (nunca la atraviesa)
+      let y = 0;
+      for (const o of this.items) if (Math.hypot(o.position.x - p.x, o.position.z - p.z) < .44) y = Math.max(y, o.position.y + THICK);
       const m = new THREE.Mesh(geo!, mats); m.castShadow = true; m.receiveShadow = true;
-      m.position.set(p.x, p.y, p.z); m.rotation.set(p.rx, p.ry, p.rz); m.scale.setScalar(.95 + (i % 3) * .05);
+      m.position.set(p.x, y, p.z); m.rotation.set(p.rx, p.ry, p.rz); 
       this.group.add(m); this.items.push(m);
       if (animate) {
-        gsap.from(m.position, { y: p.y + .45, duration: .38, ease: 'bounce.out' });
+        gsap.from(m.position, { y: y + .45, duration: .38, ease: 'bounce.out' });
         gsap.from(m.scale, { x: .4, y: .4, z: .4, duration: .2 });
       }
     }

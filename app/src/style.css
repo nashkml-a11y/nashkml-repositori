@@ -33,7 +33,8 @@ h2,.title,#round,#turn,button{font-family:"Lilita One","Nunito",sans-serif;font-
 .seat{position:absolute;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;gap:2px;transition:opacity .3s}
 .seat .name{font-family:"Lilita One";font-size:14px;color:#fff;padding:1px 10px;border-radius:10px;border:2px solid var(--ink);white-space:nowrap}
 .seat.rival .chip,.seat.me .chip{border-color:var(--c)}
-.seat.rival::before{content:"";position:absolute;left:50%;top:-8px;transform:translateX(-50%);border:6px solid transparent;border-bottom:7px solid var(--c);border-top:0}
+.seat.rival .chip{font-size:13px;line-height:20px;padding:0 5px 0 2px}.seat.rival .chip img{width:18px;height:18px}.seat.rival .chip .cnt{font-size:11px;height:19px;width:15px}
+.seat.nm::after{content:"";position:absolute;left:50%;bottom:-7px;transform:translateX(-50%);border:6px solid transparent;border-top:7px solid var(--c);border-bottom:0}
 .seat.active .name{box-shadow:0 0 0 3px #fff,0 0 14px 4px var(--sun)}
 .chip{display:flex;white-space:nowrap;align-items:center;gap:2px;background:#fffe;border:2px solid var(--ink);border-radius:12px;padding:0 7px 0 3px;font-weight:900;font-size:15px;line-height:24px}
 .chip img{width:24px;height:24px;object-fit:contain}
