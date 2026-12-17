@@ -672,7 +672,7 @@ async function askHuman(): Promise<Action> {
         break;
       case 'mano': {
         const sh = $('#sheet');
-        (sh.querySelector('p') as HTMLElement).innerHTML = 'No tienes Abuelo, Gaviota, Cagada, Paloma blanca ni Mesa. <b>¿Pides mano nueva?</b> Enseñas tus cartas, vuelven al mazo y robas 5.';
+        (sh.querySelector('p') as HTMLElement).innerHTML = 'No tienes Paloma gris, Abuelo, Gaviota, Cagada, Paloma blanca ni Mesa. <b>¿Pides mano nueva?</b> Enseñas tus cartas, vuelven al mazo y robas 5.';
         const o = sh.querySelector('.opts') as HTMLElement; o.innerHTML = '';
         const b1 = document.createElement('button'); b1.textContent = '🔄 Mano nueva'; b1.style.background = 'var(--sun)'; b1.style.color = 'var(--ink)';
         b1.onclick = () => humanAct({ type: 'mano', player: 0, use: true });

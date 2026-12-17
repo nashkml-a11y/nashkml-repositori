@@ -129,7 +129,7 @@ function renderAsk() {
     a.innerHTML = `<div class="box">${who(pd.by)} juega ${esc(nm(pd.card))} y te afecta. ¿Usas el Escondite?<div class="row"><button class="pri" id="si">Sí, me escondo</button><button id="no">No</button></div></div>`;
     $('#si').onclick = () => act({ type: 'escondite', player: 0, use: true }); $('#no').onclick = () => act({ type: 'escondite', player: 0, use: false });
   } else if (pd.type === 'mano' && pd.player === 0) {
-    a.innerHTML = `<div class="box">No tienes Abuelo, Gaviota, Cagada, Paloma blanca ni Mesa. ¿Pides mano nueva? (enseñas tu mano, la devuelves al mazo y robas 5)<div class="row"><button class="pri" id="si">Mano nueva</button><button id="no">Me quedo esta</button></div></div>`;
+    a.innerHTML = `<div class="box">No tienes Paloma gris, Abuelo, Gaviota, Cagada, Paloma blanca ni Mesa. ¿Pides mano nueva? (enseñas tu mano, la devuelves al mazo y robas 5)<div class="row"><button class="pri" id="si">Mano nueva</button><button id="no">Me quedo esta</button></div></div>`;
     $('#si').onclick = () => act({ type: 'mano', player: 0, use: true }); $('#no').onclick = () => act({ type: 'mano', player: 0, use: false });
   } else if (pd.type === 'discard' && pd.player === 0) {
     a.innerHTML = `<div class="box">${pd.reason === 'lluvia' ? 'Lluvia: elige una carta para descartar.' : 'Charco: elige una carta para descartar sin hacer su efecto.'}</div>`;

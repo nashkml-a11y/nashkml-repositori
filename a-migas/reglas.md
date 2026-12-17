@@ -12,7 +12,7 @@ De 3 a 6 jugadores. Se necesitan las 73 cartas, las fichas de miga, un nido por 
 - Cada jugador coge un nido. Poned el marcador en el 1. Empieza cualquiera y se sigue hacia la izquierda.
 
 ## Mano nueva
-- Después de repartir, antes del primer turno, quien no tenga ningún Abuelo del banco, Abuelo de oro, Gaviota, Cagada en el hombro, Paloma blanca ni Mesa de restaurante puede pedir mano nueva.
+- Después de repartir, antes del primer turno, quien no tenga ninguna Paloma gris, Abuelo del banco, Abuelo de oro, Gaviota, Cagada en el hombro, Paloma blanca ni Mesa de restaurante puede pedir mano nueva.
 - La enseña a todos, la devuelve al mazo, baraja el mazo y roba 5.
 - Se decide por orden, empezando por quien abre la ronda y siguiendo hacia la izquierda.
 - Una vez por ronda: aunque la mano nueva tampoco tenga esas cartas, no se puede repetir.

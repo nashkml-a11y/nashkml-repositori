@@ -456,11 +456,11 @@ describe('Partidas completas al azar', () => {
 
 describe('Mano nueva', () => {
   /** Partidas recién repartidas en las que al menos alguien puede pedir mano nueva. */
-  const games = () => Array.from({ length: 60 }, (_, i) => newGame({ players: 3 + (i % 4), seed: 1000 + i })).filter(g => g.state.pending?.type === 'mano');
+  const games = () => Array.from({ length: 400 }, (_, i) => newGame({ players: 3 + (i % 4), seed: 1000 + i })).filter(g => g.state.pending?.type === 'mano');
 
   it('tras repartir se ofrece, en orden desde quien abre, solo a quien no tiene cartas buenas', () => {
     let offered = 0;
-    for (let i = 0; i < 80; i++) {
+    for (let i = 0; i < 400; i++) {
       const { state: s0 } = newGame({ players: 3 + (i % 4), seed: 500 + i });
       const want = orderFrom(s0, s0.starter).filter(p => !s0.hands[p].some(c => MANO_NUEVA_BLOQUEA.has(c)));
       let s = s0; const asked: number[] = [];
@@ -472,7 +472,7 @@ describe('Mano nueva', () => {
     expect(offered).toBeGreaterThan(0);
   });
   it('bloquean: Abuelo del banco, Abuelo de oro, Gaviota, Cagada, Paloma blanca y Mesa', () => {
-    expect([...MANO_NUEVA_BLOQUEA].sort((a, b) => a - b)).toEqual([ABUELO, GAVIOTA, CAGADA, MESA, BLANCA, C.ORO].sort((a, b) => a - b));
+    expect([...MANO_NUEVA_BLOQUEA].sort((a, b) => a - b)).toEqual([C.GRIS, ABUELO, GAVIOTA, CAGADA, MESA, BLANCA, C.ORO].sort((a, b) => a - b));
   });
   it('enseña la mano, la devuelve al mazo, baraja y roba 5; no se pierde ninguna carta', () => {
     const list = games(); expect(list.length).toBeGreaterThan(5);
@@ -521,7 +521,8 @@ describe('Mano nueva', () => {
     expect(rounds).toBeGreaterThan(0);
   });
   it('canChangeHand coincide con la regla', () => {
-    const s = scenario({ hands: [[CORTEJO, PANADERO, CON_MIGA, GRIS, ESCONDITE], [CORTEJO, MESA], [GAVIOTA]] });
+    const s = scenario({ hands: [[CORTEJO, PANADERO, CON_MIGA, ESCONDITE], [CORTEJO, MESA], [GAVIOTA], [CON_MIGA, GRIS]] });
     expect(canChangeHand(s, 0)).toBe(true); expect(canChangeHand(s, 1)).toBe(false); expect(canChangeHand(s, 2)).toBe(false);
+    expect(canChangeHand(s, 3)).toBe(false); // la Paloma gris también sirve para cobrar
   });
 });

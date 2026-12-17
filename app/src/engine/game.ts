@@ -78,7 +78,7 @@ function startRound(c: Ctx, starter: Player) {
   if (ask.length) { s.stack = [{ k: 'mano', ps: ask }]; s.pending = { type: 'mano', player: ask[0] }; }
   else beginTurn(c, starter);
 }
-/** ¿Puede pedir mano nueva? (no tiene Abuelo, Abuelo de oro, Gaviota, Cagada, Paloma blanca ni Mesa) */
+/** ¿Puede pedir mano nueva? (no tiene Paloma gris, Abuelo, Abuelo de oro, Gaviota, Cagada, Paloma blanca ni Mesa) */
 export function canChangeHand(s: GameState, p: Player) { return !s.hands[p].some(c => MANO_NUEVA_BLOQUEA.has(c)); }
 
 function beginTurn(c: Ctx, p: Player) {
