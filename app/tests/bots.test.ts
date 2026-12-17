@@ -54,10 +54,34 @@ describe('Rivales automáticos', () => {
     }
   });
 
-  it('normal pide mano nueva con una mano floja y se la queda si es buena', async () => {
-    const { wantsNewHand } = await import('../src/engine/bots');
-    const weak = scenario({ hands: [[C.NINOS, C.PANADERO, C.CON_MIGA, C.CORTEJO, C.VUELTAS], [], []] });
-    const ok = scenario({ hands: [[C.ESCONDITE, C.PERRO, C.COJA, C.CHARCO, C.MENSAJERA], [], []] });
-    expect(wantsNewHand(weak, 0)).toBe(true); expect(wantsNewHand(ok, 0)).toBe(false);
+  it('al elegir mano conservan antes las cartas de cobrar (los dos niveles)', async () => {
+    const { cardsToReturn } = await import('../src/engine/bots');
+    const s = scenario({ hands: [[C.GRIS, C.ESCONDITE, C.ABUELO, C.NINOS, C.MESA, C.GRIS, C.PERRO], [], []] });
+    for (const lv of ['normal', 'facil'] as Level[]) for (let k = 0; k < 20; k++) {
+      const back = cardsToReturn(s, 0, lv, rng(k)).map(i => s.hands[0][i]);
+      expect(back).toHaveLength(2);
+      expect(back.every(c => c !== C.GRIS && c !== C.ABUELO && c !== C.MESA)).toBe(true);
+    }
+    // normal: de las que no cobran, devuelve las que menos valen (Niños y Perro antes que el Escondite)
+    expect(cardsToReturn(s, 0, 'normal').map(i => s.hands[0][i]).sort()).toEqual([C.NINOS, C.PERRO].sort());
+  });
+  it('si tiene más de 5 de cobrar, devuelve de las de cobrar las que menos valen', async () => {
+    const { cardsToReturn } = await import('../src/engine/bots');
+    const s = scenario({ hands: [[C.GRIS, C.ORO, C.ABUELO, C.GAVIOTA, C.MESA, C.BLANCA, C.NINOS], [], []] });
+    const back = cardsToReturn(s, 0, 'normal').map(i => s.hands[0][i]);
+    expect(back).toContain(C.NINOS); expect(back).not.toContain(C.ORO); expect(back).not.toContain(C.ABUELO);
+  });
+  it('cambian una carta cuando ninguna jugada les beneficia, y juegan si alguna sí', () => {
+    const bad = scenario({ hands: [[C.PANADERO, C.NINOS, C.ESCONDITE], [C.CON_MIGA], [C.CON_MIGA]], deck: Array(10).fill(C.CON_MIGA) });
+    for (const lv of ['normal', 'facil'] as Level[]) expect(chooseAction(bad, lv, rng(3))?.type).toBe('cambiar');
+    const good = scenario({ hands: [[C.PANADERO, C.ABUELO, C.NINOS], [C.CON_MIGA], [C.CON_MIGA]], center: 3, deck: Array(10).fill(C.CON_MIGA) });
+    expect(chooseAction(good, 'normal', rng(3))).toEqual({ type: 'play', player: 0, index: 1 });
+    // normal cambia la que menos le interesa conservar (no el Escondite)
+    const a = chooseAction(bad, 'normal', rng(3)) as { index: number };
+    expect(bad.hands[0][a.index]).not.toBe(C.ESCONDITE);
+  });
+  it('si no pueden jugar ninguna, cambian (los dos niveles)', () => {
+    const s = scenario({ hands: [[C.GRIS, C.GRIS], [C.CON_MIGA], [C.CON_MIGA]], deck: [C.CON_MIGA] });
+    for (const lv of ['normal', 'facil'] as Level[]) expect(chooseAction(s, lv, rng(1))?.type).toBe('cambiar');
   });
 });

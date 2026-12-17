@@ -28,7 +28,7 @@ button.pri{background:var(--acc);color:#1b2a3a}button:disabled{opacity:.4}
 #ask .row{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
 #hand{display:flex;flex-wrap:wrap;gap:8px}
 .hc{flex:1 1 150px;text-align:left;display:flex;flex-direction:column;gap:2px;padding:8px 10px}.hc small{opacity:.8;font-size:13px}
-.hc.ok{border-color:var(--blue)}
+.hc.ok{border-color:var(--blue)}.hc.sel{background:#ffd6e4;border-color:#e0457b;text-decoration:line-through}
 #log{list-style:none;padding:0;font-size:15px}#log>li{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:6px 10px;margin:0 0 6px}#log>li:first-child{border:2px solid var(--blue)}#log ul{margin:0;padding-left:18px}#log li li{margin:2px 0}#log li.me{font-weight:700}#log li.r{font-weight:800;color:var(--blue)}
 .big{font-size:28px;padding:16px 40px}
 </style>`);
@@ -36,6 +36,7 @@ button.pri{background:var(--acc);color:#1b2a3a}button:disabled{opacity:.4}
 // ---------- Textos de lo que pasa ----------
 const fromTxt = (pl: Place) => pl === 'reserve' ? 'de la reserva' : pl === 'center' ? 'del centro' : pl.p === 0 ? 'tuya' : `de ${who(pl.p)}`;
 const toTxt = (pl: Place) => pl === 'reserve' ? 'a la reserva' : pl === 'center' ? 'al centro' : pl.p === 0 ? 'para ti' : `para ${who(pl.p)}`;
+let picked: number[] = [], swapMode = false;
 function describe(e: GameEvent): string | null {
   switch (e.t) {
     case 'deal': shownCenter = 0; return `— Ronda ${e.round}. Empieza ${who(e.starter)}. —`;
@@ -45,7 +46,9 @@ function describe(e: GameEvent): string | null {
     case 'draw': return e.cards.length === 0 ? `${e.p === 0 ? 'No puedes' : who(e.p) + ' no puede'} robar: el mazo está vacío.` :
       e.p === 0 ? `Robas: ${e.cards.map(nm).join(', ')}.` : `${who(e.p)} roba ${e.cards.length}.`;
     case 'deckOut': return 'Se ha acabado el mazo.';
-    case 'mano': return e.p === 0 ? `Enseñas tu mano (${e.shown.map(nm).join(', ')}), la devuelves al mazo y robas 5 nuevas: ${e.cards.map(nm).join(', ')}.` : `${who(e.p)} enseña su mano (${e.shown.map(nm).join(', ')}), la devuelve al mazo y roba 5 nuevas.`;
+    case 'devolver': return e.p === 0 ? `Devuelves al mazo: ${e.cards.map(nm).join(', ')}.` : `${who(e.p)} devuelve ${e.cards.length} cartas al mazo.`;
+    case 'barajar': return 'Se baraja el mazo.';
+    case 'cambiar': return e.p === 0 ? `Cambias ${nm(e.card)}: la descartas sin efecto.` : `${who(e.p)} cambia ${nm(e.card)}: la descarta sin efecto.`;
     case 'botin': return e.p === 0 ? `¡Botín gordo! Había ${e.n} migas: coges 2 más de la reserva.` : `¡Botín gordo! Había ${e.n} migas: ${who(e.p)} coge 2 más de la reserva.`;
     case 'migas': {
       if (e.from === 'center') shownCenter -= e.n; if (e.to === 'center') shownCenter += e.n;
@@ -100,13 +103,17 @@ function render() {
   }).join('');
   const myTurn = pd?.type === 'turn' && pd.player === 0;
   const discarding = pd?.type === 'discard' && pd.player === 0;
+  const returningNow = pd?.type === 'devolver' && pd.player === 0;
+  const swapping = myTurn && (swapMode || pd.mustChange) && pd.canChange;
   $('#hand').innerHTML = s.hands[0].map((c, i) => {
-    const ok = (myTurn && pd.playable.includes(i)) || discarding;
+    const ok = (myTurn && (pd.playable.includes(i) || swapping)) || discarding || returningNow;
     const why = myTurn && !ok ? (c === C.GRIS && s.center < 2 && !s.estatua.length && !s.cableNow ? ' · necesita 2 migas en el centro' : !canPlay(s, 0, c) ? ' · bloqueada' : '') : '';
-    return `<button class="hc ${ok ? 'ok' : ''}" data-i="${i}" ${ok && !busy ? '' : 'disabled'}><b>${esc(nm(c))}</b><small>${esc(card(c).efecto)}${why}</small></button>`;
+    return `<button class="hc ${ok ? 'ok' : ''} ${returningNow && picked.includes(i) ? 'sel' : ''}" data-i="${i}" ${ok && !busy ? '' : 'disabled'}><b>${esc(nm(c))}</b><small>${esc(card(c).efecto)}${why}</small></button>`;
   }).join('');
   document.querySelectorAll<HTMLButtonElement>('#hand .hc').forEach(b => b.onclick = () => {
     const i = +b.dataset.i!;
+    if (returningNow) { picked = picked.includes(i) ? picked.filter(x => x !== i) : [...picked, i].slice(-2); render(); return; }
+    if (swapping) { swapMode = false; act({ type: 'cambiar', player: 0, index: i }); return; }
     act(discarding ? { type: 'discard', player: 0, index: i } : { type: 'play', player: 0, index: i });
   });
   renderAsk();
@@ -118,19 +125,17 @@ function renderAsk() {
   if (paused) { a.innerHTML = `<div class="box"><b>Fin de la ronda.</b> Las migas de delante pasan al nido.<div class="row"><button class="pri" id="cont">Siguiente ronda</button></div></div>`; $('#cont').onclick = () => { paused = false; render(); loop(); }; return; }
   if (!pd || busy) { a.innerHTML = ''; return; }
   if (pd.type === 'turn' && pd.player === 0) {
-    a.innerHTML = pd.mustDraw
-      ? `<div class="box">No puedes jugar ninguna carta.<div class="row"><button class="pri" id="drw">Robar 1 carta</button></div></div>`
-      : `<div class="box">Tu turno: toca una carta para jugarla.</div>`;
-    if (pd.mustDraw) $('#drw').onclick = () => act({ type: 'draw', player: 0 });
+    a.innerHTML = `<div class="box">${pd.mustChange ? 'No puedes jugar ninguna: tienes que cambiar una. ' : ''}${swapMode || pd.mustChange ? 'Toca la carta que quieres <b>cambiar</b> (se descarta sin efecto y robas 1).' : 'Tu turno: toca una carta para jugarla.'}${pd.canChange && !pd.mustChange ? `<div class="row"><button id="swp">${swapMode ? 'No, mejor juego' : '🔄 Cambiar una carta'}</button></div>` : ''}</div>`;
+    if (pd.canChange && !pd.mustChange) $('#swp').onclick = () => { swapMode = !swapMode; render(); };
   } else if (pd.type === 'target' && pd.player === 0) {
     a.innerHTML = `<div class="box">${esc(nm(pd.card))}: elige a otro jugador.<div class="row">${pd.options.map(o => `<button class="pri" data-t="${o}">${who(o)}</button>`).join('')}</div></div>`;
     a.querySelectorAll<HTMLButtonElement>('[data-t]').forEach(b => b.onclick = () => act({ type: 'target', player: 0, target: +b.dataset.t! }));
   } else if (pd.type === 'escondite' && pd.player === 0) {
     a.innerHTML = `<div class="box">${who(pd.by)} juega ${esc(nm(pd.card))} y te afecta. ¿Usas el Escondite?<div class="row"><button class="pri" id="si">Sí, me escondo</button><button id="no">No</button></div></div>`;
     $('#si').onclick = () => act({ type: 'escondite', player: 0, use: true }); $('#no').onclick = () => act({ type: 'escondite', player: 0, use: false });
-  } else if (pd.type === 'mano' && pd.player === 0) {
-    a.innerHTML = `<div class="box">No tienes Paloma gris, Abuelo, Gaviota, Cagada, Paloma blanca ni Mesa. ¿Pides mano nueva? (enseñas tu mano, la devuelves al mazo y robas 5)<div class="row"><button class="pri" id="si">Mano nueva</button><button id="no">Me quedo esta</button></div></div>`;
-    $('#si').onclick = () => act({ type: 'mano', player: 0, use: true }); $('#no').onclick = () => act({ type: 'mano', player: 0, use: false });
+  } else if (pd.type === 'devolver' && pd.player === 0) {
+    a.innerHTML = `<div class="box">Te quedas 5: toca las <b>2 cartas que devuelves al mazo</b> (${picked.length}/2). Nadie verá cuáles.<div class="row"><button class="pri" id="dev" ${picked.length === 2 ? '' : 'disabled'}>Devolver al mazo</button></div></div>`;
+    $('#dev').onclick = () => { const ix = picked; picked = []; act({ type: 'devolver', player: 0, indices: ix }); };
   } else if (pd.type === 'discard' && pd.player === 0) {
     a.innerHTML = `<div class="box">${pd.reason === 'lluvia' ? 'Lluvia: elige una carta para descartar.' : 'Charco: elige una carta para descartar sin hacer su efecto.'}</div>`;
   } else a.innerHTML = '';

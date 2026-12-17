@@ -30,8 +30,11 @@ export const LORO_IGNORES = new Set<CardId>([C.LORO, C.GRIS, C.ESCONDITE]);
 export const GRIS_MIN = 2;
 /** Botín gordo del Abuelo del banco: si coge al menos BOTIN_MIN migas, gana BOTIN_EXTRA más de la reserva. */
 export const BOTIN_MIN = 3, BOTIN_EXTRA = 2;
-/** Mano nueva: tras repartir, quien no tenga ninguna de estas cartas puede cambiar su mano (una vez por ronda). */
-export const MANO_NUEVA_BLOQUEA = new Set<CardId>([C.GRIS, C.ABUELO, C.ORO, C.GAVIOTA, C.CAGADA, C.BLANCA, C.MESA]);
+/** Cartas de cobrar: las que te dan migas (los rivales las conservan antes al elegir mano). */
+export const COBRAR = new Set<CardId>([C.GRIS, C.ABUELO, C.ORO, C.GAVIOTA, C.CAGADA, C.BLANCA, C.MESA]);
 
 export const ROUNDS = 5;
 export const HAND_SIZE = 5;
+/** Al repartir cada uno recibe DEAL_SIZE cartas, se queda HAND_SIZE y devuelve el resto en secreto al mazo. */
+export const DEAL_SIZE = 7;
+export const RETURN_COUNT = DEAL_SIZE - HAND_SIZE;

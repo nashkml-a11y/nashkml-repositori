@@ -1,6 +1,6 @@
 // Rivales automáticos. Fácil: al azar. Normal: con criterio.
 // Solo usan lo que su jugador puede ver (viewFor): no hacen trampas con las manos ajenas.
-import { C, COPIES, BOTIN_MIN, BOTIN_EXTRA, legalActions, viewFor, next, orderFrom, type Action, type GameState, type Player, type CardId } from './game';
+import { C, COBRAR, RETURN_COUNT, BOTIN_MIN, BOTIN_EXTRA, legalActions, viewFor, next, orderFrom, type Action, type GameState, type Player, type CardId } from './game';
 
 export type Level = 'facil' | 'normal';
 type Rand = () => number;
@@ -15,19 +15,27 @@ export function reactionTime(level: Level, r: Rand = Math.random) {
 /** Elige la acción de un rival. Para la Mesa devuelve null: la resuelve la interfaz con el minijuego. */
 export function chooseAction(state: GameState, level: Level, r: Rand = Math.random): Action | null {
   const pd = state.pending; if (!pd || pd.type === 'mesa') return null;
+  const me = pd.player; const s = viewFor(state, me);
+  // Estas dos decisiones siguen el mismo criterio en los dos niveles (el fácil, con más azar)
+  if (pd.type === 'devolver') return { type: 'devolver', player: me, indices: cardsToReturn(s, me, level, r) };
+  if (pd.type === 'turn') {
+    const h = s.hands[me];
+    const vals = pd.playable.map(i => ({ i, v: cardValue(s, me, h[i], h) }));
+    // Cambia (descarta sin efecto y roba 1) cuando ninguna jugada le beneficia o no puede jugar ninguna
+    if (pd.canChange && (pd.mustChange || vals.every(x => x.v <= 0))) {
+      let worst = 0;
+      if (level === 'facil') worst = Math.floor(r() * h.length);
+      else h.forEach((c, i) => { if (keepValue(s, me, c) < keepValue(s, me, h[worst])) worst = i; });
+      return { type: 'cambiar', player: me, index: worst };
+    }
+    if (level === 'facil') return { type: 'play', player: me, index: pick(pd.playable, r) };
+    let best = vals[0].i, bestV = -Infinity;
+    for (const { i, v } of vals) { const w = v + r() * 0.05; if (w > bestV) { bestV = w; best = i; } }
+    return { type: 'play', player: me, index: best };
+  }
   const acts = legalActions(state);
   if (level === 'facil' || acts.length === 1) return pick(acts, r);
-  const me = pd.player; const s = viewFor(state, me);
   switch (pd.type) {
-    case 'turn': {
-      if (pd.mustDraw) return acts[0];
-      let best = pd.playable[0], bestV = -Infinity;
-      for (const i of pd.playable) {
-        const v = cardValue(s, me, s.hands[me][i], s.hands[me]) + r() * 0.05;
-        if (v > bestV) { bestV = v; best = i; }
-      }
-      return { type: 'play', player: me, index: best };
-    }
     case 'target': return { type: 'target', player: me, target: bestTarget(s, me, pd.card, pd.options) };
     case 'escondite': return { type: 'escondite', player: me, use: worthHiding(s, me, pd.card) };
     case 'discard': {
@@ -35,17 +43,15 @@ export function chooseAction(state: GameState, level: Level, r: Rand = Math.rand
       h.forEach((c, i) => { if (keepValue(s, me, c) < keepValue(s, me, h[worst])) worst = i; });
       return { type: 'discard', player: me, index: worst };
     }
-    case 'mano': return { type: 'mano', player: me, use: wantsNewHand(s, me) };
   }
+  return acts[0];
 }
 
-/** Mano nueva: la pide si su mano vale menos que una mano media del mazo. */
-export function wantsNewHand(s: GameState, me: Player): boolean {
-  const deck: CardId[] = [];
-  for (const [id, k] of Object.entries(COPIES)) for (let i = 0; i < k; i++) deck.push(+id);
-  const avg = deck.reduce((a, c) => a + keepValue(s, me, c), 0) / deck.length;
-  const mine = s.hands[me].reduce((a, c) => a + keepValue(s, me, c), 0);
-  return mine < avg * s.hands[me].length;
+/** Elige qué 2 cartas devolver al mazo: conserva antes las de cobrar; luego, las que más valen. */
+export function cardsToReturn(s: GameState, me: Player, level: Level = 'normal', r: Rand = Math.random): number[] {
+  const h = s.hands[me];
+  const score = (c: CardId) => (COBRAR.has(c) ? 100 : 0) + (level === 'facil' ? r() * 10 : keepValue(s, me, c) + r() * 0.01);
+  return h.map((c, i) => ({ i, v: score(c) })).sort((a, b) => a.v - b.v).slice(0, RETURN_COUNT).map(x => x.i);
 }
 
 const COLLECTORS = new Set<CardId>([C.ABUELO, C.ORO, C.GAVIOTA]);

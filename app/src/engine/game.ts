@@ -1,5 +1,5 @@
 // Motor de reglas de ¿Jugamos a-migas?  Sin dependencias de la interfaz: se puede usar en un servidor.
-import { C, COPIES, AFFECTS, TARGETED, LORO_IGNORES, ROUNDS, HAND_SIZE, GRIS_MIN, BOTIN_MIN, BOTIN_EXTRA, MANO_NUEVA_BLOQUEA, type CardId } from './cards';
+import { C, COPIES, AFFECTS, TARGETED, LORO_IGNORES, ROUNDS, GRIS_MIN, BOTIN_MIN, BOTIN_EXTRA, DEAL_SIZE, RETURN_COUNT, type CardId } from './cards';
 import type { Action, GameEvent, GameState, Pending, Player, Place, Step } from './types';
 
 export * from './types';
@@ -58,7 +58,8 @@ export function canPlay(s: GameState, p: Player, card: CardId): boolean {
 function turnPending(s: GameState): Pending {
   const p = s.turn;
   const playable = s.hands[p].map((c, i) => (canPlay(s, p, c) ? i : -1)).filter(i => i >= 0);
-  return { type: 'turn', player: p, playable, mustDraw: playable.length === 0 };
+  // En su turno siempre juega una carta o cambia una (la descarta sin efecto y roba 1). Si no puede jugar ninguna, debe cambiar.
+  return { type: 'turn', player: p, playable, mustChange: playable.length === 0, canChange: s.hands[p].length > 0 };
 }
 
 // ---------- Rondas y turnos ----------
@@ -70,16 +71,13 @@ function startRound(c: Ctx, starter: Player) {
   s.center = 0; s.blanca.fill(false); s.estatua = []; s.cableNext.fill(false); s.cableNow = false;
   s.lastTurnCard = s.hands.map(() => undefined); s.deckOut = false; s.stack = []; s.playing = null;
   s.starter = starter;
-  for (let r = 0; r < HAND_SIZE; r++) for (const p of orderFrom(s, starter)) s.hands[p].push(s.deck.pop()!);
+  for (let r = 0; r < DEAL_SIZE; r++) for (const p of orderFrom(s, starter)) s.hands[p].push(s.deck.pop()!);
   c.ev.push({ t: 'deal', round: s.round, starter });
-  // Mano nueva: se ofrece, empezando por quien abre, a quien no tenga ninguna carta buena
+  // Cada uno se queda 5 y devuelve 2 en secreto al mazo (se decide por orden desde quien abre; nadie ve lo de los demás)
   s.turn = starter;
-  const ask = orderFrom(s, starter).filter(p => canChangeHand(s, p));
-  if (ask.length) { s.stack = [{ k: 'mano', ps: ask }]; s.pending = { type: 'mano', player: ask[0] }; }
-  else beginTurn(c, starter);
+  const ps = orderFrom(s, starter);
+  s.stack = [{ k: 'devolver', ps }]; s.pending = { type: 'devolver', player: ps[0] };
 }
-/** ¿Puede pedir mano nueva? (no tiene Paloma gris, Abuelo, Abuelo de oro, Gaviota, Cagada, Paloma blanca ni Mesa) */
-export function canChangeHand(s: GameState, p: Player) { return !s.hands[p].some(c => MANO_NUEVA_BLOQUEA.has(c)); }
 
 function beginTurn(c: Ctx, p: Player) {
   const { s } = c;
@@ -325,14 +323,6 @@ export function apply(prevState: GameState, a: Action): { state: GameState; even
       s.stack.push({ k: 'effect', card, by: a.player, loro: false, origin: a.player });
       run(c); break;
     }
-    case 'draw': {
-      if (pd.type !== 'turn' || !pd.mustDraw) throw new Error('Si puedes jugar una carta, tienes que jugarla');
-      s.pending = null;
-      drawCards(c, a.player, 1);
-      s.lastTurnCard[a.player] = null;
-      if (s.deckOut) endRound(c, null); else beginTurn(c, next(s, a.player));
-      break;
-    }
     case 'target': {
       if (pd.type !== 'target' || !pd.options.includes(a.target)) throw new Error('No puedes elegir a ese jugador');
       const st = s.stack.pop()!; if (st.k !== 'target') throw new Error('Estado inconsistente');
@@ -364,20 +354,30 @@ export function apply(prevState: GameState, a: Action): { state: GameState; even
       }
       run(c); break;
     }
-    case 'mano': {
-      if (pd.type !== 'mano') throw new Error('Ahora no se puede pedir mano nueva');
-      const st = s.stack[s.stack.length - 1]; if (st?.k !== 'mano') throw new Error('Estado inconsistente');
+    case 'devolver': {
+      if (pd.type !== 'devolver') throw new Error('Ahora no toca devolver cartas');
+      const h = s.hands[a.player], ix = [...new Set(a.indices)];
+      if (ix.length !== RETURN_COUNT || a.indices.length !== RETURN_COUNT || ix.some(i => !Number.isInteger(i) || i < 0 || i >= h.length))
+        throw new Error(`Tienes que devolver ${RETURN_COUNT} cartas distintas`);
+      const st = s.stack[s.stack.length - 1]; if (st?.k !== 'devolver') throw new Error('Estado inconsistente');
       s.pending = null;
-      if (a.use) {
-        // Enseña la mano, la devuelve al mazo, baraja y roba 5
-        const shown = s.hands[a.player]; s.hands[a.player] = [];
-        s.deck.push(...shown); shuffle(s, s.deck);
-        for (let i = 0; i < HAND_SIZE; i++) s.hands[a.player].push(s.deck.pop()!);
-        c.ev.push({ t: 'mano', p: a.player, shown: [...shown], cards: [...s.hands[a.player]] });
-      }
+      const back = ix.sort((x, y) => y - x).map(i => h.splice(i, 1)[0]);
+      s.deck.push(...back);
+      c.ev.push({ t: 'devolver', p: a.player, cards: back });
       st.ps.shift();
-      if (st.ps.length) s.pending = { type: 'mano', player: st.ps[0] };
-      else { s.stack.pop(); beginTurn(c, s.starter); }
+      if (st.ps.length) s.pending = { type: 'devolver', player: st.ps[0] };
+      else { s.stack.pop(); shuffle(s, s.deck); c.ev.push({ t: 'barajar' }); beginTurn(c, s.starter); }
+      break;
+    }
+    case 'cambiar': {
+      if (pd.type !== 'turn' || !pd.canChange) throw new Error('Ahora no puedes cambiar una carta');
+      if (!Number.isInteger(a.index) || a.index < 0 || a.index >= s.hands[a.player].length) throw new Error('Carta inexistente');
+      s.pending = null;
+      const [card] = s.hands[a.player].splice(a.index, 1); s.discard.push(card);
+      c.ev.push({ t: 'cambiar', p: a.player, card });
+      drawCards(c, a.player, 1);
+      s.lastTurnCard[a.player] = null; // no ha jugado carta: el Loro no tiene nada que copiar
+      if (s.deckOut || s.deck.length === 0) endRound(c, null); else beginTurn(c, next(s, a.player));
       break;
     }
     case 'mesa': {
@@ -390,6 +390,7 @@ export function apply(prevState: GameState, a: Action): { state: GameState; even
       c.ev.push({ t: 'mesa', order: [...a.order], got });
       run(c); break;
     }
+    default: throw new Error(`Acción desconocida: ${(a as { type: string }).type}`);
   }
   return { state: s, events: c.ev };
 }
@@ -401,12 +402,20 @@ export function _refreshTurn(s: GameState) { s.pending = turnPending(s); }
 export function legalActions(s: GameState): Action[] {
   const pd = s.pending; if (!pd || s.over) return [];
   switch (pd.type) {
-    case 'turn': return pd.mustDraw ? [{ type: 'draw', player: pd.player }] : pd.playable.map(index => ({ type: 'play', player: pd.player, index }));
+    case 'turn': {
+      const acts: Action[] = pd.playable.map(index => ({ type: 'play', player: pd.player, index }));
+      if (pd.canChange) s.hands[pd.player].forEach((_, index) => acts.push({ type: 'cambiar', player: pd.player, index }));
+      return acts;
+    }
     case 'target': return pd.options.map(target => ({ type: 'target', player: pd.player, target }));
     case 'escondite': return [{ type: 'escondite', player: pd.player, use: true }, { type: 'escondite', player: pd.player, use: false }];
     case 'discard': return s.hands[pd.player].map((_, index) => ({ type: 'discard', player: pd.player, index }));
     case 'mesa': return [{ type: 'mesa', order: [...pd.players] }];
-    case 'mano': return [{ type: 'mano', player: pd.player, use: true }, { type: 'mano', player: pd.player, use: false }];
+    case 'devolver': {
+      const n = s.hands[pd.player].length, acts: Action[] = [];
+      for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) acts.push({ type: 'devolver', player: pd.player, indices: [i, j] });
+      return acts;
+    }
   }
 }
 
@@ -424,7 +433,7 @@ export function eventsFor(ev: GameEvent[], p: Player): GameEvent[] {
   return ev.map(e => {
     if (e.t === 'draw' && e.p !== p) return { ...e, cards: e.cards.map(() => 0) };
     if (e.t === 'peek' && e.p !== p) return { ...e, cards: [] };
-    if (e.t === 'mano' && e.p !== p) return { ...e, cards: e.cards.map(() => 0) }; // la mano enseñada es pública; la nueva, no
+    if (e.t === 'devolver' && e.p !== p) return { ...e, cards: e.cards.map(() => 0) }; // se devuelven en secreto
     if (e.t === 'swapCards' && e.a !== p && e.b !== p) return { ...e, aGave: 0, bGave: 0 };
     return e;
   });

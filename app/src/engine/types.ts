@@ -19,25 +19,25 @@ export type Step =
   | { k: 'mark'; p: Player }
   | { k: 'charco'; p: Player }
   | { k: 'mesa' }
-  | { k: 'mano'; ps: Player[] };
+  | { k: 'devolver'; ps: Player[] };
 
 /** Decisión que la partida espera de alguien. */
 export type Pending =
-  | { type: 'turn'; player: Player; playable: number[]; mustDraw: boolean }
+  | { type: 'turn'; player: Player; playable: number[]; mustChange: boolean; canChange: boolean }
   | { type: 'target'; player: Player; card: CardId; options: Player[] }
   | { type: 'escondite'; player: Player; card: CardId; by: Player }
   | { type: 'discard'; player: Player; reason: 'lluvia' | 'charco' }
   | { type: 'mesa'; players: Player[] }
-  | { type: 'mano'; player: Player };
+  | { type: 'devolver'; player: Player };
 
 export type Action =
   | { type: 'play'; player: Player; index: number }
-  | { type: 'draw'; player: Player }
   | { type: 'target'; player: Player; target: Player }
   | { type: 'escondite'; player: Player; use: boolean }
   | { type: 'discard'; player: Player; index: number }
   | { type: 'mesa'; order: Player[] }
-  | { type: 'mano'; player: Player; use: boolean };
+  | { type: 'devolver'; player: Player; indices: number[] }   // las 2 cartas que devuelve al mazo
+  | { type: 'cambiar'; player: Player; index: number };     // descarta sin efecto y roba 1
 
 export type Place = 'reserve' | 'center' | { p: Player };
 
@@ -51,7 +51,9 @@ export type GameEvent =
   | { t: 'deckOut' }
   | { t: 'migas'; from: Place; to: Place; n: number }
   | { t: 'botin'; p: Player; n: number }
-  | { t: 'mano'; p: Player; shown: CardId[]; cards: CardId[] }
+  | { t: 'devolver'; p: Player; cards: CardId[] }   // secreto: los demás solo ven cuántas
+  | { t: 'barajar' }
+  | { t: 'cambiar'; p: Player; card: CardId }
   | { t: 'protect'; p: Player }
   | { t: 'estatua'; p: Player }
   | { t: 'cable'; p: Player }
