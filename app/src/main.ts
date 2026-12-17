@@ -150,9 +150,7 @@ function slotRect(i: number, n: number) {
 }
 function layoutHand(animate = true) {
   const els = handEls();
-  if (focused && !focused.isConnected) focused = null;
   els.forEach((el, i) => {
-    if (el === focused) return placeFocused(el, animate ? .2 : 0);
     const r = slotRect(i, els.length);
     gsap.to(el, { x: r.cx - innerWidth / 2 - r.w / 2, y: 0, rotation: r.rot, scale: 1, duration: animate ? .35 : 0, ease: 'back.out(1.6)' });
     el.style.zIndex = String(i);
@@ -160,61 +158,15 @@ function layoutHand(animate = true) {
   markHand();
 }
 
-// ---------- Lupa: al pasar el ratón o mantener pulsada una carta se agranda un poco; al soltar (o tocar), se abre en grande ----------
-// Sutil: con el dedo apenas crece; con el ratón, algo más
-let lupa = 1.15;
-let focused: HTMLElement | null = null, pressing = false;
-function placeFocused(el: HTMLElement, dur = .15) {
-  const els = handEls(); const r = slotRect(els.indexOf(el), els.length);
-  const half = r.w * lupa / 2, cx = Math.min(Math.max(r.cx, half + 6), innerWidth - half - 6);
-  el.style.zIndex = '60';
-  gsap.to(el, { x: cx - innerWidth / 2 - r.w / 2, y: -6, rotation: r.rot * .4, scale: lupa, duration: dur, ease: 'power2.out', overwrite: 'auto' });
-}
-function focusCard(el: HTMLElement | null) {
-  if (el === focused) return;
-  const prev = focused; focused = el;
-  if (prev && prev.isConnected) {
-    const els = handEls(), i = els.indexOf(prev), r = slotRect(i, els.length);
-    prev.style.zIndex = String(i);
-    gsap.to(prev, { x: r.cx - innerWidth / 2 - r.w / 2, y: 0, rotation: r.rot, scale: 1, duration: .18, ease: 'power2.out', overwrite: 'auto' });
-  }
-  $('#hand').classList.toggle('lupa', !!el); // por encima de avisos y paneles mientras se agranda
-  if (el) placeFocused(el);
-}
-/** La carta bajo el dedo o el ratón, según su sitio en el abanico (no según la carta agrandada, para que pasar a la de al lado sea natural). */
-function cardAt(x: number, y: number): HTMLElement | null {
-  const els = handEls(); if (!els.length) return null;
-  const top = slotRect(0, els.length); if (y < innerHeight - top.h * 1.15 - 20) return null;
-  let best: HTMLElement | null = null, d = Infinity;
-  els.forEach((el, i) => { const r = slotRect(i, els.length); const k = Math.abs(r.cx - x); if (k < d) { d = k; best = el; } });
-  return d <= top.w * .75 ? best : null;
-}
-function setupHandLupa() {
-  const hand = $('#hand');
-  // Sin el menú del navegador («Copiar imagen»…) al mantener pulsada una carta
-  hand.addEventListener('contextmenu', e => e.preventDefault());
+/** Sin el menú del navegador («Copiar imagen»…) al mantener pulsada una carta. */
+function setupHandMenu() {
+  $('#hand').addEventListener('contextmenu', e => e.preventDefault());
   $('#preview').addEventListener('contextmenu', e => e.preventDefault());
-  hand.addEventListener('pointerdown', e => {
-    const el = (e.target as HTMLElement).closest('.hc') as HTMLElement | null; if (!el) return;
-    (e.target as Element).releasePointerCapture?.(e.pointerId); // que el dedo pueda pasar de una carta a otra
-    lupa = e.pointerType === 'mouse' ? 1.25 : 1.15;
-    pressing = true; focusCard(e.pointerType === 'mouse' ? el : cardAt(e.clientX, e.clientY) ?? el);
-  });
-  addEventListener('pointermove', e => {
-    if (pressing) { const el = cardAt(e.clientX, e.clientY); if (el) focusCard(el); }
-    else if (e.pointerType === 'mouse') { lupa = 1.25; focusCard(cardAt(e.clientX, e.clientY)); }
-  });
-  addEventListener('pointerup', e => {
-    if (!pressing) return; pressing = false;
-    const el = cardAt(e.clientX, e.clientY) ?? focused;
-    if (e.pointerType !== 'mouse') focusCard(null);
-    if (el) openPreview(el);
-  });
-  addEventListener('pointercancel', () => { pressing = false; focusCard(null); });
 }
 function addHandCard(id: number, at?: number) {
   const el = document.createElement('div'); el.className = 'hc'; el.dataset.id = String(id);
   el.innerHTML = `<img src="${faces.get(id)!.url}" alt="${esc(nm(id))}" draggable="false">`;
+  el.onclick = () => openPreview(el);
   const box = $('#hand'); const ref = at !== undefined ? handEls()[at] : undefined;
   if (ref) box.insertBefore(el, ref); else box.append(el);
   return el;
@@ -247,7 +199,6 @@ function whyNot(id: number): string {
   return '';
 }
 function openPreview(el: HTMLElement) {
-  focusCard(null);
   const id = +el.dataset.id!; previewEl = el; const i = handEls().indexOf(el);
   const pv = $('#preview'); (pv.querySelector('img') as HTMLImageElement).src = faces.get(id)!.url;
   const pd = G.pending; let why = ''; let label = 'Jugar'; let can = false;
@@ -917,7 +868,7 @@ async function boot() {
   pile = new CrumbPile(stage.scene, CENTER.clone().add(new THREE.Vector3(0, .01, -.22)));
   stage.setupSeats(ALL_NAMES.slice(0, 4)); deck.set(73);
   stage.onFrame.push(() => placeLabels());
-  setupDeckPicking(canvas); setupHandLupa();
+  setupDeckPicking(canvas); setupHandMenu();
   addEventListener('resize', () => layoutHand(false));
   (window as unknown as { __amigas: unknown }).__amigas = { state: () => G, deckXY: () => stage.worldToScreen(DECK_POS.clone().setY(.1)), waiting: () => waitingHuman, auto: () => { const a = chooseAction(G, 'normal'); if (a) humanAct(a); },
     fx: { pile: (n: number) => { disp.center = n; refresh(); }, botin: botinGordo, gull: gullArrive, poop: poopOn, caca: poopCenter, dog: (t: Player) => dogSteal(t, G.hands[t][0]), rain: rainStart, endRain } };

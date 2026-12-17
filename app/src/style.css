@@ -53,7 +53,6 @@ h2,.title,#round,#turn,button{font-family:"Lilita One","Nunito",sans-serif;font-
 #hint span{display:inline-block;background:var(--ink);color:#fff;font-weight:800;padding:7px 14px;border-radius:14px;font-size:15px;max-width:100%}
 
 /* Mano */
-#hand.lupa{z-index:25}
 #hand{position:fixed;left:0;right:0;bottom:0;height:calc(min(46vw,200px) + 24px + var(--safe-b));z-index:9;pointer-events:none}
 .hc{position:absolute;bottom:calc(10px + var(--safe-b));left:50%;width:min(30vw,128px);aspect-ratio:2/3;pointer-events:auto;
   transform-origin:50% 120%;filter:drop-shadow(0 6px 6px #0006);will-change:transform;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
