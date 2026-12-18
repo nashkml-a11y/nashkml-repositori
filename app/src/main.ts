@@ -922,6 +922,11 @@ void canPlay;
 // App instalable: guarda el juego para jugar sin conexión (solo en un alojamiento real, no dentro de otra página)
 if ('serviceWorker' in navigator && import.meta.env.PROD && window.top === window && window.isSecureContext) {
   addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(() => { /* sin instalación */ }));
+  // Ha llegado una versión nueva: recarga para usarla ya, salvo en mitad de una partida o una sala
+  const hadController = !!navigator.serviceWorker.controller;
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (hadController && !net.host && !net.client && (!G || G.over)) location.reload();
+  });
 }
 
 async function rainStart() {
