@@ -15,6 +15,16 @@ describe('Material', () => {
     expect(rows.length).toBe(24);
     for (const r of rows) { const [id, , copias] = r.split(','); expect(COPIES[+id]).toBe(+copias); }
   });
+  it('cada carta de cartas.csv se lee entera y su ilustración existe', async () => {
+    // Una coma sin comillas en un texto parte la fila: la imagen no carga y la app se queda en «Cargando…»
+    const { CARDS } = await import('../src/data/cards');
+    const { existsSync } = await import('node:fs');
+    expect(CARDS.length).toBe(24);
+    for (const c of CARDS) {
+      expect(c.archivo, c.nombre).toMatch(/^\d{2}_[a-z_]+\.webp$/);
+      expect(existsSync(new URL(`../public/img/cartas/${c.archivo}`, import.meta.url)), c.archivo).toBe(true);
+    }
+  });
   it('reparte 6 cartas a cada uno y empieza eligiendo quien abre', () => {
     for (let n = 3; n <= 6; n++) {
       const { state: s } = newGame({ players: n, seed: n, starter: 1 });
@@ -83,14 +93,15 @@ describe('Fin de ronda', () => {
     expect(g.s.hands[0].length).toBe(1); expect(g.s.center).toBe(1); expect(g.has('roundEnd')).toBe(false);
   });
   it('si el mazo se acaba durante una carta, se resuelve entera y luego acaba la ronda (sin miga extra si nadie cierra)', () => {
-    const g = new Game(scenario({ hands: [[CONTENEDOR, X], [X], [X]], deck: [X] }));
-    g.play(0, CONTENEDOR);
-    expect(g.events.find(e => e.t === 'draw')).toMatchObject({ p: 1, cards: [X] }); // solo quedaba 1
+    const g = new Game(scenario({ hands: [[NINOS, X], [X], [X]], deck: [X] }));
+    g.play(0, NINOS); // roba primero el 0 (se lleva la última); los demás ya no reciben nada
+    expect(g.events.find(e => e.t === 'draw')).toMatchObject({ p: 0, cards: [X] });
+    expect(g.events.filter(e => e.t === 'draw')).toHaveLength(3);
     expect(g.events).toContainEqual({ t: 'roundEnd', round: 1, closer: null, nests: [0, 0, 0] });
   });
   it('mazo agotado y alguien sin cartas a la vez: manda el cierre, hay miga extra', () => {
-    const g = new Game(scenario({ hands: [[CONTENEDOR], [X], [X]], deck: [X] }));
-    g.play(0, CONTENEDOR);
+    const g = new Game(scenario({ hands: [[COJA], [X], [X]], deck: [X] }));
+    g.play(0, COJA); g.target(0, 1); // el 1 roba la última carta y el 0 se ha quedado sin cartas
     expect(g.events).toContainEqual({ t: 'closer', p: 0 });
     expect(g.events.find(e => e.t === 'roundEnd')).toMatchObject({ closer: 0 });
   });
@@ -181,10 +192,23 @@ describe('Cartas de migas', () => {
     expect(g.s.round).toBe(2); expect(g.s.center).toBe(2);
     expect(g.events).toContainEqual({ t: 'migas', from: 'reserve', to: 'center', n: 2 });
   });
-  it('Contenedor: el siguiente roba 2 en ese momento', () => {
-    const g = new Game(scenario({ hands: [[CONTENEDOR, X], [X], [X]] }));
+  it('Contenedor: el siguiente pierde su próximo turno (no juega ni roba)', () => {
+    const g = new Game(scenario({ hands: [[CONTENEDOR, X, X], [X], [X, X]] }));
     g.play(0, CONTENEDOR);
-    expect(g.s.hands[1].length).toBe(3); expect(g.s.turn).toBe(1);
+    expect(g.s.center).toBe(3); expect(g.s.hands[1].length).toBe(1);
+    expect(g.s.turn).toBe(2); expect(g.events).toContainEqual({ t: 'skipped', p: 1 });
+    g.play(2, X); expect(g.s.turn).toBe(0); // solo pierde uno
+    g.play(0, X); expect(g.s.turn).toBe(1);
+  });
+  it('Contenedor: quien pierde el turno cuenta como que no jugó para el Loro', () => {
+    const g = new Game(scenario({ hands: [[CONTENEDOR, X], [X, X], [LORO, X]] }));
+    g.play(0, CONTENEDOR); g.play(2, LORO);
+    expect(g.events).toContainEqual({ t: 'copy', p: 2, card: null });
+  });
+  it('Contenedor: perder el turno se cancela al acabar la ronda', () => {
+    const g = new Game(scenario({ hands: [[CONTENEDOR], [X, X], [X]] }));
+    g.play(0, CONTENEDOR); // el 0 cierra la ronda antes de que el 1 pierda el turno
+    expect(g.s.round).toBe(2); expect(g.s.skipNext).toEqual([false, false, false]);
   });
   it('Abuelo coge todas las migas del centro (con 1 o 2 no hay botín gordo)', () => {
     for (const k of [1, 2]) {
@@ -342,7 +366,7 @@ describe('Escondite y Paloma blanca', () => {
     g.s.blanca[1] = true; g.play(0, NINOS);
     expect(g.s.hands.map(h => h.length)).toEqual([2, 1, 2]);
     const h = new Game(scenario({ hands: [[CONTENEDOR, X], [X], [X]] }));
-    h.s.blanca[1] = true; h.play(0, CONTENEDOR); expect(h.s.hands[1].length).toBe(1); expect(h.s.center).toBe(3);
+    h.s.blanca[1] = true; h.play(0, CONTENEDOR); expect(h.s.center).toBe(3); expect(h.s.turn).toBe(1); // no pierde el turno
   });
   it('la Paloma blanca dura hasta que empieza mi próximo turno', () => {
     const g = new Game(scenario({ hands: [[BLANCA, X], [COJA, X], [X, X]] }));
@@ -452,9 +476,11 @@ describe('Loro', () => {
     g.play(0, GRIS); g.play(1, LORO);
     expect(g.s.front).toEqual([1, 0, 0]); expect(g.s.center).toBe(3);
   });
-  it('si copia un Contenedor, roba el siguiente al Loro', () => {
-    const g = after(CONTENEDOR); // 1 roba 2
-    g.play(1, LORO); expect(g.s.hands[2].length).toBe(4); expect(g.s.center).toBe(8);
+  it('si copia un Contenedor (tras librarse con el Escondite), pierde el turno el siguiente al Loro', () => {
+    const g = new Game(scenario({ hands: [[CONTENEDOR, X, X], [ESCONDITE, LORO, X], [X, X]], center: 2 }));
+    g.play(0, CONTENEDOR); g.escondite(1, true); expect(g.s.turn).toBe(1);
+    g.play(1, LORO); expect(g.s.center).toBe(8);
+    expect(g.events).toContainEqual({ t: 'skipped', p: 2 }); expect(g.s.turn).toBe(0);
   });
 });
 

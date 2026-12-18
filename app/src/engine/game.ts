@@ -68,7 +68,7 @@ function startRound(c: Ctx, starter: Player) {
   const deck: CardId[] = [];
   for (const [id, k] of Object.entries(COPIES)) for (let i = 0; i < k; i++) deck.push(+id);
   s.deck = shuffle(s, deck); s.discard = []; s.hands = s.hands.map(() => []); s.table = s.hands.map(() => []);
-  s.center = 0; s.blanca.fill(false); s.estatua = []; s.cableNext.fill(false); s.cableNow = false;
+  s.center = 0; s.blanca.fill(false); s.estatua = []; s.cableNext.fill(false); s.cableNow = false; s.skipNext = s.hands.map(() => false);
   s.lastTurnCard = s.hands.map(() => undefined); s.deckOut = false; s.stack = []; s.playing = null;
   s.starter = starter;
   for (let r = 0; r < DEAL_SIZE; r++) for (const p of orderFrom(s, starter)) s.hands[p].push(s.deck.pop()!);
@@ -88,6 +88,8 @@ function beginTurn(c: Ctx, p: Player) {
   if (s.blanca[p]) { s.blanca[p] = false; expireTable(c, p, C.BLANCA); }
   while (s.estatua.includes(p)) { s.estatua.splice(s.estatua.indexOf(p), 1); expireTable(c, p, C.ESTATUA); }
   s.cableNow = s.cableNext[p]; s.cableNext[p] = false;
+  // Contenedor: pierde este turno (no juega ni roba) y le toca al siguiente
+  if (s.skipNext?.[p]) { s.skipNext[p] = false; s.lastTurnCard[p] = null; c.ev.push({ t: 'skipped', p }); return beginTurn(c, next(s, p)); }
   c.ev.push({ t: 'turn', p });
   s.pending = turnPending(s);
 }
@@ -166,6 +168,7 @@ function exec(c: Ctx, st: Step) {
       return;
     }
     case 'cable': s.cableNext[st.target] = true; c.ev.push({ t: 'cable', p: st.target }); return;
+    case 'skip': (s.skipNext ??= s.hands.map(() => false))[st.p] = true; c.ev.push({ t: 'skip', p: st.p }); return;
     case 'perro': {
       const h = s.hands[st.target];
       // Si tiene migas delante, el perro se lleva 1 a la reserva; si no, le hace descartar 1 carta al azar
@@ -224,7 +227,7 @@ function effect(c: Ctx, card: CardId, by: Player) {
     case C.CONTENEDOR: {
       moveMigas(c, 'reserve', 'center', 3);
       const q = next(s, by);
-      return push(s, { k: 'guard', card, by, target: q, then: [{ k: 'draw', p: q, n: 2 }] });
+      return push(s, { k: 'guard', card, by, target: q, then: [{ k: 'skip', p: q }] });
     }
     case C.PANADERO: moveMigas(c, 'reserve', 'center', 1); return push(s, { k: 'draw', p: by, n: 1 });
     case C.ABUELO: {
@@ -298,7 +301,7 @@ export function newGame(o: NewGameOptions): { state: GameState; events: GameEven
   const s: GameState = {
     n, round: 1, starter: 0, turn: 0, deck: [], discard: [], hands: Array.from({ length: n }, () => []),
     front: Array(n).fill(0), nest: Array(n).fill(0), center: 0, table: Array.from({ length: n }, () => []),
-    blanca: Array(n).fill(false), estatua: [], cableNext: Array(n).fill(false), cableNow: false,
+    blanca: Array(n).fill(false), estatua: [], cableNext: Array(n).fill(false), skipNext: Array(n).fill(false), cableNow: false,
     lastTurnCard: Array(n).fill(undefined), stack: [], pending: null, playing: null, deckOut: false,
     rng: (o.seed ?? (Math.random() * 2 ** 32)) | 0, over: false, winners: [],
   };

@@ -595,6 +595,8 @@ async function animateOne(e: GameEvent, after: GameState) {
     case 'protect': disp.blanca[e.p] = true; shield(e.p, true); refresh(); return say(e.p === 0 ? '¡Estás protegida hasta tu turno!' : `${who(e.p)} está protegida`, .8);
     case 'estatua': disp.estatua.push(e.p); refresh(); stage.focusOn(seatPos(e.p).setY(.3), .9, .75); return say('¡Nadie puede jugar Palomas grises ni con miga!', 1.2);
     case 'cable': disp.cable[e.p] = true; refresh(); return say(e.p === 0 ? 'En tu próximo turno no podrás jugar Palomas' : `${who(e.p)} no podrá jugar Palomas en su turno`, 1);
+    case 'skip': return say(e.p === 0 ? 'Pierdes tu próximo turno' : `${who(e.p)} perderá su próximo turno`, 1);
+    case 'skipped': disp.turn = e.p; refresh(); return say(e.p === 0 ? 'Pierdes este turno' : `${who(e.p)} pierde el turno`, .9);
     case 'expire': {
       if (e.card === C.BLANCA) { disp.blanca[e.p] = false; shield(e.p, false); }
       else disp.estatua.splice(disp.estatua.indexOf(e.p), 1);

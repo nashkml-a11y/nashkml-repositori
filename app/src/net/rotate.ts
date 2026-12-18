@@ -6,7 +6,7 @@ import type { Action, GameEvent, GameState } from '../engine/game';
 
 const ONE = new Set(['p', 'a', 'b', 'by', 'target', 'turn', 'starter', 'closer', 'player', 'origin']);
 const LIST = new Set(['winners', 'got', 'order', 'options', 'players', 'estatua', 'ps', 'ask']);
-const BY_SEAT = new Set(['hands', 'front', 'nest', 'blanca', 'cableNext', 'lastTurnCard', 'nests', 'table']);
+const BY_SEAT = new Set(['hands', 'front', 'nest', 'blanca', 'cableNext', 'skipNext', 'lastTurnCard', 'nests', 'table']);
 
 /** Gira un objeto del motor para que el jugador `k` pase a ser el 0. */
 export function rotate<T>(x: T, k: number, n: number): T {

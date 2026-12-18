@@ -56,6 +56,8 @@ function describe(e: GameEvent): string | null {
     case 'protect': return e.p === 0 ? 'Quedas protegido hasta tu próximo turno.' : `${who(e.p)} queda protegido hasta su próximo turno.`;
     case 'estatua': return 'Nadie puede jugar Palomas grises ni con miga hasta el próximo turno de ' + who(e.p) + '.';
     case 'cable': return `${who(e.p)} no podrá jugar Palomas grises ni con miga en su próximo turno.`;
+    case 'skip': return e.p === 0 ? 'Pierdes tu próximo turno.' : `${who(e.p)} perderá su próximo turno.`;
+    case 'skipped': return e.p === 0 ? 'Pierdes este turno.' : `${who(e.p)} pierde el turno.`;
     case 'expire': return `Se acaba el efecto de ${nm(e.card)} de ${who(e.p)}.`;
     case 'escondite': return e.p === 0 ? `Usas el Escondite: ${nm(e.card)} no te afecta.` : `${who(e.p)} usa el Escondite: ${nm(e.card)} no le afecta.`;
     case 'immune': return e.p === 0 ? 'Te protege la Paloma blanca.' : `${who(e.p)} está protegido por la Paloma blanca.`;

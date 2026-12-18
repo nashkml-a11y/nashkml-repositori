@@ -10,6 +10,7 @@ export type Step =
   | { k: 'draw'; p: Player; n: number }
   | { k: 'cagada'; by: Player; target: Player }
   | { k: 'cable'; target: Player }
+  | { k: 'skip'; p: Player }
   | { k: 'perro'; target: Player }
   | { k: 'bandada'; by: Player; target: Player }
   | { k: 'mensajera'; by: Player; target: Player }
@@ -56,6 +57,8 @@ export type GameEvent =
   | { t: 'protect'; p: Player }
   | { t: 'estatua'; p: Player }
   | { t: 'cable'; p: Player }
+  | { t: 'skip'; p: Player }      // perderá su próximo turno (Contenedor)
+  | { t: 'skipped'; p: Player }   // ha perdido este turno
   | { t: 'expire'; p: Player; card: CardId }
   | { t: 'escondite'; p: Player; card: CardId; by: Player }
   | { t: 'immune'; p: Player; card: CardId }
@@ -84,6 +87,7 @@ export interface GameState {
   blanca: boolean[];             // protegido por Paloma blanca hasta su próximo turno
   estatua: Player[];             // dueños de Estatuas activas
   cableNext: boolean[];          // le afectará el Cable en su próximo turno
+  skipNext: boolean[];           // perderá su próximo turno (Contenedor)
   cableNow: boolean;             // el jugador en turno está bajo el Cable
   lastTurnCard: (CardId | null | undefined)[]; // carta jugada en su último turno de esta ronda (null: robó)
   stack: Step[];

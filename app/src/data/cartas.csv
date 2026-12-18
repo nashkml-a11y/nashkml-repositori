@@ -2,7 +2,7 @@
 1,Paloma gris,22,Yo solo pasaba por aquí.,Solo puedes jugarla si hay 2 o más migas en el centro. Coge 1 de ellas.,01_paloma_gris.webp
 2,Paloma con miga,21,¡Mirad lo que traigo!,Pon 1 miga de la reserva en el centro y coge 1 de la reserva para ti.,02_paloma_con_miga.webp
 3,Cortejo,2,¡Vivan los novios! Celebrémoslo.,Pon 2 migas de la reserva en el centro.,03_cortejo.webp
-4,Contenedor de basura,2,¡Bufé libre!,Pon 3 migas en el centro. El siguiente jugador roba 2 cartas ahora mismo.,04_contenedor.webp
+4,Contenedor de basura,2,¡Bufé libre!,Pon 3 migas en el centro. El siguiente jugador pierde su próximo turno.,04_contenedor.webp
 5,Panadero descuidado,2,Regla de los cinco segundos: ganan las palomas.,Pon 1 miga en el centro y roba 1 carta.,05_panadero.webp
 6,Abuelo del banco,4,"Tiiitas, tiiitas...","Coge todas las migas del centro. Si son 3 o más, coge 1 extra de la reserva.",06_abuelo.webp
 7,Gaviota atracadora,2,Lo tuyo es mío y lo mío... ya veremos.,Cambia todas las migas que tienes delante por todas las del centro.,07_gaviota.webp
@@ -16,7 +16,7 @@
 15,Paloma coja,1,¿Os reís? Pues ahora cargáis vosotras.,Elige otro jugador: roba 1 carta.,15_paloma_coja.webp
 16,Niños corriendo,1,¡A por las palomaaas!,"Todos roban 1 carta, empezando por ti.",16_ninos_corriendo.webp
 17,Lluvia,1,Y yo sin paraguas.,"Todos, tú incluido, descartan a la vez 1 carta a su elección.",17_lluvia.webp
-18,Perro al ataque,1,"¡Toby, no! Bueno... a ese sí.",Elige otro jugador: devuelve 1 de sus migas a la reserva. Si no tiene, descarta 1 de sus cartas al azar.,18_perro.webp
+18,Perro al ataque,1,"¡Toby, no! Bueno... a ese sí.","Elige otro jugador: devuelve 1 de sus migas a la reserva. Si no tiene, descarta 1 de sus cartas al azar.",18_perro.webp
 19,Bandada en la plaza,1,"Con tanto lío, ya no sé qué es de quién.","Intercambia 1 carta al azar de tu mano por 1 al azar de la de otro jugador. Si no te quedan cartas, no hay cambio.",19_bandada.webp
 20,Paloma mensajera,1,Traigo correo. Y me llevo el tuyo.,"Cambia toda tu mano por la de otro jugador. Si era tu última carta, no hay cambio.",20_mensajera.webp
 21,Palomas dando vueltas,1,"No cotilleo, superviso desde el aire.",Mira en secreto la mano de otro jugador.,21_dando_vueltas.webp

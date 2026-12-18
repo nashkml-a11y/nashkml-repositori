@@ -28,7 +28,7 @@ Las migas que ganes quedan delante de ti hasta que acabe la ronda.
 Después:
 1. Añade tus migas al nido: lo que hay dentro ya nadie lo puede tocar.
 2. Las migas del centro vuelven a la reserva.
-3. Se cancelan los efectos pendientes (Paloma blanca, Estatua, Cable de luz).
+3. Se cancelan los efectos pendientes (Paloma blanca, Estatua, Cable de luz, Contenedor).
 4. Empieza la ronda siguiente: barajad todas las cartas, repartid 6 a cada uno y poned 2 migas en el centro; cada uno elige 5. Tras la quinta ronda, no repartáis.
 
 Empieza la nueva ronda quien tenga menos migas. Si hay empate, empieza el empatado más cercano por la izquierda a quien empezó la ronda anterior (quien empezó la anterior, si también está empatado, va el último).
@@ -66,11 +66,11 @@ No te afectan las que solo tocan el centro o al que la juega (Abuelo del banco, 
 - **Paloma con miga:** pones 1 miga de la reserva en el centro y coges 1 de la reserva para ti, que se queda delante de ti (se puede robar, como las demás).
 - **Abuelo del banco (Botín gordo):** coges todas las migas del centro. Si son 3 o más, coges además 1 de la reserva. Si el centro está vacío, no hace nada.
 - **Abuelo de oro:** coges todas las migas del centro (aunque no haya ninguna) y 1 más de la reserva, haya las que haya. No tiene Botín gordo.
-- **Contenedor:** el siguiente roba las 2 cartas en ese momento, no al empezar su turno.
+- **Contenedor:** el siguiente pierde su próximo turno: cuando le toque, no juega ni roba, y le toca al de su izquierda.
 - **Gaviota atracadora:** cambias las migas que tienes delante (no las del nido) por todas las del centro.
 - **Cagada en el hombro:** si eliges a alguien sin migas delante, coges 1 del centro.
 - **Mesa de restaurante:** si hay menos migas en el centro que jugadores, se quedan sin miga los más lentos.
 - **Perro al ataque:** si el elegido tiene migas delante, el perro devuelve 1 a la reserva. Si no tiene, descarta 1 de sus cartas al azar.
 - **Estatua llena de cacas:** dura hasta que empieza tu próximo turno.
 - **Bandada en la plaza:** las dos cartas son al azar, la tuya y la del otro.
-- **Loro intruso:** copia la carta que jugó el jugador anterior en su turno. Un Escondite usado como reacción no cuenta. No hace nada si el anterior no jugó carta (robó), o si jugó un Loro, una Paloma gris o un Escondite. Si copia el Abuelo de oro, coge también la miga de la reserva. Si copia una Paloma con miga, también se queda la miga para él. Si copia el Abuelo del banco justo después, el centro estará vacío y no hay Botín gordo.
+- **Loro intruso:** copia la carta que jugó el jugador anterior en su turno. Un Escondite usado como reacción no cuenta. No hace nada si el anterior no jugó carta (robó o perdió el turno), o si jugó un Loro, una Paloma gris o un Escondite. Si copia el Abuelo de oro, coge también la miga de la reserva. Si copia una Paloma con miga, también se queda la miga para él. Si copia el Abuelo del banco justo después, el centro estará vacío y no hay Botín gordo.
