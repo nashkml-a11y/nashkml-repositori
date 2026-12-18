@@ -1,5 +1,5 @@
 // Mesa de pruebas en texto: usa el motor real y los rivales automáticos, sin 3D.
-import { newGame, apply, canPlay, C, RETURN_COUNT, type GameState, type GameEvent, type Action, type Place } from './engine/game';
+import { newGame, apply, canPlay, C, RETURN_COUNT, BOTIN_EXTRA, type GameState, type GameEvent, type Action, type Place } from './engine/game';
 import { card } from './data/cards';
 import { chooseAction, reactionTime, type Level } from './engine/bots';
 
@@ -48,7 +48,7 @@ function describe(e: GameEvent): string | null {
     case 'deckOut': return 'Se ha acabado el mazo.';
     case 'devolver': return e.p === 0 ? `Devuelves al mazo: ${e.cards.map(nm).join(', ')}.` : `${who(e.p)} devuelve ${e.cards.length} cartas al mazo.`;
     case 'barajar': return 'Se baraja el mazo.';
-    case 'botin': return e.p === 0 ? `¡Botín gordo! Había ${e.n} migas: coges 2 más de la reserva.` : `¡Botín gordo! Había ${e.n} migas: ${who(e.p)} coge 2 más de la reserva.`;
+    case 'botin': return e.p === 0 ? `¡Botín gordo! Había ${e.n} migas: coges ${BOTIN_EXTRA} más de la reserva.` : `¡Botín gordo! Había ${e.n} migas: ${who(e.p)} coge ${BOTIN_EXTRA} más de la reserva.`;
     case 'migas': {
       if (e.from === 'center') shownCenter -= e.n; if (e.to === 'center') shownCenter += e.n;
       return `${e.n} miga${e.n > 1 ? 's' : ''} ${fromTxt(e.from)} ${toTxt(e.to)}. (Centro: ${shownCenter})`;

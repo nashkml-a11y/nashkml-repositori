@@ -223,7 +223,7 @@ function openPreview(el: HTMLElement) {
   const pv = $('#preview'); (pv.querySelector('img') as HTMLImageElement).src = faces.get(id)!.url;
   const pd = G.pending; let why = ''; let label = 'Jugar'; let can = false;
   if (waitingHuman && pd?.type === 'turn' && pd.player === 0) {
-    if (pd.mustDraw) why = 'No puedes jugar ninguna carta: toca el mazo para robar.';
+    if (pd.mustDraw) why = 'No puedes jugar ninguna carta: toca el mazo para robar 1 y poner 1 miga en el centro.';
     else if (!pd.playable.includes(i)) why = whyNot(id) || 'Ahora no puedes jugar esta carta.';
     else can = true;
   } else if (waitingHuman && pd?.type === 'discard' && pd.player === 0) { can = true; label = 'Descartar'; }
@@ -533,7 +533,7 @@ async function animateOne(e: GameEvent, after: GameState) {
   switch (e.t) {
     case 'deal': endRain(); return dealRound(e.round, e.starter, after);
     case 'turn':
-      endRain(); disp.turn = e.p; refresh();
+      endRain(); disp.turn = e.p; lastCard = 0; refresh();
       if (e.p === 0) { sfx.coo(); }
       return;
     case 'play': {
@@ -586,6 +586,7 @@ async function animateOne(e: GameEvent, after: GameState) {
         await wait(.3);
       }
       if (lastCard === C.CACA && e.from === 'center' && e.to === 'reserve') { await poopCenter(); await wait(.25); }
+      if (lastCard === C.PERRO && typeof e.from === 'object' && e.to === 'reserve') say(e.from.p === 0 ? '¡El perro se lleva una de tus migas!' : `¡El perro se lleva una miga de ${who(e.from.p)}!`, .9);
       return moveMigas(e.from, e.to, e.n, e.n > 4 ? .08 : .16);
     }
     case 'botin': return botinGordo(e.p);
@@ -755,7 +756,7 @@ async function askHuman(): Promise<Action> {
     cancelAsk = () => { waitingHuman = false; resolveHuman = null; cancelAsk = null; $('#preview').hidden = true; $('#sheet').hidden = true; hint(''); deckGlow.visible = false; res(null as unknown as Action); };
     switch (pd.type) {
       case 'turn':
-        if (pd.mustDraw) { hint('No puedes jugar ninguna carta: toca el mazo para robar'); deckGlow.visible = true; }
+        if (pd.mustDraw) { hint('No puedes jugar ninguna carta: toca el mazo para robar 1 y poner 1 miga en el centro'); deckGlow.visible = true; }
         else hint('Tu turno: toca una carta para verla y jugarla');
         break;
       case 'target': {
@@ -948,7 +949,7 @@ async function tutorAsk(pd: NonNullable<GameState['pending']>) {
     case 'turn':
       await coach('mano', `Abajo están <b>tus cartas</b>. Toca una para verla en grande y jugarla. El color del nombre te dice para qué sirve:${chips}`);
       await coach('reglas', 'En tu turno <b>tienes que jugar una carta</b> si puedes. Las que salen apagadas no se pueden jugar ahora: tócalas y te digo por qué. Arrastra el dedo para girar la mesa; doble toque para volver.');
-      if (pd.mustDraw) await coach('robar', 'Ahora no puedes jugar ninguna carta: <b>toca el mazo</b> para robar una y pasa el turno.');
+      if (pd.mustDraw) await coach('robar', 'Ahora no puedes jugar ninguna carta: <b>toca el mazo</b> para robar una. Además pones <b>1 miga</b> en el centro, y pasa el turno.');
       return;
     case 'target': return coach('objetivo', 'Esta carta te pide <b>elegir a otro jugador</b>. Toca su nombre abajo.');
     case 'escondite': return coach('escondite', 'Un rival ha jugado una carta que te afecta y tienes el <b>Escondite</b>: si lo usas, no te afecta.');
@@ -959,7 +960,7 @@ async function tutorAsk(pd: NonNullable<GameState['pending']>) {
 async function tutorAfter(e: GameEvent) {
   if (!tutorial) return;
   if (e.t === 'play' && e.p !== 0) await coach('rival', 'Cuando juega un rival, su carta se ve en grande un momento para que sepas qué ha hecho. El número azul junto a su nombre son las cartas que le quedan.');
-  if (e.t === 'migas' && e.to === 'center') await coach('centro', 'Esas migas están en el <b>centro</b> de la mesa. Cartas como la <b>Paloma gris</b> o el <b>Abuelo</b> sirven para cogerlas.');
+  if (e.t === 'migas' && e.to === 'center') await coach('centro', 'Cada ronda empieza con <b>2 migas</b> en el <b>centro</b> de la mesa. Cartas como la <b>Paloma gris</b> o el <b>Abuelo</b> sirven para cogerlas.');
   if (e.t === 'migas' && typeof e.to === 'object') await coach('delante', 'Las migas que se ganan se quedan <b>delante</b> de cada uno. Aún te las pueden quitar: solo están a salvo cuando acaba la ronda y las <b>añades al nido</b>.');
 }
 

@@ -1,5 +1,5 @@
 // Motor de reglas de ¿Jugamos a-migas?  Sin dependencias de la interfaz: se puede usar en un servidor.
-import { C, COPIES, AFFECTS, TARGETED, LORO_IGNORES, ROUNDS, GRIS_MIN, BOTIN_MIN, BOTIN_EXTRA, DEAL_SIZE, RETURN_COUNT, type CardId } from './cards';
+import { C, COPIES, AFFECTS, TARGETED, LORO_IGNORES, ROUNDS, GRIS_MIN, BOTIN_MIN, BOTIN_EXTRA, ORO_EXTRA, CENTRO_INICIAL, MIGA_AL_ROBAR, DEAL_SIZE, RETURN_COUNT, type CardId } from './cards';
 import type { Action, GameEvent, GameState, Pending, Player, Place, Step } from './types';
 
 export * from './types';
@@ -73,6 +73,8 @@ function startRound(c: Ctx, starter: Player) {
   s.starter = starter;
   for (let r = 0; r < DEAL_SIZE; r++) for (const p of orderFrom(s, starter)) s.hands[p].push(s.deck.pop()!);
   c.ev.push({ t: 'deal', round: s.round, starter });
+  // El centro empieza cada ronda con unas migas de la reserva
+  moveMigas(c, 'reserve', 'center', CENTRO_INICIAL);
   // Cada uno se queda 5 y devuelve el resto (1) en secreto al mazo (se decide por orden desde quien abre; nadie ve lo de los demás)
   s.turn = starter;
   const ps = orderFrom(s, starter);
@@ -166,6 +168,8 @@ function exec(c: Ctx, st: Step) {
     case 'cable': s.cableNext[st.target] = true; c.ev.push({ t: 'cable', p: st.target }); return;
     case 'perro': {
       const h = s.hands[st.target];
+      // Si tiene migas delante, el perro se lleva 1 a la reserva; si no, le hace descartar 1 carta al azar
+      if (s.front[st.target] > 0) { moveMigas(c, { p: st.target }, 'reserve', 1); return; }
       if (!h.length) { c.ev.push({ t: 'noEffect', p: st.target, card: C.PERRO }); return; }
       const [card] = h.splice(randInt(s, h.length), 1); s.discard.push(card);
       c.ev.push({ t: 'discard', p: st.target, card, reason: 'perro' }); return;
@@ -215,7 +219,7 @@ function effect(c: Ctx, card: CardId, by: Player) {
   switch (card) {
     case C.GRIS: if (s.center >= GRIS_MIN) moveMigas(c, 'center', { p: by }, 1); else noEffect(); return;
     case C.ESCONDITE: return noEffect();
-    case C.CON_MIGA: return moveMigas(c, 'reserve', 'center', 1);
+    case C.CON_MIGA: moveMigas(c, 'reserve', 'center', 1); return moveMigas(c, 'reserve', { p: by }, 1);
     case C.CORTEJO: return moveMigas(c, 'reserve', 'center', 2);
     case C.CONTENEDOR: {
       moveMigas(c, 'reserve', 'center', 3);
@@ -227,11 +231,11 @@ function effect(c: Ctx, card: CardId, by: Player) {
       const k = s.center;
       if (!k) return noEffect();
       moveMigas(c, 'center', { p: by }, k);
-      // Botín gordo: con 3 o más migas en el centro, 2 extra de la reserva
+      // Botín gordo: con BOTIN_MIN o más migas en el centro, BOTIN_EXTRA más de la reserva
       if (k >= BOTIN_MIN) { c.ev.push({ t: 'botin', p: by, n: k }); moveMigas(c, 'reserve', { p: by }, BOTIN_EXTRA); }
       return;
     }
-    case C.ORO: if (s.center > 0) moveMigas(c, 'center', { p: by }, s.center); moveMigas(c, 'reserve', { p: by }, 2); return;
+    case C.ORO: if (s.center > 0) moveMigas(c, 'center', { p: by }, s.center); moveMigas(c, 'reserve', { p: by }, ORO_EXTRA); return;
     case C.GAVIOTA: {
       const mine = s.front[by], mid = s.center;
       if (!mine && !mid) return noEffect();
@@ -327,6 +331,7 @@ export function apply(prevState: GameState, a: Action): { state: GameState; even
       if (pd.type !== 'turn' || !pd.mustDraw) throw new Error('Si puedes jugar una carta, tienes que jugarla');
       s.pending = null;
       drawCards(c, a.player, 1);
+      moveMigas(c, 'reserve', 'center', MIGA_AL_ROBAR); // quien no puede jugar alimenta el centro
       s.lastTurnCard[a.player] = null;
       if (s.deckOut) endRound(c, null); else beginTurn(c, next(s, a.player));
       break;

@@ -29,9 +29,15 @@ export const LORO_IGNORES = new Set<CardId>([C.LORO, C.GRIS, C.ESCONDITE]);
 /** Migas mínimas en el centro para jugar la Paloma gris. */
 export const GRIS_MIN = 2;
 /** Botín gordo del Abuelo del banco: si coge al menos BOTIN_MIN migas, gana BOTIN_EXTRA más de la reserva. */
-export const BOTIN_MIN = 3, BOTIN_EXTRA = 2;
+export const BOTIN_MIN = 3, BOTIN_EXTRA = 1;
+/** Abuelo de oro: migas extra de la reserva (además de todas las del centro). */
+export const ORO_EXTRA = 1;
+/** Migas que se ponen en el centro al empezar cada ronda. */
+export const CENTRO_INICIAL = 2;
+/** Si no puedes jugar: robas 1 carta y pones estas migas de la reserva en el centro. */
+export const MIGA_AL_ROBAR = 1;
 /** Cartas de cobrar: las que te dan migas (los rivales las conservan antes al elegir mano). */
-export const COBRAR = new Set<CardId>([C.GRIS, C.ABUELO, C.ORO, C.GAVIOTA, C.CAGADA, C.BLANCA, C.MESA]);
+export const COBRAR = new Set<CardId>([C.GRIS, C.CON_MIGA, C.ABUELO, C.ORO, C.GAVIOTA, C.CAGADA, C.BLANCA, C.MESA]);
 
 export const ROUNDS = 5;
 export const HAND_SIZE = 5;

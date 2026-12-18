@@ -70,6 +70,18 @@ describe('Rivales automáticos', () => {
     const s = scenario({ hands: [[C.GRIS, C.ORO, C.ABUELO, C.GAVIOTA, C.MESA, C.BLANCA], [], []] });
     expect(cardsToReturn(s, 0, 'normal').map(i => s.hands[0][i])).toEqual([C.GRIS]); // sin migas en el centro, la Paloma gris es la que menos sirve
   });
+  it('al elegir mano conservan la Paloma con miga, que ahora les da 1 miga', async () => {
+    const { cardsToReturn } = await import('../src/engine/bots');
+    const s = scenario({ hands: [[C.CON_MIGA, C.CON_MIGA, C.CORTEJO, C.GRIS, C.ABUELO, C.ORO], [], []] });
+    expect(cardsToReturn(s, 0, 'normal').map(i => s.hands[0][i])).toEqual([C.CORTEJO]);
+  });
+  it('lanzan el Perro a quien más migas tiene delante', () => {
+    for (const [front, t] of [[[0, 0, 3], 2], [[0, 3, 0], 1]] as const) {
+      let s = scenario({ hands: [[C.PERRO, C.CON_MIGA], [C.CON_MIGA], [C.CON_MIGA]], front: [...front] });
+      s = apply(s, { type: 'play', player: 0, index: 0 }).state;
+      expect(chooseAction(s, 'normal', rng(1))).toEqual({ type: 'target', player: 0, target: t });
+    }
+  });
   it('si pueden jugar, juegan; si no, roban', () => {
     const s = scenario({ hands: [[C.GRIS, C.GRIS], [C.CON_MIGA], [C.CON_MIGA]], deck: [C.CON_MIGA] });
     for (const lv of ['normal', 'facil'] as Level[]) expect(chooseAction(s, lv, rng(1))?.type).toBe('draw');

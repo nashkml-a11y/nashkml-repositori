@@ -8,7 +8,7 @@ De 3 a 6 jugadores, con un mazo de 73 cartas. Cada jugador tiene su nido.
 - Las migas que se ganan salen de la reserva. Es ilimitada.
 - Barajad y repartid 6 cartas a cada uno. No las enseñéis.
 - El resto es el mazo, boca abajo.
-- El centro es el hueco de la mesa donde se ponen las migas. Empieza vacío.
+- El centro es el hueco de la mesa donde se ponen las migas. Al empezar cada ronda se ponen 2 migas de la reserva en el centro.
 - Empieza cualquiera y se sigue hacia la izquierda.
 
 ## Elegir mano
@@ -17,24 +17,21 @@ De 3 a 6 jugadores, con un mazo de 73 cartas. Cada jugador tiene su nido.
 
 ## En tu turno
 - Si puedes jugar una carta, tienes que jugar una. Haz lo que dice y déjala en el montón de descartes.
-- Si no puedes, roba 1 carta y le toca al siguiente.
+- Si no puedes, roba 1 carta, pon 1 miga de la reserva en el centro y le toca al siguiente.
 
 Las migas que ganes quedan delante de ti hasta que acabe la ronda.
 
 ## Fin de la ronda
 - **Alguien se queda sin cartas.** Se comprueba cuando la carta termina de resolverse: solo cierra quien tenga 0 cartas en ese momento. Ese jugador gana 1 miga de la reserva. Vale aunque las haya perdido por la carta de otro. Si son varios a la vez, la gana el primero contando hacia la izquierda desde quien jugó la carta, empezando por él mismo.
-- **Alguien roba la última carta del mazo.**
-  - Si la roba en lugar de jugar, la ronda acaba en ese momento y nadie gana la miga extra.
-  - Si el mazo se acaba mientras se resuelve una carta, la carta se resuelve entera (se roba lo que quede) y después acaba la ronda.
-  - Si en ese momento alguien se ha quedado sin cartas, manda el cierre: gana la miga extra como en el punto anterior.
+- **Se acaba el mazo** (casi nunca pasa). La ronda acaba cuando alguien roba la última carta; si era en mitad de una carta, primero se termina de resolver. Nadie gana la miga extra, salvo que alguien se haya quedado sin cartas en ese momento.
 
 Después:
 1. Añade tus migas al nido: lo que hay dentro ya nadie lo puede tocar.
 2. Las migas del centro vuelven a la reserva.
 3. Se cancelan los efectos pendientes (Paloma blanca, Estatua, Cable de luz).
-4. Empieza la ronda siguiente: barajad todas las cartas y repartid 6 a cada uno; cada uno elige 5. Tras la quinta ronda, no repartáis.
+4. Empieza la ronda siguiente: barajad todas las cartas, repartid 6 a cada uno y poned 2 migas en el centro; cada uno elige 5. Tras la quinta ronda, no repartáis.
 
-Empieza la nueva ronda quien tenga menos migas. Si hay empate, se cuenta hacia la izquierda empezando por el jugador a la izquierda de quien empezó la anterior; ese jugador va el último.
+Empieza la nueva ronda quien tenga menos migas. Si hay empate, empieza el empatado más cercano por la izquierda a quien empezó la ronda anterior (quien empezó la anterior, si también está empatado, va el último).
 
 ## Ganar
 Tras la quinta ronda, gana el nido con más migas. En caso de empate, gana quien acabó con menos cartas. Si siguen empatados, comparten la victoria.
@@ -57,6 +54,7 @@ No te afectan las que solo tocan el centro o al que la juega (Abuelo del banco, 
 - También puedes jugarlo en tu turno, pero no hace nada.
 - Si era tu última carta, te quedas sin cartas.
 - Contra la Cagada en el hombro: quien la jugó no gana nada (no coge la miga del centro).
+- Si la carta te elegía a ti, se pierde: quien la jugó no puede elegir a otro.
 - No libra de la Estatua.
 
 ### Paloma blanca
@@ -65,11 +63,14 @@ No te afectan las que solo tocan el centro o al que la juega (Abuelo del banco, 
 - No libra de la Estatua.
 
 ### Otras cartas
-- **Abuelo del banco (Botín gordo):** coges todas las migas del centro. Si son 3 o más, coges además 2 de la reserva. Si el centro está vacío, no hace nada.
-- **Abuelo de oro:** coges todas las migas del centro (aunque no haya ninguna) y 2 más de la reserva, haya las que haya. No tiene Botín gordo.
+- **Paloma con miga:** pones 1 miga de la reserva en el centro y coges 1 de la reserva para ti, que se queda delante de ti (se puede robar, como las demás).
+- **Abuelo del banco (Botín gordo):** coges todas las migas del centro. Si son 3 o más, coges además 1 de la reserva. Si el centro está vacío, no hace nada.
+- **Abuelo de oro:** coges todas las migas del centro (aunque no haya ninguna) y 1 más de la reserva, haya las que haya. No tiene Botín gordo.
 - **Contenedor:** el siguiente roba las 2 cartas en ese momento, no al empezar su turno.
+- **Gaviota atracadora:** cambias las migas que tienes delante (no las del nido) por todas las del centro.
 - **Cagada en el hombro:** si eliges a alguien sin migas delante, coges 1 del centro.
 - **Mesa de restaurante:** si hay menos migas en el centro que jugadores, se quedan sin miga los más lentos.
+- **Perro al ataque:** si el elegido tiene migas delante, el perro devuelve 1 a la reserva. Si no tiene, descarta 1 de sus cartas al azar.
 - **Estatua llena de cacas:** dura hasta que empieza tu próximo turno.
 - **Bandada en la plaza:** las dos cartas son al azar, la tuya y la del otro.
-- **Loro intruso:** copia la carta que jugó el jugador anterior en su turno. Un Escondite usado como reacción no cuenta. No hace nada si el anterior no jugó carta (robó), o si jugó un Loro, una Paloma gris o un Escondite. Con la Estatua en juego puede copiar una Paloma con miga. Si copia el Abuelo de oro, coge también las 2 migas de la reserva. Si copia el Abuelo del banco justo después, el centro estará vacío y no hay Botín gordo.
+- **Loro intruso:** copia la carta que jugó el jugador anterior en su turno. Un Escondite usado como reacción no cuenta. No hace nada si el anterior no jugó carta (robó), o si jugó un Loro, una Paloma gris o un Escondite. Si copia el Abuelo de oro, coge también la miga de la reserva. Si copia una Paloma con miga, también se queda la miga para él. Si copia el Abuelo del banco justo después, el centro estará vacío y no hay Botín gordo.

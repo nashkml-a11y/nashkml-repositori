@@ -20,7 +20,7 @@ describe('Material', () => {
       const { state: s } = newGame({ players: n, seed: n, starter: 1 });
       expect(s.hands.every(h => h.length === 6)).toBe(true);
       expect(s.deck.length).toBe(73 - 6 * n);
-      expect(s.pending).toEqual({ type: 'devolver', player: 1 }); expect(s.center).toBe(0);
+      expect(s.pending).toEqual({ type: 'devolver', player: 1 }); expect(s.center).toBe(2); // el centro empieza con 2 migas
     }
   });
   it('de 3 a 6 jugadores', () => {
@@ -37,11 +37,12 @@ describe('Turno', () => {
     const g = new Game(scenario({ hands: [[X, GRIS], [X], [X]] }));
     expect(() => g.draw(0)).toThrow();
   });
-  it('si no puedes jugar, robas 1 y pasa el turno', () => {
+  it('si no puedes jugar, robas 1, pones 1 miga de la reserva en el centro y pasa el turno', () => {
     const g = new Game(scenario({ hands: [[GRIS, GRIS], [X], [X]] }));
     expect(g.s.pending).toMatchObject({ type: 'turn', mustDraw: true });
     g.draw(0);
     expect(g.s.hands[0].length).toBe(3); expect(g.s.turn).toBe(1);
+    expect(g.s.center).toBe(1); expect(g.events).toContainEqual({ t: 'migas', from: 'reserve', to: 'center', n: 1 });
   });
   it('la Paloma gris solo se juega con 2 o más migas en el centro, y coge 1', () => {
     for (const center of [0, 1]) {
@@ -119,8 +120,8 @@ describe('Fin de ronda', () => {
     const g = new Game(scenario({ hands: [[ABUELO], [X, X], [X, X]], center: 3, front: [0, 2, 0] }));
     g.s.blanca[1] = true; g.s.estatua = [2]; g.s.cableNext[1] = true;
     g.play(0, ABUELO);
-    expect(g.s.nest).toEqual([6, 2, 0]); // 3 del Abuelo + 2 de botín gordo + 1 por cerrar
-    expect(g.s.front).toEqual([0, 0, 0]); expect(g.s.center).toBe(0);
+    expect(g.s.nest).toEqual([5, 2, 0]); // 3 del Abuelo + 1 de botín gordo + 1 por cerrar
+    expect(g.s.front).toEqual([0, 0, 0]); expect(g.s.center).toBe(2); // vuelven a la reserva y la ronda 2 empieza con 2
     expect(g.s.blanca).toEqual([false, false, false]); expect(g.s.estatua).toEqual([]);
     expect(g.s.cableNext).toEqual([false, false, false]);
     expect(totalCards(g.s)).toBe(73);
@@ -163,6 +164,23 @@ describe('Cartas de migas', () => {
       g.play(0, card); expect(g.s.center).toBe(n);
     }
   });
+  it('Paloma con miga: además te quedas 1 miga delante (las demás que alimentan el centro, no)', () => {
+    for (const [card, n] of [[CON_MIGA, 1], [CORTEJO, 0], [CONTENEDOR, 0], [PANADERO, 0]]) {
+      const g = new Game(scenario({ hands: [[card, X], [X, X], [X, X]] }));
+      g.play(0, card); expect(g.s.front[0]).toBe(n);
+    }
+  });
+  it('el Loro que copia una Paloma con miga también se queda la miga', () => {
+    const g = new Game(scenario({ hands: [[CON_MIGA, X], [LORO, X], [X, X]] }));
+    g.play(0, CON_MIGA); g.play(1, LORO);
+    expect(g.s.front).toEqual([1, 1, 0]); expect(g.s.center).toBe(2);
+  });
+  it('cada ronda empieza con 2 migas en el centro, también tras la primera', () => {
+    const g = new Game(scenario({ hands: [[ABUELO], [X, X], [X, X]], center: 5 }));
+    g.play(0, ABUELO);
+    expect(g.s.round).toBe(2); expect(g.s.center).toBe(2);
+    expect(g.events).toContainEqual({ t: 'migas', from: 'reserve', to: 'center', n: 2 });
+  });
   it('Contenedor: el siguiente roba 2 en ese momento', () => {
     const g = new Game(scenario({ hands: [[CONTENEDOR, X], [X], [X]] }));
     g.play(0, CONTENEDOR);
@@ -174,29 +192,29 @@ describe('Cartas de migas', () => {
       g.play(0, ABUELO); expect(g.s.front[0]).toBe(k); expect(g.s.center).toBe(0); expect(g.has('botin')).toBe(false);
     }
   });
-  it('Botín gordo: con 3 o más en el centro, el Abuelo coge además 2 de la reserva', () => {
+  it('Botín gordo: con 3 o más en el centro, el Abuelo coge además 1 de la reserva', () => {
     for (const k of [3, 4, 7]) {
       const g = new Game(scenario({ hands: [[ABUELO, X], [X], [X]], center: k }));
       g.play(0, ABUELO);
-      expect(g.s.front[0]).toBe(k + 2); expect(g.s.center).toBe(0);
+      expect(g.s.front[0]).toBe(k + 1); expect(g.s.center).toBe(0);
       expect(g.events).toContainEqual({ t: 'botin', p: 0, n: k });
-      expect(g.events).toContainEqual({ t: 'migas', from: 'reserve', to: { p: 0 }, n: 2 });
+      expect(g.events).toContainEqual({ t: 'migas', from: 'reserve', to: { p: 0 }, n: 1 });
     }
   });
-  it('el Abuelo de oro no tiene botín gordo: siempre centro + 2', () => {
+  it('el Abuelo de oro no tiene botín gordo: siempre centro + 1', () => {
     const g = new Game(scenario({ hands: [[C.ORO, X], [X], [X]], center: 5 }));
-    g.play(0, C.ORO); expect(g.s.front[0]).toBe(7); expect(g.has('botin')).toBe(false);
+    g.play(0, C.ORO); expect(g.s.front[0]).toBe(6); expect(g.has('botin')).toBe(false);
   });
   it('el Loro que copia al Abuelo justo después encuentra el centro vacío: sin botín gordo', () => {
     const g = new Game(scenario({ hands: [[ABUELO, X], [LORO, X], [X, X]], center: 4 }));
-    g.play(0, ABUELO); expect(g.s.front[0]).toBe(6);
+    g.play(0, ABUELO); expect(g.s.front[0]).toBe(5);
     g.play(1, LORO); expect(g.s.front[1]).toBe(0); expect(g.events).not.toContainEqual(expect.objectContaining({ t: 'botin', p: 1 }));
   });
-  it('Abuelo de oro: todas las del centro y 2 más de la reserva (aunque el centro esté vacío)', () => {
+  it('Abuelo de oro: todas las del centro y 1 más de la reserva (aunque el centro esté vacío)', () => {
     let g = new Game(scenario({ hands: [[C.ORO, X], [X], [X]], center: 3 }));
-    g.play(0, C.ORO); expect(g.s.front[0]).toBe(5); expect(g.s.center).toBe(0);
+    g.play(0, C.ORO); expect(g.s.front[0]).toBe(4); expect(g.s.center).toBe(0);
     g = new Game(scenario({ hands: [[C.ORO, X], [X], [X]] }));
-    g.play(0, C.ORO); expect(g.s.front[0]).toBe(2);
+    g.play(0, C.ORO); expect(g.s.front[0]).toBe(1);
   });
   it('hay 4 Abuelos del banco y 1 Abuelo de oro', () => {
     expect(COPIES[ABUELO]).toBe(4); expect(COPIES[C.ORO]).toBe(1);
@@ -309,6 +327,16 @@ describe('Escondite y Paloma blanca', () => {
     h.s.blanca[1] = true; h.s.blanca[2] = true;
     h.play(0, PERRO); expect(h.has('noEffect')).toBe(true); expect(h.s.turn).toBe(1);
   });
+  it('Perro: si el elegido tiene migas delante, devuelve 1 a la reserva y no le hace descartar', () => {
+    const g = new Game(scenario({ hands: [[PERRO, X], [X, X], [X]], front: [0, 2, 0] }));
+    g.play(0, PERRO); g.target(0, 1);
+    expect(g.s.front).toEqual([0, 1, 0]); expect(g.s.hands[1].length).toBe(2); expect(g.has('discard')).toBe(false);
+  });
+  it('Perro: si el elegido no tiene migas delante, descarta 1 carta al azar', () => {
+    const g = new Game(scenario({ hands: [[PERRO, X], [X, X], [X]] }));
+    g.play(0, PERRO); g.target(0, 1);
+    expect(g.s.hands[1].length).toBe(1); expect(g.events).toContainEqual(expect.objectContaining({ t: 'discard', p: 1, reason: 'perro' }));
+  });
   it('la Paloma blanca protege de las cartas "para todos" y del Contenedor', () => {
     const g = new Game(scenario({ hands: [[NINOS, X], [X], [X]] }));
     g.s.blanca[1] = true; g.play(0, NINOS);
@@ -414,10 +442,10 @@ describe('Loro', () => {
     h.play(0, COJA); h.target(0, 2); h.s.blanca[2] = true;
     h.play(1, LORO); expect(h.s.pending).toMatchObject({ type: 'target', options: [0] });
   });
-  it('si copia el Abuelo de oro, coge las del centro y también las 2 de la reserva', () => {
+  it('si copia el Abuelo de oro, coge las del centro y también la de la reserva', () => {
     const g = new Game(scenario({ hands: [[C.ORO, X], [LORO, X], [X]], center: 3 }));
     g.play(0, C.ORO); g.play(1, LORO);
-    expect(g.s.front).toEqual([5, 2, 0]);
+    expect(g.s.front).toEqual([4, 1, 0]);
   });
   it('si copia una Paloma gris no hace nada, aunque haya migas', () => {
     const g = new Game(scenario({ hands: [[GRIS, X], [LORO, X], [X]], center: 4 }));
@@ -511,7 +539,7 @@ describe('Elegir mano (6 cartas, te quedas 5)', () => {
 });
 
 describe('Cartas de cobrar', () => {
-  it('son Paloma gris, Abuelo del banco, Abuelo de oro, Gaviota, Cagada, Paloma blanca y Mesa', () => {
-    expect([...COBRAR].sort((a, b) => a - b)).toEqual([GRIS, ABUELO, GAVIOTA, CAGADA, MESA, BLANCA, C.ORO].sort((a, b) => a - b));
+  it('son Paloma gris, Paloma con miga, Abuelo del banco, Abuelo de oro, Gaviota, Cagada, Paloma blanca y Mesa', () => {
+    expect([...COBRAR].sort((a, b) => a - b)).toEqual([GRIS, CON_MIGA, ABUELO, GAVIOTA, CAGADA, MESA, BLANCA, C.ORO].sort((a, b) => a - b));
   });
 });

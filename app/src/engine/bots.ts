@@ -1,6 +1,6 @@
 // Rivales automáticos. Fácil: al azar. Normal: con criterio.
 // Solo usan lo que su jugador puede ver (viewFor): no hacen trampas con las manos ajenas.
-import { C, COBRAR, RETURN_COUNT, BOTIN_MIN, BOTIN_EXTRA, legalActions, viewFor, next, orderFrom, type Action, type GameState, type Player, type CardId } from './game';
+import { C, COBRAR, RETURN_COUNT, BOTIN_MIN, BOTIN_EXTRA, ORO_EXTRA, legalActions, viewFor, next, orderFrom, type Action, type GameState, type Player, type CardId } from './game';
 
 export type Level = 'facil' | 'normal';
 type Rand = () => number;
@@ -58,17 +58,17 @@ function cardValue(s: GameState, me: Player, c: CardId, hand: CardId[]): number 
   const feedCenter = (k: number) => (holdsCollector ? 0.35 : -0.45) * k;
   switch (c) {
     case C.ABUELO: {
-      // Con 3 o más migas hay botín gordo (+2). Con menos, mejor esperar si hay otra carta que jugar.
+      // Con 3 o más migas hay botín gordo (+BOTIN_EXTRA). Con menos, mejor esperar si hay otra carta que jugar.
       if (center >= BOTIN_MIN) return center + BOTIN_EXTRA + closeBonus;
       return (hand.length > 1 ? center * 0.3 : center) + closeBonus;
     }
-    case C.ORO: return center + 2 + closeBonus;
+    case C.ORO: return center + ORO_EXTRA + closeBonus;
     case C.GAVIOTA: return center - mine - (center <= mine ? 1 : 0) + closeBonus;
     case C.GRIS: return 1 + closeBonus;
     case C.BLANCA: return Math.min(1, center) + 0.6 + closeBonus;
     case C.CAGADA: return (Math.max(...rivals(s, me).map(p => (s.blanca[p] ? 0 : s.front[p]))) > 0 ? 1.4 : center > 0 ? 1 : 0) + closeBonus;
     case C.MESA: return Math.min(center, s.n) / s.n * 1.3 + closeBonus;
-    case C.CON_MIGA: return feedCenter(1) + 0.1 + closeBonus;
+    case C.CON_MIGA: return feedCenter(1) + 1.1 + closeBonus; // además te quedas 1 miga delante
     case C.CORTEJO: return feedCenter(2) + 0.1 + closeBonus;
     case C.CONTENEDOR: return feedCenter(3) + 0.6 + closeBonus;
     case C.PANADERO: return feedCenter(1) - 0.3; // robas: no cierras
@@ -107,7 +107,8 @@ function bestTarget(s: GameState, me: Player, card: CardId, options: Player[]): 
   const by = (f: (p: Player) => number) => options.reduce((a, b) => (f(b) > f(a) ? b : a));
   switch (card) {
     case C.CAGADA: return by(p => s.front[p] + s.nest[p] * 0.01);
-    case C.PERRO: case C.COJA: case C.MENSAJERA: return by(p => -s.hands[p].length + (s.front[p] + s.nest[p]) * 0.01);
+    case C.PERRO: return by(p => s.front[p] * 10 + s.nest[p] * 0.01); // a quien más migas tiene delante
+    case C.COJA: case C.MENSAJERA: return by(p => -s.hands[p].length + (s.front[p] + s.nest[p]) * 0.01);
     case C.CABLE: return options.includes(next(s, me)) ? next(s, me) : options[0];
     case C.BANDADA: return by(p => s.front[p] + s.nest[p]);
     default: return by(p => s.front[p] + s.nest[p]);
