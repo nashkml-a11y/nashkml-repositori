@@ -24,6 +24,26 @@ import { viewFor, eventsFor } from './engine/game';
 // ======================================================================
 const $ = <T extends HTMLElement>(s: string) => document.querySelector(s) as T;
 const wait = (s: number) => new Promise<void>(r => setTimeout(r, s * 1000));
+/** Espera mientras se enseña la carta de un rival; si el jugador toca la pantalla, se queda quieta hasta que vuelva a tocar. */
+function holdableWait(s: number) {
+  return new Promise<void>(done => {
+    let held = false;
+    const timer = setTimeout(finish, s * 1000);
+    // el toque no debe hacer nada más (abrir una carta de la mano, etc.)
+    const noClick = (e: Event) => { e.preventDefault(); e.stopPropagation(); };
+    addEventListener('click', noClick, true);
+    function finish() {
+      removeEventListener('pointerdown', onDown, true); $('#hold').hidden = true;
+      setTimeout(() => removeEventListener('click', noClick, true), 400); done();
+    }
+    function onDown(e: PointerEvent) {
+      e.preventDefault(); e.stopPropagation();
+      if (!held) { held = true; clearTimeout(timer); $('#hold').hidden = false; }
+      else finish();
+    }
+    addEventListener('pointerdown', onDown, true);
+  });
+}
 const ALL_NAMES = ['Tú', 'Rulo', 'Chispa', 'Pepa', 'Lola', 'Paco'];
 const esc = (t: string) => t.replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 const nm = (id: number) => card(id).nombre;
@@ -523,7 +543,7 @@ async function animateOne(e: GameEvent, after: GameState) {
       gsap.to('#labels', { opacity: 0, duration: .2 });
       sfx.whoosh(); gsap.delayedCall(.2, () => sfx.flip());
       await fly(c.group, showcase(), .5, .4);
-      await wait((e.p === 0 ? .55 : 1.1) * speed);
+      if (e.p === 0) await wait(.55 * speed); else await holdableWait(1.1 * speed);
       gsap.to('#labels', { opacity: 1, duration: .3, delay: .2 });
       if (e.card === C.BLANCA || e.card === C.ESTATUA) {
         tableCards[e.p].push(c);
