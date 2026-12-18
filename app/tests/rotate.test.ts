@@ -40,7 +40,7 @@ describe('giro de asientos para el juego en red', () => {
         }
       }
     }
-  });
+  }, 60000); // cientos de partidas al azar: en un ordenador cargado pasa de 5 s
 
   it('el jugador k ve su mano como la del jugador 0 y a su izquierda al k+1', () => {
     const { state } = newGame({ players: 5, seed: 3 });
