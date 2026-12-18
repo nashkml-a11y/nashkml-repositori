@@ -20,18 +20,37 @@ export type ToHost =
   | { t: 'mesaTime'; ms: number };
 
 const PREFIX = 'amigas-v1-';
+/** Tiempo para lograr el enlace con el anfitrión antes de rendirse (en móviles lentos puede pasar de 10 s). */
+const CONNECT_MS = 30000;
 /** Nombre de sala válido: minúsculas sin tildes, letras, números y guiones. */
 export function roomId(name: string) {
   const s = name.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim()
     .replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 24);
   return s.length >= 3 ? s : '';
 }
-function options(): PeerOptions {
+/** Puente (TURN) de Cloudflare: el Worker de la carpeta turn/ da credenciales temporales. */
+const TURN_URL: string = import.meta.env.VITE_TURN_URL ?? '';
+let iceCache: { at: number; servers: RTCIceServer[] } | null = null;
+/** Pide las credenciales del puente; si no llegan en 4 s, se juega sin puente (solo conexión directa). */
+async function iceServers(): Promise<RTCIceServer[] | null> {
+  if (!TURN_URL) return null;
+  if (iceCache && Date.now() - iceCache.at < 6 * 3600e3) return iceCache.servers;
+  try {
+    const r = await fetch(TURN_URL, { signal: AbortSignal.timeout(4000), cache: 'no-store' });
+    if (!r.ok) throw new Error(String(r.status));
+    const servers = (await r.json()).iceServers as RTCIceServer[];
+    iceCache = { at: Date.now(), servers };
+    return servers;
+  } catch (e) { console.warn('Sin puente TURN:', e); return null; }
+}
+async function options(): Promise<PeerOptions> {
+  const ice = await iceServers();
+  const base: PeerOptions = { debug: 0, ...(ice ? { config: { iceServers: ice } } : {}) };
   // ?peer=host:puerto permite usar un servidor propio (lo usan las pruebas automáticas)
   const q = new URLSearchParams(location.search).get('peer');
-  if (!q) return { debug: 0 };
+  if (!q) return base;
   const [host, port] = q.split(':');
-  return { host, port: +port || 9000, path: '/', secure: location.protocol === 'https:' && host !== 'localhost', debug: 0 };
+  return { ...base, host, port: +port || 9000, path: '/', secure: location.protocol === 'https:' && host !== 'localhost' };
 }
 /** Identificador fijo de este móvil (para volver a su sitio si se corta). */
 export function deviceId() {
@@ -42,9 +61,10 @@ export function deviceId() {
   } catch { return Math.random().toString(36).slice(2, 10); }
 }
 
-function openPeer(id?: string): Promise<Peer> {
+async function openPeer(id?: string): Promise<Peer> {
+  const o = await options();
   return new Promise((res, rej) => {
-    const p = id ? new Peer(id, options()) : new Peer(options());
+    const p = id ? new Peer(id, o) : new Peer(o);
     const t = setTimeout(() => { p.destroy(); rej(new Error('timeout')); }, 15000);
     p.once('open', () => { clearTimeout(t); res(p); });
     p.once('error', (e: Error & { type?: string }) => { clearTimeout(t); p.destroy(); rej(e); });
@@ -53,7 +73,8 @@ function openPeer(id?: string): Promise<Peer> {
 export function errorText(e: unknown) {
   const type = (e as { type?: string })?.type;
   if (type === 'unavailable-id') return 'Ya hay una partida con ese nombre. Elegid otro.';
-  if (type === 'peer-unavailable') return 'No encuentro esa partida. ¿Está creada y el nombre es igual?';
+  if (type === 'peer-unavailable') return 'No existe ninguna partida con ese nombre. ¿Ya está creada y el nombre es igual?';
+  if (type === 'connect-timeout') return 'He encontrado la partida, pero no consigo conectar con ella. Probad otra red (por ejemplo, datos móviles) o volved a intentarlo.';
   if (type === 'network' || type === 'server-error' || type === 'socket-error' || (e as Error)?.message === 'timeout')
     return 'No hay conexión con el servidor de partidas. Revisa internet y vuelve a probar.';
   if (type === 'browser-incompatible') return 'Este navegador no permite jugar en red.';
@@ -137,7 +158,8 @@ export class Client {
     return new Promise((res, rej) => {
       const c = this.peer.connect(PREFIX + this.room, { reliable: true, serialization: 'json' });
       const fail = (e: unknown) => { clearTimeout(t); this.peer.off('error', fail); rej(e); };
-      const t = setTimeout(() => fail(Object.assign(new Error('timeout'), { type: 'peer-unavailable' })), 15000);
+      // La partida existe (si no, el servidor responde enseguida «peer-unavailable») pero no se logra el enlace directo
+      const t = setTimeout(() => fail(Object.assign(new Error('timeout'), { type: 'connect-timeout' })), CONNECT_MS);
       this.peer.on('error', fail);
       c.on('open', () => {
         clearTimeout(t); this.peer.off('error', fail);

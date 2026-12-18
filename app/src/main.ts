@@ -13,7 +13,7 @@ import { CrumbPile } from './view/crumbs';
 import { Card3D, Deck, fly, flatQ, camQ, CARD_H } from './view/cards3d';
 import { sfx, unlockAudio, isMuted, setMuted } from './view/sound';
 import { makeFlyer, makeDog, dropPoop, splatSprite, splatDecal, splatCanvas, droplets, startRain, travel } from './view/fx';
-import { newGame, apply, canPlay, C, DEAL_SIZE, RETURN_COUNT, type GameState, type GameEvent, type Action, type Place, type Player } from './engine/game';
+import { newGame, apply, canPlay, C, DEAL_SIZE, RETURN_COUNT, BOTIN_EXTRA, type GameState, type GameEvent, type Action, type Place, type Player } from './engine/game';
 import { chooseAction, reactionTime, type Level } from './engine/bots';
 import { Host, Client, roomId, errorText, type ToClient, type ToHost } from './net/net';
 import { rotateState, rotateEvents, unrotateAction } from './net/rotate';
@@ -1177,7 +1177,7 @@ async function botinGordo(p: Player) {
   const at = seatPos(p).setY(.3);
   stage.focusOn(at, 1.6, .7);
   const b = document.createElement('div'); b.className = 'botin';
-  b.innerHTML = `<span>¡BOTÍN GORDO!</span><small>${p === 0 ? '+2 migas para ti' : `+2 migas para ${esc(who(p))}`}</small>`;
+  b.innerHTML = `<span>¡BOTÍN GORDO!</span><small>+${BOTIN_EXTRA} ${BOTIN_EXTRA === 1 ? 'miga' : 'migas'} para ${p === 0 ? 'ti' : esc(who(p))}</small>`;
   document.body.append(b);
   sfx.fanfare(); setTimeout(() => sfx.fanfare(), 260);
   crumbBurst(at, 110, '#ffd84a'); setTimeout(() => crumbBurst(at, 70, '#fff2b0'), 250);

@@ -1,0 +1,4 @@
+name = "amigas-turn"
+main = "worker.js"
+compatibility_date = "2026-12-01"
+# Secretos (no van aquí): npx wrangler secret put TURN_KEY_ID / TURN_KEY_API_TOKEN
