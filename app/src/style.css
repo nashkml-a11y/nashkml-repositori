@@ -75,6 +75,8 @@ h2,.title,#round,#turn,button{font-family:"Lilita One","Nunito",sans-serif;font-
 .pv-play[hidden]{display:none}
 .hc.sel{margin-bottom:18px}.hc.sel img{outline:4px solid #e0457b;outline-offset:-2px;filter:brightness(.6) saturate(.6)}
 .hc.sel::before{content:"↩ al mazo";position:absolute;z-index:2;top:30%;left:50%;transform:translateX(-50%);background:#e0457b;color:#fff;font-weight:900;border:2px solid var(--ink);border-radius:12px;padding:2px 8px;white-space:nowrap;font-size:13px}
+.hc.queued{margin-bottom:18px}.hc.queued img{outline:4px solid var(--sun);outline-offset:-2px}
+.hc.queued::before{content:"\23F3  en tu turno";position:absolute;z-index:2;top:30%;left:50%;transform:translateX(-50%);background:var(--sun);color:var(--ink);font-weight:900;border:2px solid var(--ink);border-radius:12px;padding:2px 8px;white-space:nowrap;font-size:13px}
 
 /* Menú de partida */
 #menu{position:fixed;left:50%;bottom:calc(24px + var(--safe-b));transform:translateX(-50%);z-index:60;width:min(90vw,380px);background:#fff;border:4px solid var(--ink);border-radius:26px;padding:14px 18px 18px;text-align:center;box-shadow:0 8px 0 var(--ink)}

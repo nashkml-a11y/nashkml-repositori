@@ -29,14 +29,17 @@ function holdableWait(s: number) {
   return new Promise<void>(done => {
     let held = false;
     const timer = setTimeout(finish, s * 1000);
-    // el toque no debe hacer nada más (abrir una carta de la mano, etc.)
-    const noClick = (e: Event) => { e.preventDefault(); e.stopPropagation(); };
+    // Tu mano y la carta ampliada siguen respondiendo (para preparar una carta fuera de turno)
+    const mine = (e: Event) => e.target instanceof Element && !!e.target.closest('#hand, #preview');
+    // fuera de ahí, el toque no debe hacer nada más que dejar quieta la carta
+    const noClick = (e: Event) => { if (mine(e)) return; e.preventDefault(); e.stopPropagation(); };
     addEventListener('click', noClick, true);
     function finish() {
       removeEventListener('pointerdown', onDown, true); $('#hold').hidden = true;
       setTimeout(() => removeEventListener('click', noClick, true), 400); done();
     }
     function onDown(e: PointerEvent) {
+      if (mine(e)) return;
       e.preventDefault(); e.stopPropagation();
       if (!held) { held = true; clearTimeout(timer); $('#hold').hidden = false; }
       else finish();
@@ -205,8 +208,13 @@ function markHand() {
     if (pd?.type === 'turn' && pd.player === 0) off = !pd.playable.includes(i);
     el.classList.toggle('off', off);
     el.classList.toggle('sel', pd?.type === 'devolver' && returning.has(el));
+    el.classList.toggle('queued', el === queued);
   });
 }
+/** Carta preparada fuera de turno: se juega sola al empezar tu turno, si entonces se puede. */
+let queued: HTMLElement | null = null;
+/** La vista ampliada está ofreciendo preparar la carta (en vez de jugarla ya). */
+let pvQueue = false;
 
 // ---------- Vista ampliada ----------
 let previewEl: HTMLElement | null = null;
@@ -221,7 +229,7 @@ function whyNot(id: number): string {
 function openPreview(el: HTMLElement) {
   const id = +el.dataset.id!; previewEl = el; const i = handEls().indexOf(el);
   const pv = $('#preview'); (pv.querySelector('img') as HTMLImageElement).src = faces.get(id)!.url;
-  const pd = G.pending; let why = ''; let label = 'Jugar'; let can = false;
+  const pd = G.pending; let why = ''; let label = 'Jugar'; let can = false; pvQueue = false;
   if (waitingHuman && pd?.type === 'turn' && pd.player === 0) {
     if (pd.mustDraw) why = 'No puedes jugar ninguna carta: toca el mazo para robar 1 y poner 1 miga en el centro.';
     else if (!pd.playable.includes(i)) why = whyNot(id) || 'Ahora no puedes jugar esta carta.';
@@ -231,6 +239,11 @@ function openPreview(el: HTMLElement) {
     can = true; label = returning.has(el) ? 'Me la quedo' : 'Devolver al mazo';
     why = RETURN_COUNT === 1 ? 'Elige la carta que devuelves al mazo. Nadie verá cuál.' : `Elige ${RETURN_COUNT} cartas para devolver al mazo (${returning.size}/${RETURN_COUNT}). Nadie verá cuáles.`;
   }
+  else if (G && !G.over && pd?.type !== 'devolver') {
+    can = true; pvQueue = true;
+    if (queued === el) { label = 'Ya no'; why = 'La tienes preparada: se jugará sola cuando te toque.'; }
+    else { label = 'Jugar en mi turno'; why = 'Aún no es tu turno: puedes dejarla preparada y se jugará sola cuando te toque.'; }
+  }
   else why = 'Espera a tu turno.';
   $('.pv-why').textContent = why; $('.pv-play').textContent = label; $('.pv-play').hidden = !can;
   pv.hidden = false; sfx.flip();
@@ -238,7 +251,12 @@ function openPreview(el: HTMLElement) {
 }
 $('.pv-back').onclick = () => { $('#preview').hidden = true; previewEl = null; };
 $('.pv-play').onclick = () => {
-  const el = previewEl; if (!el || !waitingHuman) return;
+  const el = previewEl; if (!el) return;
+  if (pvQueue) { // preparar (o dejar de preparar) la carta para tu turno
+    queued = queued === el ? null : el; sfx.flip(); markHand();
+    $('#preview').hidden = true; previewEl = null; return;
+  }
+  if (!waitingHuman) return;
   const i = handEls().indexOf(el); const pd = G.pending!;
   if (pd.type === 'turn') humanAct({ type: 'play', player: 0, index: i });
   else if (pd.type === 'discard') humanAct({ type: 'discard', player: 0, index: i });
@@ -496,7 +514,8 @@ async function poopCenter() {
 }
 
 /** Perro al ataque: sube a la mesa, coge la carta de la mano del objetivo y la deja en el descarte. */
-async function dogSteal(t: Player, card: number) {
+/** El perro llega corriendo hasta el sitio de t y ladra. */
+async function dogArrive(t: Player) {
   const at = seatPos(t); const side = at.x > .1 ? 1 : -1;
   const spot = at.clone().multiplyScalar(.72).setY(0);
   const dog = makeDog(); dog.scale.setScalar(.95); dog.position.set(side * 6.5, -1.6, at.z * .6); stage.scene.add(dog);
@@ -507,6 +526,19 @@ async function dogSteal(t: Player, card: number) {
   dog.userData.run(false); dog.lookAt(at.x, 0, at.z);
   sfx.bark(); say('«¡Toby, no!»', .7);
   await gsap.to(dog.userData.head.rotation, { x: -.35, duration: .12, yoyo: true, repeat: 3 });
+  return { dog, side };
+}
+/** El perro se lleva una miga de delante de t (mientras está allí, se mueve la miga). */
+async function dogCrumb(t: Player, move: () => Promise<unknown>) {
+  const { dog, side } = await dogArrive(t);
+  say(t === 0 ? '¡El perro se lleva una de tus migas!' : `¡El perro se lleva una miga de ${who(t)}!`, .9);
+  await move();
+  await gsap.to(dog.userData.head.rotation, { y: .4, duration: .1, yoyo: true, repeat: 3, ease: 'sine.inOut' });
+  sfx.bark(); dog.userData.run(true);
+  travel(dog, [new THREE.Vector3(-side * 2.9, -1.6, 1.2)], 5, { arc: .9 }).then(() => travel(dog, [new THREE.Vector3(-side * 8, -1.6, -2)], 8)).then(() => { dog.userData.stop(); dog.removeFromParent(); });
+}
+async function dogSteal(t: Player, card: number) {
+  const { dog, side } = await dogArrive(t);
   const c = fromHand(t, card); refresh();
   dog.attach(c.group);
   await fly(c.group, { p: dog.userData.mouth.clone(), q: new THREE.Quaternion().setFromEuler(new THREE.Euler(-.2, 0, Math.PI / 2)), s: .55 }, .35, .3);
@@ -586,7 +618,7 @@ async function animateOne(e: GameEvent, after: GameState) {
         await wait(.3);
       }
       if (lastCard === C.CACA && e.from === 'center' && e.to === 'reserve') { await poopCenter(); await wait(.25); }
-      if (lastCard === C.PERRO && typeof e.from === 'object' && e.to === 'reserve') say(e.from.p === 0 ? '¡El perro se lleva una de tus migas!' : `¡El perro se lleva una miga de ${who(e.from.p)}!`, .9);
+      if (lastCard === C.PERRO && typeof e.from === 'object' && e.to === 'reserve') return dogCrumb(e.from.p, () => moveMigas(e.from, e.to, e.n, .16));
       return moveMigas(e.from, e.to, e.n, e.n > 4 ? .08 : .16);
     }
     case 'botin': return botinGordo(e.p);
@@ -757,7 +789,17 @@ async function askHuman(): Promise<Action> {
     resolveHuman = res; waitingHuman = true; markHand();
     cancelAsk = () => { waitingHuman = false; resolveHuman = null; cancelAsk = null; $('#preview').hidden = true; $('#sheet').hidden = true; hint(''); deckGlow.visible = false; res(null as unknown as Action); };
     switch (pd.type) {
-      case 'turn':
+      case 'turn': {
+        // Carta preparada de antemano: se juega sola si sigue en la mano y se puede jugar
+        const q = queued; queued = null; markHand();
+        const qi = q ? handEls().indexOf(q) : -1;
+        if (qi >= 0 && !pd.mustDraw && pd.playable.includes(qi)) {
+          hint('Juegas la carta que tenías preparada');
+          setTimeout(() => { if (waitingHuman && handEls().indexOf(q!) === qi) humanAct({ type: 'play', player: 0, index: qi }); }, 450);
+          break;
+        }
+        if (qi >= 0) say('Ya no puedes jugar la carta que tenías preparada', 1.1);
+      }
         if (pd.mustDraw) { hint('No puedes jugar ninguna carta: toca el mazo para robar 1 y poner 1 miga en el centro'); deckGlow.visible = true; }
         else hint('Tu turno: toca una carta para verla y jugarla');
         break;
