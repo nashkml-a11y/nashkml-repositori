@@ -19,7 +19,7 @@ function serviceWorker(): Plugin {
       writeFileSync(join(outDir, 'sw.js'), `// Generado al compilar
 const CACHE = 'amigas-${version}';
 const FILES = ${JSON.stringify(['./', ...list])};
-self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting())); });
+self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES.map(f => new Request(f, { cache: 'reload' })))).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
 self.addEventListener('fetch', e => {
   if (e.request.method !== 'GET' || new URL(e.request.url).origin !== location.origin) return;
@@ -32,6 +32,7 @@ self.addEventListener('fetch', e => {
 
 export default defineConfig({
   base: './',
+  define: { __VERSION__: JSON.stringify(new Date().toLocaleString('es-ES', { timeZone: 'Europe/Madrid', dateStyle: 'short', timeStyle: 'short' })) },
   plugins: [serviceWorker()],
   build: {
     target: 'es2020', assetsInlineLimit: 0, chunkSizeWarningLimit: 1200,

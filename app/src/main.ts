@@ -23,6 +23,7 @@ import { keepOrder, realIndex } from './view/handOrder';
 // ======================================================================
 //  Partida completa: el motor decide, la interfaz anima los eventos.
 // ======================================================================
+declare const __VERSION__: string; // fecha de compilación (vite.config.ts)
 const $ = <T extends HTMLElement>(s: string) => document.querySelector(s) as T;
 const wait = (s: number) => new Promise<void>(r => setTimeout(r, s * 1000));
 /** Espera mientras se enseña la carta de un rival; si el jugador toca la pantalla, se queda quieta hasta que vuelva a tocar. */
@@ -953,16 +954,39 @@ function startGame() {
   })();
 }
 
+/** Hay una versión nueva descargada, pendiente de recargar. */
+let updateReady = false;
+let started = false, checking = false, swReg: ServiceWorkerRegistration | null = null;
+/**
+ * Busca versión nueva con el juego en el menú. Mientras, la mesa deja de dibujarse: en equipos justos
+ * el 3D no deja hueco al navegador y la búsqueda se queda colgada.
+ */
+async function checkUpdate() {
+  if (!swReg || checking || !started || $('#menu').hidden || net.host || net.client) return;
+  checking = true; stage.pause(true);
+  try {
+    await Promise.race([swReg.update(), wait(4)]);
+    if (swReg.installing) { // se está descargando: al terminar, «controllerchange» recarga
+      $('#ver').textContent = 'Actualizando…';
+      for (let i = 0; i < 40 && swReg.installing && !$('#menu').hidden; i++) await wait(.5);
+    }
+  } catch { /* sin conexión */ }
+  $('#ver').textContent = `Versión ${__VERSION__}`;
+  checking = false; stage.pause(false);
+}
 function showMenu(view = 'home') {
+  if (updateReady && view === 'home') { location.reload(); return; }
   gameId++; waitingHuman = false; resolveHuman = null; tutorial = false; $('#coach').hidden = true; endRain();
   menuView(view);
   $('#menu').hidden = false; $('#hud').style.visibility = 'hidden'; $('#hand').innerHTML = ''; hint('');
+  void checkUpdate();
   gsap.fromTo('#menu', { y: 60, opacity: 0 }, { y: 0, opacity: 1, duration: .35, ease: 'back.out(1.6)' });
 }
 
 
 // ---------- Arranque ----------
 async function boot() {
+  $('#ver').textContent = `Versión ${__VERSION__}`;
   const mute = $('#mute');
   const icon = () => { mute.innerHTML = isMuted()
     ? '<svg viewBox="0 0 24 24" fill="none" stroke="#1b2a3a" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9h4l5-4v14l-5-4H4z" fill="#1b2a3a"/><path d="M17 9l5 6M22 9l-5 6"/></svg>'
@@ -976,7 +1000,7 @@ async function boot() {
 
   await load();
   const canvas = $('#gl') as HTMLCanvasElement;
-  stage = new Stage(canvas);
+  stage = new Stage(canvas); stage.pause(true); // tapada por la portada: no se dibuja hasta empezar
   deck = new Deck(backC, DECK_POS); stage.scene.add(deck.group);
   deckGlow = new THREE.Mesh(new THREE.RingGeometry(.55, .68, 40), new THREE.MeshBasicMaterial({ color: '#ffd84a', transparent: true, opacity: .8 }));
   deckGlow.rotation.x = -Math.PI / 2; deckGlow.position.copy(DECK_POS).setY(.01); stage.scene.add(deckGlow); deckGlow.visible = false;
@@ -992,7 +1016,7 @@ async function boot() {
   $('#hud').style.visibility = 'hidden';
   $('#start').hidden = false; $('#bar').style.display = 'none'; $('#loadtxt').style.display = 'none';
   $('#start').onclick = async () => {
-    unlockAudio(); sfx.pop();
+    unlockAudio(); sfx.pop(); started = true; stage.pause(false);
     await gsap.to('#splash', { opacity: 0, duration: .5 }); $('#splash').style.display = 'none';
     const sala = new URLSearchParams(location.hash.slice(1)).get('sala');
     if (sala) { ($('#room') as HTMLInputElement).value = sala; showMenu('net'); } else showMenu();
@@ -1014,11 +1038,16 @@ void canPlay;
 
 // App instalable: guarda el juego para jugar sin conexión (solo en un alojamiento real, no dentro de otra página)
 if ('serviceWorker' in navigator && import.meta.env.PROD && window.top === window && window.isSecureContext) {
-  addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(() => { /* sin instalación */ }));
+  // Nada más abrir, antes de que empiece el 3D
+  navigator.serviceWorker.register('./sw.js').then(reg => { swReg = reg; return reg.update(); }).catch(() => { /* sin instalación o sin conexión */ });
+  // La app instalada suele volver de segundo plano sin recargarse: busca versión nueva también entonces
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) void checkUpdate(); });
   // Ha llegado una versión nueva: recarga para usarla ya, salvo en mitad de una partida o una sala
-  const hadController = !!navigator.serviceWorker.controller;
+  let hadController = !!navigator.serviceWorker.controller;
   navigator.serviceWorker.addEventListener('controllerchange', () => {
-    if (hadController && !net.host && !net.client && (!G || G.over)) location.reload();
+    if (!hadController) { hadController = true; return; } // primera instalación: ya es la última versión
+    updateReady = true; // si estás jugando, se recarga al volver al menú
+    if (!net.host && !net.client && (!G || G.over || !$('#menu').hidden)) location.reload();
   });
 }
 

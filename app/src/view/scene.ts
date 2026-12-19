@@ -74,8 +74,10 @@ export class Stage {
     this.camera = new THREE.PerspectiveCamera(50, 1, 0.1, 200);
     this.build(); this.resize(); addEventListener('resize', () => this.resize());
     this.controls(canvas);
-    this.renderer.setAnimationLoop(() => this.frame());
+    this.pause(false);
   }
+  /** Deja de dibujar (la imagen se queda quieta) o sigue. */
+  pause(on: boolean) { this.renderer.setAnimationLoop(on ? null : () => this.frame()); }
 
   private build() {
     const s = this.scene;
