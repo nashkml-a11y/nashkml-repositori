@@ -18,6 +18,7 @@ import { chooseAction, reactionTime, type Level } from './engine/bots';
 import { Host, Client, roomId, errorText, type ToClient, type ToHost } from './net/net';
 import { rotateState, rotateEvents, unrotateAction } from './net/rotate';
 import { viewFor, eventsFor } from './engine/game';
+import { keepOrder, realIndex } from './view/handOrder';
 
 // ======================================================================
 //  Partida completa: el motor decide, la interfaz anima los eventos.
@@ -159,6 +160,11 @@ function placeLabels() {
 
 // ---------- Mi mano (DOM) ----------
 const handEls = () => [...document.querySelectorAll<HTMLElement>('#hand .hc')];
+const shownIds = () => handEls().map(e => +e.dataset.id!);
+/** Posición de una carta en la mano del motor (en pantalla puede estar en otro sitio: el jugador la ordena a su gusto). */
+const handIndex = (el: HTMLElement) => realIndex(shownIds(), handEls().indexOf(el), G.hands[0]);
+/** Cartas concretas que el jugador acaba de elegir (para que, entre iguales, salga la que ha tocado). */
+let leaving: HTMLElement[] = [];
 function handMetrics(n: number) {
   const el = document.createElement('div'); el.className = 'hc'; $('#hand').append(el);
   const w = el.offsetWidth; el.remove();
@@ -174,6 +180,7 @@ function slotRect(i: number, n: number) {
 function layoutHand(animate = true) {
   const els = handEls();
   els.forEach((el, i) => {
+    if (el === drag?.el) return; // la lleva el dedo
     const r = slotRect(i, els.length);
     gsap.to(el, { x: r.cx - innerWidth / 2 - r.w / 2, y: 0, rotation: r.rot, scale: 1, duration: animate ? .35 : 0, ease: 'back.out(1.6)' });
     el.style.zIndex = String(i);
@@ -186,26 +193,69 @@ function setupHandMenu() {
   $('#hand').addEventListener('contextmenu', e => e.preventDefault());
   $('#preview').addEventListener('contextmenu', e => e.preventDefault());
 }
+// Mantener pulsada una carta de la mano la levanta; al moverla, las demás le hacen hueco.
+const LIFT_MS = 220;
+let drag: { el: HTMLElement; x0: number } | null = null;
+let skipClick = false;
+function setupHandSorting() {
+  $('#hand').addEventListener('pointerdown', e => {
+    const el = (e.target as Element).closest<HTMLElement>('.hc');
+    if (!el || !e.isPrimary || e.button !== 0) return;
+    skipClick = false;
+    const px = e.clientX, py = e.clientY; let cx = px, cy = py;
+    const follow = () => {
+      if (!drag) return;
+      if (!el.isConnected) { end(); return; } // se ha jugado o cambiado mientras la movías
+      if (Math.hypot(cx - px, cy - py) > 8) skipClick = true;
+      const x = drag.x0 + cx - px;
+      gsap.set(el, { x, y: Math.min(0, cy - py) - 18 });
+      const els = handEls(), n = els.length, { w, gap } = handMetrics(n);
+      const from = els.indexOf(el), to = Math.max(0, Math.min(n - 1, Math.round((x + w / 2) / gap + (n - 1) / 2)));
+      if (to === from) return;
+      // Se mueven las vecinas y no la carta: sacarla del DOM cortaría el gesto
+      if (to > from) el.before(...els.slice(from + 1, to + 1)); else el.after(...els.slice(to, from));
+      layoutHand();
+    };
+    const move = (m: PointerEvent) => { if (m.pointerId === e.pointerId) { cx = m.clientX; cy = m.clientY; follow(); } };
+    const up = (u: PointerEvent) => { if (u.pointerId === e.pointerId) end(); };
+    const end = () => {
+      clearTimeout(timer);
+      removeEventListener('pointermove', move); removeEventListener('pointerup', up); removeEventListener('pointercancel', up);
+      if (drag?.el !== el) return;
+      drag = null; el.classList.remove('drag'); gsap.killTweensOf(el); layoutHand();
+    };
+    const timer = setTimeout(() => {
+      if (!el.isConnected) { end(); return; }
+      el.setPointerCapture(e.pointerId);
+      gsap.killTweensOf(el);
+      drag = { el, x0: +gsap.getProperty(el, 'x') };
+      el.classList.add('drag'); el.style.zIndex = '99'; sfx.flip();
+      gsap.to(el, { rotation: 0, scale: 1.1, duration: .15 });
+      follow();
+    }, LIFT_MS);
+    addEventListener('pointermove', move); addEventListener('pointerup', up); addEventListener('pointercancel', up);
+  });
+}
 function addHandCard(id: number, at?: number) {
   const el = document.createElement('div'); el.className = 'hc'; el.dataset.id = String(id);
   el.innerHTML = `<img src="${faces.get(id)!.url}" alt="${esc(nm(id))}" draggable="false">`;
-  el.onclick = () => openPreview(el);
+  el.onclick = () => { if (!skipClick) openPreview(el); };
   const box = $('#hand'); const ref = at !== undefined ? handEls()[at] : undefined;
   if (ref) box.insertBefore(el, ref); else box.append(el);
   return el;
 }
 /** Ajusta la mano en pantalla al estado real (por si alguna animación se ha saltado). */
 function syncHand() {
-  const want = G.hands[0]; const els = handEls();
-  const same = els.length === want.length && els.every((e, i) => +e.dataset.id! === want[i]);
+  const shown = shownIds(); const want = keepOrder(shown, G.hands[0]);
+  const same = shown.length === want.length && shown.every((id, i) => id === want[i]);
   if (same) { markHand(); return; }
   $('#hand').innerHTML = ''; want.forEach(id => addHandCard(id)); layoutHand(false);
 }
 function markHand() {
   const pd = G?.pending; const els = handEls();
-  els.forEach((el, i) => {
+  els.forEach(el => {
     let off = false;
-    if (pd?.type === 'turn' && pd.player === 0) off = !pd.playable.includes(i);
+    if (pd?.type === 'turn' && pd.player === 0) off = !pd.playable.includes(handIndex(el));
     el.classList.toggle('off', off);
     el.classList.toggle('sel', pd?.type === 'devolver' && returning.has(el));
     el.classList.toggle('queued', el === queued);
@@ -227,7 +277,7 @@ function whyNot(id: number): string {
   return '';
 }
 function openPreview(el: HTMLElement) {
-  const id = +el.dataset.id!; previewEl = el; const i = handEls().indexOf(el);
+  const id = +el.dataset.id!; previewEl = el; const i = handIndex(el);
   const pv = $('#preview'); (pv.querySelector('img') as HTMLImageElement).src = faces.get(id)!.url;
   const pd = G.pending; let why = ''; let label = 'Jugar'; let can = false; pvQueue = false;
   if (waitingHuman && pd?.type === 'turn' && pd.player === 0) {
@@ -257,7 +307,8 @@ $('.pv-play').onclick = () => {
     $('#preview').hidden = true; previewEl = null; return;
   }
   if (!waitingHuman) return;
-  const i = handEls().indexOf(el); const pd = G.pending!;
+  const i = handIndex(el); const pd = G.pending!;
+  leaving = [el];
   if (pd.type === 'turn') humanAct({ type: 'play', player: 0, index: i });
   else if (pd.type === 'discard') humanAct({ type: 'discard', player: 0, index: i });
   else if (pd.type === 'devolver') { toggleReturn(el); $('#preview').hidden = true; previewEl = null; }
@@ -288,7 +339,7 @@ function returnSheet() {
   const o = sh.querySelector('.opts') as HTMLElement; o.innerHTML = '';
   const b = document.createElement('button'); b.textContent = '↩ Devolver al mazo'; b.style.background = 'var(--sun)'; b.style.color = 'var(--ink)';
   b.disabled = k !== RETURN_COUNT; b.style.opacity = b.disabled ? '.45' : '1';
-  b.onclick = () => { const els = handEls(); const ix = [...returning].map(e => els.indexOf(e)).filter(i => i >= 0); if (ix.length === RETURN_COUNT) humanAct({ type: 'devolver', player: 0, indices: ix }); };
+  b.onclick = () => { const ix = [...returning].map(handIndex).filter(i => i >= 0); if (ix.length !== RETURN_COUNT) return; leaving = [...returning]; humanAct({ type: 'devolver', player: 0, indices: ix }); };
   o.append(b); sh.hidden = false;
 }
 
@@ -358,7 +409,7 @@ function fromHand(p: Player, id: number): Card3D {
     if (!c.group.parent) { c.group.position.copy(stage.seats[p].handAnchor); stage.scene.add(c.group); }
     if (faces.has(id)) c.setFace(faces.get(id)!.small); return c;
   }
-  const els = handEls(); const el = (previewEl && +previewEl.dataset.id! === id && !$('#preview').hidden ? previewEl : null) ?? els.find(e => +e.dataset.id! === id) ?? null;
+  const els = handEls(); const el = (previewEl && +previewEl.dataset.id! === id && !$('#preview').hidden ? previewEl : null) ?? leaving.find(e => e.isConnected && +e.dataset.id! === id) ?? els.find(e => +e.dataset.id! === id) ?? null;
   const fromPreview = !$('#preview').hidden;
   const rect = fromPreview ? $('.pv-card img').getBoundingClientRect() : el?.getBoundingClientRect();
   const c = newCard(id);
@@ -792,10 +843,10 @@ async function askHuman(): Promise<Action> {
       case 'turn': {
         // Carta preparada de antemano: se juega sola si sigue en la mano y se puede jugar
         const q = queued; queued = null; markHand();
-        const qi = q ? handEls().indexOf(q) : -1;
+        const qi = q ? handIndex(q) : -1;
         if (qi >= 0 && !pd.mustDraw && pd.playable.includes(qi)) {
           hint('Juegas la carta que tenías preparada');
-          setTimeout(() => { if (waitingHuman && handEls().indexOf(q!) === qi) humanAct({ type: 'play', player: 0, index: qi }); }, 450);
+          setTimeout(() => { const i = handIndex(q!); if (waitingHuman && G.pending === pd && pd.playable.includes(i)) { leaving = [q!]; humanAct({ type: 'play', player: 0, index: i }); } }, 450);
           break;
         }
         if (qi >= 0) say('Ya no puedes jugar la carta que tenías preparada', 1.1);
@@ -933,7 +984,7 @@ async function boot() {
   pile = new CrumbPile(stage.scene, CENTER.clone().add(new THREE.Vector3(0, .01, -.22)));
   stage.setupSeats(ALL_NAMES.slice(0, 4)); deck.set(73);
   stage.onFrame.push(() => placeLabels());
-  setupDeckPicking(canvas); setupHandMenu();
+  setupDeckPicking(canvas); setupHandMenu(); setupHandSorting();
   addEventListener('resize', () => layoutHand(false));
   (window as unknown as { __amigas: unknown }).__amigas = { state: () => G, deckXY: () => stage.worldToScreen(DECK_POS.clone().setY(.1)), waiting: () => waitingHuman, auto: () => { const a = chooseAction(G, 'normal'); if (a) humanAct(a); },
     fx: { pile: (n: number) => { disp.center = n; refresh(); }, botin: botinGordo, gull: gullArrive, poop: poopOn, caca: poopCenter, dog: (t: Player) => dogSteal(t, G.hands[t][0]), rain: rainStart, endRain } };
@@ -996,7 +1047,7 @@ async function tutorAsk(pd: NonNullable<GameState['pending']>) {
   if (!tutorial) return;
   switch (pd.type) {
     case 'turn':
-      await coach('mano', `Abajo están <b>tus cartas</b>. Toca una para verla en grande y jugarla. El color del nombre te dice para qué sirve:${chips}`);
+      await coach('mano', `Abajo están <b>tus cartas</b>. Toca una para verla en grande y jugarla, o <b>mantenla pulsada y arrástrala</b> para ordenar tu mano. El color del nombre te dice para qué sirve:${chips}`);
       await coach('reglas', 'En tu turno <b>tienes que jugar una carta</b> si puedes. Las que salen apagadas no se pueden jugar ahora: tócalas y te digo por qué. Arrastra el dedo para girar la mesa; doble toque para volver.');
       if (pd.mustDraw) await coach('robar', 'Ahora no puedes jugar ninguna carta: <b>toca el mazo</b> para robar una. Además pones <b>1 miga</b> en el centro, y pasa el turno.');
       return;
@@ -1154,12 +1205,13 @@ async function guestTurn() {
 }
 /** Vuelve a montar la mesa a partir de un estado (al reconectar a mitad de partida). */
 function redraw(s: GameState) {
+  const shown = shownIds(); // al reconectar, la mano sigue como la tenías ordenada
   resetTable(); tutorial = false; G = s;
   disp.round = s.round; disp.center = s.center; disp.front = [...s.front]; disp.nest = [...s.nest];
   disp.cards = s.hands.map(h => h.length); disp.deck = s.deck.length; disp.turn = s.turn;
   disp.blanca = [...s.blanca]; disp.estatua = [...s.estatua]; disp.cable = [...s.cableNext];
   for (let p = 1; p < N; p++) { for (let k = 0; k < s.hands[p].length; k++) { const c = newCard(null); c.group.position.copy(stage.seats[p].handAnchor); fans[p].push(c); } layoutFan(p, 0); }
-  s.hands[0].forEach(id => addHandCard(id)); layoutHand(false);
+  keepOrder(shown, s.hands[0]).forEach(id => addHandCard(id)); layoutHand(false);
   s.table.forEach((cards, p) => cards.forEach((id, k) => { const c = newCard(id); tableCards[p].push(c); fly(c.group, { p: tableSpot(p, k), q: flatQ(true, 0), s: .8 }, 0, 0); }));
   s.blanca.forEach((b, p) => b && shield(p, true));
   const top = s.discard.slice(-3);
