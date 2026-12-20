@@ -66,11 +66,11 @@ No te afectan las que solo tocan el centro o al que la juega (Abuelo del banco, 
 - **Paloma con miga:** pones 1 miga de la reserva en el centro y coges 1 de la reserva para ti, que se queda delante de ti (se puede robar, como las demás).
 - **Abuelo del banco (Botín gordo):** coges todas las migas del centro. Si son 3 o más, coges además 1 de la reserva. Si el centro está vacío, no hace nada.
 - **Abuelo de oro:** coges todas las migas del centro (aunque no haya ninguna) y 1 más de la reserva, haya las que haya. No tiene Botín gordo.
-- **Contenedor:** el siguiente pierde su próximo turno: cuando le toque, no juega ni roba, y le toca al de su izquierda.
+- **Contenedor:** el siguiente pierde su próximo turno: cuando le toque, no juega ni roba, y le toca al de su izquierda. Si tenía delante la Paloma blanca o la Estatua, terminan igual al llegar ese turno. Si tenía encima el Cable de luz, se gasta en ese turno perdido.
 - **Gaviota atracadora:** cambias las migas que tienes delante (no las del nido) por todas las del centro.
 - **Cagada en el hombro:** si eliges a alguien sin migas delante, coges 1 del centro.
 - **Mesa de restaurante:** si hay menos migas en el centro que jugadores, se quedan sin miga los más lentos.
 - **Perro al ataque:** si el elegido tiene migas delante, el perro devuelve 1 a la reserva. Si no tiene, descarta 1 de sus cartas al azar.
 - **Estatua llena de cacas:** dura hasta que empieza tu próximo turno.
 - **Bandada en la plaza:** las dos cartas son al azar, la tuya y la del otro.
-- **Loro intruso:** copia la carta que jugó el jugador anterior en su turno. Un Escondite usado como reacción no cuenta. No hace nada si el anterior no jugó carta (robó o perdió el turno), o si jugó un Loro, una Paloma gris o un Escondite. Si copia el Abuelo de oro, coge también la miga de la reserva. Si copia una Paloma con miga, también se queda la miga para él. Si copia el Abuelo del banco justo después, el centro estará vacío y no hay Botín gordo.
+- **Loro intruso:** copia la carta que jugó el jugador anterior en su turno. Un Escondite usado como reacción no cuenta. No hace nada si el anterior no jugó carta (robó o perdió el turno), o si jugó un Loro, una Paloma gris o un Escondite. Si copia el Abuelo de oro, coge también la miga de la reserva. Si copia una Paloma con miga, también se queda la miga para él. Si copia la Paloma blanca o la Estatua, el efecto dura hasta el próximo turno de quien jugó el Loro. Si copia el Abuelo del banco justo después, el centro estará vacío y no hay Botín gordo.
