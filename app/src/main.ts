@@ -197,12 +197,13 @@ function setupHandMenu() {
 // Mantener pulsada una carta de la mano la levanta; al moverla, las demás le hacen hueco.
 const LIFT_MS = 220;
 let drag: { el: HTMLElement; x0: number } | null = null;
-let skipClick = false;
+let skipClick = false, holding = false;
 function setupHandSorting() {
   $('#hand').addEventListener('pointerdown', e => {
     const el = (e.target as Element).closest<HTMLElement>('.hc');
-    if (!el || !e.isPrimary || e.button !== 0) return;
-    skipClick = false;
+    // No se exige que sea el primer dedo: en una tablet es fácil tener otro apoyado en la pantalla al sujetarla
+    if (!el || holding || e.button !== 0) return;
+    holding = true; skipClick = false;
     const px = e.clientX, py = e.clientY; let cx = px, cy = py;
     const follow = () => {
       if (!drag) return;
@@ -220,7 +221,7 @@ function setupHandSorting() {
     const move = (m: PointerEvent) => { if (m.pointerId === e.pointerId) { cx = m.clientX; cy = m.clientY; follow(); } };
     const up = (u: PointerEvent) => { if (u.pointerId === e.pointerId) end(); };
     const end = () => {
-      clearTimeout(timer);
+      holding = false; clearTimeout(timer);
       removeEventListener('pointermove', move); removeEventListener('pointerup', up); removeEventListener('pointercancel', up);
       if (drag?.el !== el) return;
       drag = null; el.classList.remove('drag'); gsap.killTweensOf(el); layoutHand();
@@ -680,12 +681,13 @@ async function animateOne(e: GameEvent, after: GameState) {
     case 'estatua': disp.estatua.push(e.p); refresh(); stage.focusOn(seatPos(e.p).setY(.3), .9, .75); return say('¡Nadie puede jugar Palomas grises ni con miga!', 1.2);
     case 'cable': disp.cable[e.p] = true; refresh(); return say(e.p === 0 ? 'En tu próximo turno no podrás jugar Palomas' : `${who(e.p)} no podrá jugar Palomas en su turno`, 1);
     case 'skip': return say(e.p === 0 ? 'Pierdes tu próximo turno' : `${who(e.p)} perderá su próximo turno`, 1);
-    case 'skipped': disp.turn = e.p; refresh(); return say(e.p === 0 ? 'Pierdes este turno' : `${who(e.p)} pierde el turno`, .9);
+    case 'skipped': disp.turn = e.p; refresh(); return say(e.p === 0 ? 'El Contenedor te hace perder este turno' : `${who(e.p)} pierde el turno por el Contenedor`, e.p === 0 ? 1.8 : 1.1);
     case 'expire': {
       if (e.card === C.BLANCA) { disp.blanca[e.p] = false; shield(e.p, false); }
       else disp.estatua.splice(disp.estatua.indexOf(e.p), 1);
       const c = tableCards[e.p].shift(); refresh();
       if (c) await toDiscard(c);
+      if (e.card === C.ESTATUA && !disp.estatua.length) await say(`Se acaba ${e.p === 0 ? 'tu Estatua' : `la Estatua de ${who(e.p)}`}: ya se pueden jugar palomas`, 1.4);
       return;
     }
     case 'escondite': {
@@ -823,7 +825,7 @@ async function gameOver(winners: Player[]) {
   const title = winners.length > 1 ? `Empate: ${winners.map(p => p === 0 ? 'tú' : who(p)).join(' y ')}` : iWon ? '¡Has ganado!' : `Gana ${who(winners[0])}`;
   const table = `<h2>${esc(title)}</h2><table class="score">${rows.map(p => `<tr class="${winners.includes(p) ? 'win' : ''}"><td><span class="dot" style="background:${stage.seats[p].color}"></span>${esc(who(p))}</td><td>${pl(G.nest[p], 'miga')} · ${pl(G.hands[p].length, 'carta')}</td></tr>`).join('')}</table>`;
   if (net.client) { // el invitado no bloquea: espera a que el anfitrión empiece otra
-    modal(`${table}<p class="small">Esperando a que ${esc(net.hostName)} empiece otra partida…</p>`, [{ label: 'Salir' }]).then(i => { if (i === 0) leaveNet(); });
+    modal(`${table}<p class="small">Esperando a que ${esc(net.hostName)} empiece otra partida…</p>`, [{ label: 'Salir' }]).then(i => { if (i === 0) { leaveNet(); showMenu(); } });
     return;
   }
   const i = await modal(table, [{ label: 'Otra partida', pri: true }, { label: 'Menú' }]);
@@ -923,7 +925,7 @@ async function runGame(id: number) {
 }
 
 function resetTable() {
-  gameId++; endRain(); closeModal(); $('#coach').hidden = true; waitingHuman = false; resolveHuman = null;
+  gameId++; endRain(); closeModal(-1); $('#coach').hidden = true; waitingHuman = false; resolveHuman = null;
   $('#preview').hidden = true; $('#sheet').hidden = true; $('#mesa').hidden = true; hint(''); deckGlow.visible = false;
   $('#hand').innerHTML = '';
   stage.setupSeats(NAMES);
@@ -1103,43 +1105,67 @@ function menuView(v: string) {
   document.querySelectorAll<HTMLElement>('#menu [data-view]').forEach(d => { d.hidden = d.dataset.view !== v; });
 }
 function leaveNet() {
+  const guest = !!net.client;
   net.host?.close(); net.client?.close(); net.host = null; net.client = null;
-  pendingRemote.forEach(r => r.cancel()); pendingRemote.clear();
+  pendingRemote.forEach(r => r.cancel()); pendingRemote.clear(); earlyAct.clear();
+  if (guest) { inbox = []; cancelAsk?.(); } // si no, la siguiente partida se quedaría esperando esta jugada
+  void keepAwake();
   if (location.hash) history.replaceState(null, '', location.pathname + location.search);
 }
 
+/** En red, la pantalla no se apaga sola: con el móvil bloqueado el navegador corta la conexión. */
+let awake: WakeLockSentinel | null = null;
+async function keepAwake() {
+  const want = !!(net.host || net.client);
+  if (!want) { void awake?.release().catch(() => { /* */ }); awake = null; return; }
+  if (document.hidden || (awake && !awake.released)) return;
+  try { const w = await navigator.wakeLock?.request('screen'); if (net.host || net.client) awake = w ?? null; else void w?.release(); } catch { /* sin permiso o con poca batería */ }
+}
+document.addEventListener('visibilitychange', () => { void keepAwake(); });
+
 // ---------- Anfitrión ----------
 const isRemote = (p: Player) => !!net.host && p > 0 && p < net.host.seats.length;
-type Waiter = { resolve: (m: ToHost) => void; cancel: () => void };
+type Waiter = { want: 'act' | 'mesaTime'; resolve: (m: ToHost) => void; cancel: () => void };
 const pendingRemote = new Map<number, Waiter>();
-/** Espera un mensaje de un invitado; si no está conectado o tarda demasiado, decide un bot. */
-function waitGuest(seat: number, ms: number): Promise<ToHost | null> {
-  if (!net.host?.online(seat)) return Promise.resolve(null);
+/** Jugadas que llegan mientras este móvil aún está animando: se guardan hasta que le toque esperarlas. */
+const earlyAct = new Map<number, ToHost>();
+function fromGuest(seat: number, m: ToHost) {
+  if (m.t === 'act' && m.seq !== hostSeq) return; // jugada vieja, de antes de un corte
+  const w = pendingRemote.get(seat);
+  if (w && w.want === m.t) w.resolve(m); else if (m.t === 'act') earlyAct.set(seat, m);
+}
+/** Espera un mensaje de un invitado (null si se acaba el tiempo o cambia su conexión). */
+function waitGuest(seat: number, want: Waiter['want'], ms: number): Promise<ToHost | null> {
   return new Promise(res => {
     const t = setTimeout(() => done(null), ms);
     const done = (m: ToHost | null) => { clearTimeout(t); pendingRemote.delete(seat); res(m); };
-    pendingRemote.set(seat, { resolve: m => done(m), cancel: () => done(null) });
+    pendingRemote.set(seat, { want, resolve: m => done(m), cancel: () => done(null) });
   });
 }
 let hostSeq = 0;
+const GRACE_MS = 25000;
 async function remoteAction(seat: number): Promise<Action> {
-  hint(`Esperando a ${who(seat)}…`);
-  const until = Date.now() + 90000; let m: ToHost | null;
-  // Las jugadas viejas (de antes de un corte) se ignoran
-  do m = await waitGuest(seat, Math.max(0, until - Date.now()));
-  while (m && !(m.t === 'act' && m.seq === hostSeq) && Date.now() < until);
+  const until = Date.now() + 90000; let m = earlyAct.get(seat) ?? null; earlyAct.delete(seat);
+  while (!m && net.host) {
+    // Si se ha cortado, se le da un rato para volver antes de que juegue un bot (solo una vez por corte)
+    const on = net.host.online(seat), left = Math.min(until - Date.now(), on ? Infinity : net.host.grace(seat, GRACE_MS));
+    if (left <= 0) break;
+    hint(on ? `Esperando a ${who(seat)}…` : `${who(seat)} se ha cortado: esperando a que vuelva…`);
+    m = await waitGuest(seat, 'act', left);
+  }
   hint('');
   if (m?.t === 'act' && m.seq === hostSeq) return unrotateAction(m.action, seat, N);
   return chooseAction(G, LEVEL)!; // desconectado o sin responder: juega un bot por él
 }
 async function remoteMesaTime(seat: number): Promise<number> {
-  const m = await waitGuest(seat, 7000);
+  if (!net.host?.online(seat)) return reactionTime(LEVEL);
+  const m = await waitGuest(seat, 'mesaTime', 12000); // margen por si va más lento animando
   return m?.t === 'mesaTime' ? m.ms : reactionTime(LEVEL);
 }
 function guestView(seat: number) { return rotateState(viewFor(G, seat), seat); }
 function sendToGuests(events: GameEvent[]) {
   const h = net.host; if (!h) return;
-  hostSeq++;
+  hostSeq++; earlyAct.clear();
   for (let s = 1; s < h.seats.length; s++) h.send(s, { t: 'ev', events: rotateEvents(eventsFor(events, s), s, N), state: guestView(s), seq: hostSeq });
 }
 /** Nombres vistos desde el asiento k (él es «Tú», en el 0). */
@@ -1148,11 +1174,11 @@ function namesFor(k: number) { return net.seatNames.map((_, i) => net.seatNames[
 async function createRoom(name: string, room: string) {
   const h = new Host(room, name);
   await h.open();
-  net.host = h; net.hostName = name;
+  net.host = h; net.hostName = name; void keepAwake();
   h.onChange = () => renderLobby();
-  h.onMessage = (seat, m) => pendingRemote.get(seat)?.resolve(m);
-  h.onLeave = seat => { pendingRemote.get(seat)?.cancel(); if (G && !G.over) say(`${h.seats[seat].name} se ha desconectado: juega un bot por su paloma`, 1.4); };
-  h.onRejoin = seat => { h.send(seat, { t: 'sync', names: namesFor(seat), state: guestView(seat), seq: hostSeq }); say(`${h.seats[seat].name} ha vuelto`, 1); };
+  h.onMessage = fromGuest;
+  h.onLeave = seat => { pendingRemote.get(seat)?.cancel(); if (G && !G.over) say(h.seats[seat].lostAt ? `${h.seats[seat].name} se ha cortado: intentando recuperar la conexión` : `${h.seats[seat].name} ha salido: juega un bot por su paloma`, 1.4); };
+  h.onRejoin = seat => { h.send(seat, { t: 'sync', names: namesFor(seat), state: guestView(seat), seq: hostSeq }); pendingRemote.get(seat)?.cancel(); say(`${h.seats[seat].name} ha vuelto`, 1); };
   location.hash = 'sala=' + encodeURIComponent(room);
   showLobby();
 }
@@ -1177,23 +1203,25 @@ let inbox: ToClient[] = []; let inboxBusy = false; let guestSeq = 0;
 async function joinRoom(name: string, room: string) {
   const c = new Client(room, name);
   c.onMessage = m => {
-    // Si llega una partida nueva o un estado completo, deja de esperar la jugada anterior
-    if ((m.t === 'start' || m.t === 'sync' || m.t === 'bye') && waitingHuman) cancelAsk?.();
+    // Una partida nueva o un estado completo dejan sin valor lo que quedara por animar
+    if (m.t === 'start' || m.t === 'sync' || m.t === 'bye') inbox = [];
+    // Si la partida ha avanzado, deja de esperar la jugada anterior (p. ej., ha jugado un bot por ti)
+    if (stale(m) && waitingHuman) cancelAsk?.();
     inbox.push(m); pump();
   };
   c.onLost = () => hint('Se ha cortado la conexión. Reconectando…');
   c.onBack = () => hint('');
   await c.open();
-  net.client = c; inbox = [];
+  net.client = c; inbox = []; void keepAwake();
   location.hash = 'sala=' + encodeURIComponent(room);
   showLobby();
 }
+const stale = (m: ToClient) => m.t === 'start' || m.t === 'sync' || m.t === 'bye' || m.t === 'ev';
 async function pump() {
   if (inboxBusy) return; inboxBusy = true;
   try {
     while (inbox.length) {
       const m = inbox.shift()!;
-      // Un «start» o «sync» invalida lo que quedara por animar
       await handleGuest(m);
     }
   } catch (e) { console.error(e); }
@@ -1228,7 +1256,7 @@ function buildLabelsSafe() {
 }
 async function guestTurn() {
   const pd = G.pending;
-  if (!net.client || G.over || !pd || pd.type === 'mesa' || pd.player !== 0) return;
+  if (!net.client || G.over || !pd || pd.type === 'mesa' || pd.player !== 0 || inbox.some(stale)) return;
   const seq = guestSeq; const a = await askHuman();
   if (a) net.client?.send({ t: 'act', action: a, seq });
 }

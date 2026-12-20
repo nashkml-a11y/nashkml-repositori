@@ -12,16 +12,25 @@ export type ToClient =
   | { t: 'ev'; events: GameEvent[]; state: GameState; seq: number }
   | { t: 'sync'; names: string[]; state: GameState; seq: number }
   | { t: 'mesa' }
+  | { t: 'ping' }
   | { t: 'full'; why: string }
   | { t: 'bye' };
 export type ToHost =
   | { t: 'hello'; name: string; id: string }
   | { t: 'act'; action: Action; seq: number }
-  | { t: 'mesaTime'; ms: number };
+  | { t: 'mesaTime'; ms: number }
+  | { t: 'ping' }
+  | { t: 'leave' };
 
 const PREFIX = 'amigas-v1-';
 /** Tiempo para lograr el enlace con el anfitrión antes de rendirse (en móviles lentos puede pasar de 10 s). */
 const CONNECT_MS = 30000;
+/** Latido: cada móvil avisa de que sigue ahí; si el otro calla DEAD_MS, el enlace está muerto aunque el navegador no lo diga. */
+const PING_MS = 3000, DEAD_MS = 12000;
+/** Tiempo que un invitado intenta volver a la partida antes de darla por perdida. */
+const RETRY_MS = 5 * 60000;
+/** En la sala de espera, tiempo que se guarda el sitio a quien se ha quedado sin conexión. */
+const LOBBY_KEEP_MS = 60000;
 /** Nombre de sala válido: minúsculas sin tildes, letras, números y guiones. */
 export function roomId(name: string) {
   const s = name.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim()
@@ -66,9 +75,42 @@ async function openPeer(id?: string): Promise<Peer> {
   return new Promise((res, rej) => {
     const p = id ? new Peer(id, o) : new Peer(o);
     const t = setTimeout(() => { p.destroy(); rej(new Error('timeout')); }, 15000);
-    p.once('open', () => { clearTimeout(t); res(p); });
-    p.once('error', (e: Error & { type?: string }) => { clearTimeout(t); p.destroy(); rej(e); });
+    // Solo cuenta como fallo si ocurre al abrir. Después, un microcorte con el servidor también da «error»,
+    // y destruir el Peer entonces cortaría a todos los jugadores aunque siguieran bien enlazados.
+    const bad = (e: Error & { type?: string }) => { clearTimeout(t); p.destroy(); rej(e); };
+    p.once('open', () => { clearTimeout(t); p.off('error', bad); res(p); });
+    p.once('error', bad);
   });
+}
+/** Si se corta el servidor de salas, vuelve a él (hace falta para que alguien pueda entrar o reconectar). */
+function keepSignaling(p: Peer, closed: () => boolean) {
+  p.on('error', e => console.warn('Red:', (e as { type?: string }).type, e.message));
+  p.on('disconnected', () => setTimeout(() => { if (!closed() && !p.destroyed && p.disconnected) try { p.reconnect(); } catch { /* */ } }, 1500));
+}
+function waitOpen(p: Peer, ms: number): Promise<void> {
+  return new Promise((res, rej) => {
+    const ok = () => { clearTimeout(t); res(); };
+    const t = setTimeout(() => { p.off('open', ok); rej(new Error('timeout')); }, ms);
+    p.once('open', ok);
+  });
+}
+/** Vigila un enlace con latidos. Solo exige respuesta si el otro móvil también los manda (versiones antiguas no lo hacen). */
+class Pulse {
+  private seen = Date.now(); private tick = Date.now(); private heard = false;
+  private timer: ReturnType<typeof setInterval>;
+  constructor(c: DataConnection, dead: () => void) {
+    this.timer = setInterval(() => {
+      const now = Date.now();
+      // Este móvil ha estado dormido: da unos segundos al otro antes de darlo por perdido
+      if (now - this.tick > PING_MS * 2.5) this.seen = Math.max(this.seen, now - DEAD_MS + 5000);
+      this.tick = now;
+      if (this.heard && now - this.seen > DEAD_MS) { this.stop(); dead(); return; }
+      if (c.open) c.send({ t: 'ping' });
+    }, PING_MS);
+  }
+  /** Anota que ha llegado algo; devuelve true si era solo un latido. */
+  got(m: unknown) { this.seen = Date.now(); if ((m as { t?: string })?.t !== 'ping') return false; this.heard = true; return true; }
+  stop() { clearInterval(this.timer); }
 }
 export function errorText(e: unknown) {
   const type = (e as { type?: string })?.type;
@@ -82,7 +124,7 @@ export function errorText(e: unknown) {
 }
 
 // ---------------------------------------------------------------- Anfitrión
-export interface Seat { name: string; id: string; conn: DataConnection | null }
+export interface Seat { name: string; id: string; conn: DataConnection | null; /** Cuándo se cortó (0: se fue a propósito). */ lostAt?: number }
 export class Host {
   peer!: Peer; seats: Seat[] = []; started = false; closed = false;
   onChange: () => void = () => {};
@@ -96,15 +138,34 @@ export class Host {
     this.peer = await openPeer(PREFIX + this.room);
     this.seats = [{ name: this.myName, id: deviceId(), conn: null }];
     this.peer.on('connection', c => this.accept(c));
-    this.peer.on('disconnected', () => { if (!this.closed) setTimeout(() => { try { this.peer.reconnect(); } catch { /* */ } }, 1500); });
+    keepSignaling(this.peer, () => this.closed);
   }
   private accept(c: DataConnection) {
+    const pulse = new Pulse(c, () => { c.close(); gone(); });
+    /** Se ha cortado (o se ha ido a propósito: left). */
+    const gone = (left = false) => {
+      pulse.stop();
+      const seat = this.seats.findIndex(s => s.conn === c);
+      if (seat < 0) return; // ya había vuelto con otro enlace
+      const s = this.seats[seat]; s.conn = null; s.lostAt = left ? 0 : Date.now();
+      if (this.started) this.onLeave(seat);
+      else if (left) this.seats.splice(seat, 1);
+      else setTimeout(() => { // en la sala se le guarda el sitio un rato
+        const i = this.seats.indexOf(s);
+        if (i > 0 && !s.conn && !this.started && !this.closed) { this.seats.splice(i, 1); this.onChange(); this.sendLobby(); }
+      }, LOBBY_KEEP_MS);
+      this.onChange(); if (!this.started) this.sendLobby();
+    };
     c.on('data', d => {
+      if (pulse.got(d)) return;
       const m = d as ToHost;
+      if (m.t === 'leave') { gone(true); return; }
       if (m.t === 'hello') {
         const back = this.seats.findIndex((s, i) => i > 0 && s.id === m.id);
         if (back > 0) { // vuelve alguien que ya estaba
-          this.seats[back].conn?.close(); this.seats[back].conn = c; this.seats[back].name = m.name.slice(0, 14);
+          // Primero el enlace nuevo: cerrar el viejo avisa al momento, y contaría como que se ha ido
+          const s = this.seats[back], old = s.conn; s.conn = c;
+          if (old && old !== c) old.close();
           this.onChange(); if (this.started) this.onRejoin(back); else this.sendLobby();
           return;
         }
@@ -117,13 +178,7 @@ export class Host {
       const seat = this.seats.findIndex(s => s.conn === c);
       if (seat > 0) this.onMessage(seat, m);
     });
-    c.on('close', () => {
-      const seat = this.seats.findIndex(s => s.conn === c);
-      if (seat < 0) return;
-      if (this.started) { this.seats[seat].conn = null; this.onLeave(seat); }
-      else this.seats.splice(seat, 1);
-      this.onChange(); if (!this.started) this.sendLobby();
-    });
+    c.on('close', () => gone());
   }
   total = 4; level = 'normal';
   sendLobby() {
@@ -132,6 +187,8 @@ export class Host {
   }
   send(seat: number, m: ToClient) { const c = this.seats[seat]?.conn; if (c?.open) c.send(m); }
   broadcast(m: ToClient) { for (let i = 1; i < this.seats.length; i++) this.send(i, m); }
+  /** Milisegundos que quedan para esperar a que vuelva alguien que se ha cortado. */
+  grace(seat: number, ms: number) { const at = this.seats[seat]?.lostAt; return at ? Math.max(0, at + ms - Date.now()) : 0; }
   online(seat: number) { return seat === 0 || !!this.seats[seat]?.conn?.open; }
   close() { this.closed = true; this.broadcast({ t: 'bye' }); setTimeout(() => this.peer.destroy(), 300); }
 }
@@ -147,38 +204,62 @@ export class Client {
   onMessage: (m: ToClient) => void = () => {};
   onLost: () => void = () => {};
   onBack: () => void = () => {};
+  private pulse: Pulse | null = null;
   constructor(public room: string, public myName: string) {}
 
   async open() {
-    this.peer = await openPeer();
-    this.peer.on('disconnected', () => { if (!this.closed) setTimeout(() => { try { this.peer.reconnect(); } catch { /* */ } }, 1500); });
-    await this.connect();
+    await this.signal();
+    await this.connect(CONNECT_MS);
   }
-  private connect(): Promise<void> {
+  /** Deja lista la conexión con el servidor de salas (la rehace si hace falta). */
+  private async signal() {
+    if (!this.peer || this.peer.destroyed) {
+      const p = await openPeer();
+      if (this.closed) { p.destroy(); throw new Error('closed'); }
+      this.peer = p; keepSignaling(p, () => this.closed);
+    } else if (!this.peer.open) await waitOpen(this.peer, 8000);
+  }
+  private connect(ms: number): Promise<void> {
     return new Promise((res, rej) => {
-      const c = this.peer.connect(PREFIX + this.room, { reliable: true, serialization: 'json' });
-      const fail = (e: unknown) => { clearTimeout(t); this.peer.off('error', fail); rej(e); };
+      const peer = this.peer, c = peer.connect(PREFIX + this.room, { reliable: true, serialization: 'json' });
+      let settled = false;
+      const fail = (e: unknown) => { if (settled) return; settled = true; clearTimeout(t); peer.off('error', fail); c?.close(); rej(e); };
       // La partida existe (si no, el servidor responde enseguida «peer-unavailable») pero no se logra el enlace directo
-      const t = setTimeout(() => fail(Object.assign(new Error('timeout'), { type: 'connect-timeout' })), CONNECT_MS);
-      this.peer.on('error', fail);
+      const t = setTimeout(() => fail(Object.assign(new Error('timeout'), { type: 'connect-timeout' })), ms);
+      peer.on('error', fail);
+      if (!c) { fail(new Error('sin servidor')); return; }
       c.on('open', () => {
-        clearTimeout(t); this.peer.off('error', fail);
-        this.conn = c; c.send({ t: 'hello', name: this.myName, id: deviceId() } satisfies ToHost); res();
+        if (settled || this.closed) { c.close(); fail(new Error('closed')); return; } // llegó tarde: ya hay otro intento
+        settled = true; clearTimeout(t); peer.off('error', fail);
+        this.conn = c; this.pulse = new Pulse(c, () => this.lose(c));
+        c.send({ t: 'hello', name: this.myName, id: deviceId() } satisfies ToHost); res();
       });
-      c.on('data', d => this.onMessage(d as ToClient));
-      c.on('close', () => { if (this.conn === c) { this.conn = null; if (!this.closed) this.retry(); } });
+      c.on('data', d => { if (this.conn !== c || this.closed) return; if (!this.pulse?.got(d)) this.onMessage(d as ToClient); });
+      c.on('close', () => { fail(new Error('closed')); this.lose(c); });
     });
+  }
+  /** Se ha perdido el enlace con el anfitrión: suelta el viejo y busca otro. */
+  private lose(c: DataConnection) {
+    if (this.conn !== c) return;
+    this.conn = null; this.pulse?.stop(); c.close();
+    if (!this.closed) void this.retry();
   }
   private retrying = false;
   private async retry() {
     if (this.retrying) return; this.retrying = true; this.onLost();
-    for (let i = 0; i < 20 && !this.closed; i++) {
-      await new Promise(r => setTimeout(r, 3000));
-      try { if (this.peer.disconnected) this.peer.reconnect(); await this.connect(); this.retrying = false; this.onBack(); return; } catch { /* sigue probando */ }
+    const until = Date.now() + RETRY_MS;
+    for (let i = 0; !this.closed && Date.now() < until; i++) {
+      await new Promise(r => setTimeout(r, i ? 2500 : 500));
+      if (this.closed) break;
+      try { await this.signal(); await this.connect(15000); this.retrying = false; this.onBack(); return; } catch { /* sigue probando */ }
     }
     this.retrying = false;
     if (!this.closed) this.onMessage({ t: 'bye' });
   }
   send(m: ToHost) { if (this.conn?.open) this.conn.send(m); }
-  close() { this.closed = true; this.conn?.close(); setTimeout(() => this.peer.destroy(), 300); }
+  close() {
+    this.send({ t: 'leave' });
+    this.closed = true; this.pulse?.stop();
+    setTimeout(() => this.peer?.destroy(), 300);
+  }
 }
