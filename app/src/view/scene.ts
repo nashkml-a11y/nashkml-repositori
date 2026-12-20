@@ -245,8 +245,8 @@ export class Stage {
     this.camera.updateMatrixWorld();
   }
 
-  /** Calidad automática: si el móvil no llega a ~40 fps, baja la resolución y congela las sombras. */
-  quality = 2; private qT = 0; private qN = 0;
+  /** Calidad automática: si el móvil no llega a ~40 fps, baja la resolución y refresca las sombras solo unas 6 veces por segundo. */
+  quality = 2; private qT = 0; private qN = 0; private shadowT = 0;
   private autoQuality(raw: number) {
     if (document.hidden || raw > .5) return; // pestaña en segundo plano o pausa larga: no cuenta
     this.qT += raw; this.qN++;
@@ -262,6 +262,8 @@ export class Stage {
   private frame() {
     const raw = this.clock.getDelta(); this.autoQuality(raw);
     const dt = Math.min(raw, .05);
+    // Con la calidad mínima las sombras van a saltos, pero nunca se quedan las de algo que ya no está
+    if (this.quality === 0 && (this.shadowT += raw) > .16) { this.shadowT = 0; this.renderer.shadowMap.needsUpdate = true; }
     this.updateCamera();
     for (const f of this.onFrame) f(dt);
     this.renderer.render(this.scene, this.camera);
