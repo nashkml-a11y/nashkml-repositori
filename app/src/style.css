@@ -94,6 +94,8 @@ h2,.title,#round,#turn,button{font-family:"Lilita One","Nunito",sans-serif;font-
 #sheet[hidden]{display:none}
 #sheet p{margin:0 0 8px;font-weight:900}
 #sheet .opts{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+#sheet .opts button small{display:block;font:800 14px/1.2 Nunito,sans-serif;margin-top:2px}
+#sheet .opts button small img{height:1.25em;vertical-align:-.3em;margin-right:3px;filter:drop-shadow(0 1px 0 #0006)}
 #sheet .opts button{font-size:20px;min-height:46px;padding:6px 18px;border-radius:16px;border:3px solid var(--ink);color:#fff;text-shadow:0 2px 0 #0006;box-shadow:0 4px 0 var(--ink)}
 
 /* Ventana de aviso / decisión */

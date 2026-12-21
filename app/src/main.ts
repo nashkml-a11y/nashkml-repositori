@@ -860,7 +860,8 @@ async function askHuman(): Promise<Action> {
       case 'target': {
         const sh = $('#sheet'); (sh.querySelector('p') as HTMLElement).textContent = `${nm(pd.card)}: elige a otro jugador`;
         const o = sh.querySelector('.opts') as HTMLElement; o.innerHTML = '';
-        for (const t of pd.options) { const b = document.createElement('button'); b.textContent = who(t); b.style.background = stage.seats[t].color; b.onclick = () => humanAct({ type: 'target', player: 0, target: t }); o.append(b); }
+        // Con sus migas a la vista: delante (aún se pueden quitar) y en el nido (ya a salvo)
+        for (const t of pd.options) { const b = document.createElement('button'); b.innerHTML = `${esc(who(t))}<small><img src="img/miga.webp" alt="">${G.front[t]} delante · nido ${G.nest[t]} · ${pl(G.hands[t].length, 'carta')}</small>`; b.style.background = stage.seats[t].color; b.onclick = () => humanAct({ type: 'target', player: 0, target: t }); o.append(b); }
         sh.hidden = false; gsap.fromTo(sh, { y: 40, opacity: 0 }, { y: 0, opacity: 1, duration: .3 });
         break;
       }
@@ -1024,6 +1025,13 @@ async function boot() {
     if (sala) { ($('#room') as HTMLInputElement).value = sala; showMenu('net'); } else showMenu();
   };
   setupNetMenu();
+  // Salir de la app: solo instalada (una pestaña del navegador no se deja cerrar desde la página)
+  const installed = matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches || document.referrer.startsWith('android-app://');
+  ($('#exit') as HTMLElement).hidden = !installed;
+  $('#exit').onclick = () => {
+    window.close();
+    setTimeout(() => { $('#ver').textContent = 'Para cerrar el juego, usa el botón de inicio o de atrás del móvil.'; }, 400);
+  };
   $('#quit').onclick = async () => {
     const i = await modal(`<h2>¿Salir de la partida?</h2>${net.host ? '<p>Eres quien ha creado la partida: si sales, se acaba para todos.</p>' : ''}`, [{ label: 'Salir', pri: true }, { label: 'Seguir jugando' }]);
     if (i === 0) { leaveNet(); showMenu(); }
@@ -1171,6 +1179,8 @@ function sendToGuests(events: GameEvent[]) {
 /** Nombres vistos desde el asiento k (él es «Tú», en el 0). */
 function namesFor(k: number) { return net.seatNames.map((_, i) => net.seatNames[(i + k) % N]).map((x, i) => (i === 0 ? 'Tú' : x)); }
 
+/** Deja la sala en la dirección (para recargar o compartir) sin añadir una entrada al historial. */
+function setRoomHash(room: string) { history.replaceState(null, '', `${location.pathname}${location.search}#sala=${encodeURIComponent(room)}`); }
 async function createRoom(name: string, room: string) {
   const h = new Host(room, name);
   await h.open();
@@ -1179,7 +1189,7 @@ async function createRoom(name: string, room: string) {
   h.onMessage = fromGuest;
   h.onLeave = seat => { pendingRemote.get(seat)?.cancel(); if (G && !G.over) say(h.seats[seat].lostAt ? `${h.seats[seat].name} se ha cortado: intentando recuperar la conexión` : `${h.seats[seat].name} ha salido: juega un bot por su paloma`, 1.4); };
   h.onRejoin = seat => { h.send(seat, { t: 'sync', names: namesFor(seat), state: guestView(seat), seq: hostSeq }); pendingRemote.get(seat)?.cancel(); say(`${h.seats[seat].name} ha vuelto`, 1); };
-  location.hash = 'sala=' + encodeURIComponent(room);
+  setRoomHash(room);
   showLobby();
 }
 function startHostGame() {
@@ -1213,7 +1223,7 @@ async function joinRoom(name: string, room: string) {
   c.onBack = () => hint('');
   await c.open();
   net.client = c; inbox = []; void keepAwake();
-  location.hash = 'sala=' + encodeURIComponent(room);
+  setRoomHash(room);
   showLobby();
 }
 const stale = (m: ToClient) => m.t === 'start' || m.t === 'sync' || m.t === 'bye' || m.t === 'ev';
