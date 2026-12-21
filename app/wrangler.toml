@@ -1,0 +1,8 @@
+# Web del juego en Cloudflare: https://a-migas.nashkml.workers.dev
+# Publicar (desde app/): npm test && npm run build && npx wrangler deploy
+# Si cambia el nombre, cambia la dirección: actualiza también ALLOWED en turn/worker.js
+name = "a-migas"
+compatibility_date = "2026-12-01"
+
+[assets]
+directory = "./dist"

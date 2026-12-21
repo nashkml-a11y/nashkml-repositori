@@ -2,3 +2,12 @@ name = "amigas-turn"
 main = "worker.js"
 compatibility_date = "2026-12-01"
 # Secretos (no van aquí): npx wrangler secret put TURN_KEY_ID / TURN_KEY_API_TOKEN
+
+# Peticiones por IP y minuto. Holgado: varios jugadores pueden compartir IP (misma wifi u operador móvil)
+[[ratelimits]]
+name = "LIMITE"
+namespace_id = "7301"
+
+  [ratelimits.simple]
+  limit = 30
+  period = 60

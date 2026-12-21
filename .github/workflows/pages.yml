@@ -1,5 +1,8 @@
-# Publica el juego (carpeta app/) en GitHub Pages para poder instalarlo en el móvil.
-name: Juego en GitHub Pages
+# Publica el juego (carpeta app/) en GitHub Pages y en Cloudflare (https://a-migas.nashkml.workers.dev),
+# solo si pasan las pruebas. Las dos publicaciones son independientes: si falla una, la otra sigue.
+# Cloudflare necesita dos secretos del repositorio: CLOUDFLARE_API_TOKEN y CLOUDFLARE_ACCOUNT_ID.
+# Sin ellos, ese paso se salta.
+name: Juego en GitHub Pages y Cloudflare
 on:
   workflow_dispatch:
   push:
@@ -23,6 +26,30 @@ jobs:
       - run: npm run build
       - uses: actions/upload-pages-artifact@v3
         with: { path: app/dist }
+      - uses: actions/upload-artifact@v4
+        with: { name: web, path: app/dist, retention-days: 1 }
+  cloudflare:
+    needs: build
+    runs-on: ubuntu-latest
+    concurrency: { group: cloudflare, cancel-in-progress: true }
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      - if: env.CLOUDFLARE_API_TOKEN == ''
+        run: echo "::warning::Falta el secreto CLOUDFLARE_API_TOKEN; no se publica en Cloudflare."
+      - if: env.CLOUDFLARE_API_TOKEN != ''
+        uses: actions/checkout@v4
+      - if: env.CLOUDFLARE_API_TOKEN != ''
+        uses: actions/download-artifact@v4
+        with: { name: web, path: app/dist }
+      - if: env.CLOUDFLARE_API_TOKEN != ''
+        uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      # Solo la web; el Worker TURN (turn/) se sigue publicando a mano
+      - if: env.CLOUDFLARE_API_TOKEN != ''
+        working-directory: app
+        run: npx --yes wrangler@4.176.0 deploy
   deploy:
     needs: build
     runs-on: ubuntu-latest

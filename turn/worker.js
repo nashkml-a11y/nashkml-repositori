@@ -5,6 +5,7 @@
 // Webs que pueden pedir credenciales: la publicada y las pruebas en casa
 const ALLOWED = [
   /^https:\/\/nashkml-a11y\.github\.io$/,
+  /^https:\/\/a-migas\.nashkml\.workers\.dev$/,
   /^http:\/\/localhost(:\d+)?$/,
   /^http:\/\/(192\.168|10)\.\d+\.\d+(\.\d+)?(:\d+)?$/,
 ];
@@ -19,6 +20,10 @@ export default {
     if (request.method === 'OPTIONS') return new Response(null, { status: ok ? 204 : 403, headers: { ...cors, 'Access-Control-Allow-Methods': 'GET' } });
     if (new URL(request.url).pathname !== '/turn-credentials') return new Response('No encontrado', { status: 404 });
     if (!ok) return new Response('Origen no permitido', { status: 403 });
+
+    // Tope de peticiones por IP (wrangler.toml): el origen se puede falsificar. Si se pasa, el juego sigue sin puente.
+    const { success } = await env.LIMITE.limit({ key: request.headers.get('CF-Connecting-IP') ?? 'sin-ip' });
+    if (!success) return new Response('Demasiadas peticiones', { status: 429, headers: cors });
 
     const r = await fetch(`https://rtc.live.cloudflare.com/v1/turn/keys/${env.TURN_KEY_ID}/credentials/generate-ice-servers`, {
       method: 'POST',

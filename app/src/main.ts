@@ -15,7 +15,7 @@ import { sfx, unlockAudio, isMuted, setMuted } from './view/sound';
 import { makeFlyer, makeDog, dropPoop, splatSprite, splatDecal, splatCanvas, droplets, startRain, travel } from './view/fx';
 import { newGame, apply, canPlay, C, DEAL_SIZE, RETURN_COUNT, BOTIN_EXTRA, type GameState, type GameEvent, type Action, type Place, type Player } from './engine/game';
 import { chooseAction, reactionTime, type Level } from './engine/bots';
-import { Host, Client, roomId, errorText, type ToClient, type ToHost } from './net/net';
+import { Host, Client, roomId, withCode, errorText, type ToClient, type ToHost } from './net/net';
 import { rotateState, rotateEvents, unrotateAction } from './net/rotate';
 import { viewFor, eventsFor } from './engine/game';
 import { keepOrder, realIndex } from './view/handOrder';
@@ -1294,7 +1294,7 @@ function renderLobby() {
     const on = $('#ntot .on') as HTMLButtonElement;
     if (on.disabled) { on.classList.remove('on'); $(`#ntot [data-v="${Math.max(3, players.length)}"]`).classList.add('on'); }
     h.total = Math.max(players.length, +($('#ntot .on') as HTMLElement).dataset.v!); h.level = ($('#lvl2 .on') as HTMLElement).dataset.v!;
-    $('#lobbyWait').textContent = players.length > 1 ? 'Cuando estéis todos, pulsa «Empezar».' : 'Invita a tus amigos: deben unirse con el mismo nombre de partida.';
+    $('#lobbyWait').textContent = players.length > 1 ? 'Cuando estéis todos, pulsa «Empezar».' : 'Invita a tus amigos: pulsa «Invitar» o díctales el nombre completo, con el código del final.';
   } else $('#lobbyWait').textContent = `Esperando a que ${net.hostName || 'el anfitrión'} empiece la partida…`;
 }
 function setupNetMenu() {
@@ -1309,7 +1309,7 @@ function setupNetMenu() {
     try { localStorage.setItem('amigas.nombre', name); } catch { /* */ }
     const btns = [$('#create'), $('#join')] as HTMLButtonElement[]; btns.forEach(b => (b.disabled = true));
     $('#neterr').textContent = create ? 'Creando la partida…' : 'Buscando la partida…';
-    try { if (create) await createRoom(name, room); else await joinRoom(name, room); $('#neterr').textContent = ''; }
+    try { if (create) await createRoom(name, withCode(room)); else await joinRoom(name, room); $('#neterr').textContent = ''; }
     catch (e) { console.warn(e); leaveNet(); $('#neterr').textContent = errorText(e); }
     btns.forEach(b => (b.disabled = false));
   };

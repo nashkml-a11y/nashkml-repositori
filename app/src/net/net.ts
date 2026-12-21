@@ -37,6 +37,13 @@ export function roomId(name: string) {
     .replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 24);
   return s.length >= 3 ? s : '';
 }
+/** Letras y números del código de sala, sin los que se confunden al dictarlos (i, l, o, 0, 1). */
+const CODE_CHARS = 'abcdefghjkmnpqrstuvwxyz23456789', CODE_LEN = 5;
+/** Añade un código al azar a una sala nueva, para que nadie entre probando nombres: «paloma» → «paloma-k7m4x». */
+export function withCode(room: string) {
+  const code = Array.from(crypto.getRandomValues(new Uint32Array(CODE_LEN)), x => CODE_CHARS[x % CODE_CHARS.length]).join('');
+  return `${room.slice(0, 24 - CODE_LEN - 1).replace(/-+$/, '')}-${code}`; // cabe entera en los 24 caracteres de roomId
+}
 /** Puente (TURN) de Cloudflare: el Worker de la carpeta turn/ da credenciales temporales. */
 const TURN_URL: string = import.meta.env.VITE_TURN_URL ?? '';
 let iceCache: { at: number; servers: RTCIceServer[] } | null = null;
@@ -115,7 +122,7 @@ class Pulse {
 export function errorText(e: unknown) {
   const type = (e as { type?: string })?.type;
   if (type === 'unavailable-id') return 'Ya hay una partida con ese nombre. Elegid otro.';
-  if (type === 'peer-unavailable') return 'No existe ninguna partida con ese nombre. ¿Ya está creada y el nombre es igual?';
+  if (type === 'peer-unavailable') return 'No existe ninguna partida con ese nombre. Escríbelo entero, con el código del final.';
   if (type === 'connect-timeout') return 'He encontrado la partida, pero no consigo conectar con ella. Probad otra red (por ejemplo, datos móviles) o volved a intentarlo.';
   if (type === 'network' || type === 'server-error' || type === 'socket-error' || (e as Error)?.message === 'timeout')
     return 'No hay conexión con el servidor de partidas. Revisa internet y vuelve a probar.';
