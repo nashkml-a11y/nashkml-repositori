@@ -18,7 +18,7 @@ LOGO = base64.b64encode(re.sub(r'<path[^>]*\sopacity="0\.\d+"[^>]*/>', '', (SRC/
 # Grupos de la cara 2 (mismos colores que la cinta de las cartas) y cartas de las que protegen Escondite y Paloma blanca
 GRUPOS = [('Te ayudan', '#1f8f45', [1, 6, 24, 7, 21, 22]), ('Van contra un rival', '#cf322c', [4, 8, 13, 14, 15, 18]),
           ('Te protegen', '#7a44c2', [11, 12]), ('Para la mesa o para todos', '#1273c9', [2, 3, 5, 9, 10, 16, 17, 19, 20, 23])]
-AFECTAN = {4, 8, 13, 15, 16, 17, 18, 19, 20, 21}
+AFECTAN = {4, 8, 13, 15, 16, 18, 19, 20, 21}
 with open(SRC/'cartas.csv', encoding='utf-8-sig', newline='') as f: C = {int(r['numero']): r for r in csv.DictReader(f)}
 assert sorted(C) == sorted(i for g in GRUPOS for i in g[2]), 'Hay cartas sin grupo'
 TOTAL = sum(int(r['copias']) for r in C.values())

@@ -17,7 +17,6 @@ export type Step =
   | { k: 'peek'; by: Player; target: Player }
   | { k: 'lluvia'; ask: Player[]; picks: [Player, number][] }
   | { k: 'lluviaAsk'; ps: Player[] }
-  | { k: 'mark'; p: Player }
   | { k: 'charco'; p: Player }
   | { k: 'mesa' }
   | { k: 'devolver'; ps: Player[] };
@@ -62,7 +61,7 @@ export type GameEvent =
   | { t: 'expire'; p: Player; card: CardId }
   | { t: 'escondite'; p: Player; card: CardId; by: Player }
   | { t: 'immune'; p: Player; card: CardId }
-  | { t: 'discard'; p: Player; card: CardId; reason: 'lluvia' | 'perro' | 'charco' }
+  | { t: 'discard'; p: Player; card: CardId; reason: 'lluvia' | 'charco' }
   | { t: 'swapCards'; a: Player; b: Player; aGave: CardId; bGave: CardId }
   | { t: 'swapHands'; a: Player; b: Player }
   | { t: 'peek'; p: Player; target: Player; cards: CardId[] }

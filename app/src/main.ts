@@ -566,7 +566,6 @@ async function poopCenter() {
   pass.then(() => { b.userData.stop(); b.removeFromParent(); });
 }
 
-/** Perro al ataque: sube a la mesa, coge la carta de la mano del objetivo y la deja en el descarte. */
 /** El perro llega corriendo hasta el sitio de t y ladra. */
 async function dogArrive(t: Player) {
   const at = seatPos(t); const side = at.x > .1 ? 1 : -1;
@@ -587,22 +586,20 @@ async function dogCrumb(t: Player, move: () => Promise<unknown>) {
   say(t === 0 ? '¡El perro se lleva una de tus migas!' : `¡El perro se lleva una miga de ${who(t)}!`, .9);
   await move();
   await gsap.to(dog.userData.head.rotation, { y: .4, duration: .1, yoyo: true, repeat: 3, ease: 'sine.inOut' });
+  dogLeave(dog, side);
+}
+/** Si t no tiene migas delante, el perro le asusta y le hace robar (mientras está allí, roba). */
+async function dogScare(t: Player, draw: () => Promise<unknown>) {
+  const { dog, side } = await dogArrive(t);
+  say(t === 0 ? '¡El perro te asusta: robas una carta!' : `¡El perro asusta a ${who(t)}: roba una carta!`, .9);
+  await gsap.to(dog.userData.head.rotation, { x: -.35, duration: .12, yoyo: true, repeat: 3 });
+  await draw();
+  dogLeave(dog, side);
+}
+/** El perro se va corriendo de la mesa (sin esperar). */
+function dogLeave(dog: THREE.Object3D, side: number) {
   sfx.bark(); dog.userData.run(true);
   travel(dog, [new THREE.Vector3(-side * 2.9, -1.6, 1.2)], 5, { arc: .9 }).then(() => travel(dog, [new THREE.Vector3(-side * 8, -1.6, -2)], 8)).then(() => { dog.userData.stop(); dog.removeFromParent(); });
-}
-async function dogSteal(t: Player, card: number) {
-  const { dog, side } = await dogArrive(t);
-  const c = fromHand(t, card); refresh();
-  dog.attach(c.group);
-  await fly(c.group, { p: dog.userData.mouth.clone(), q: new THREE.Quaternion().setFromEuler(new THREE.Euler(-.2, 0, Math.PI / 2)), s: .55 }, .35, .3);
-  await gsap.to(dog.userData.head.rotation, { y: .4, duration: .1, yoyo: true, repeat: 5, ease: 'sine.inOut' }); // la sacude
-  dog.userData.run(true);
-  await travel(dog, [DISCARD_POS.clone().setY(0).add(new THREE.Vector3(0, 0, .5))], 2.6);
-  dog.userData.run(false);
-  stage.scene.attach(c.group); await toDiscard(c);
-  sfx.bark(); dog.userData.run(true);
-  const off = new THREE.Vector3(-side * 2.9, -1.6, 1.2);
-  travel(dog, [off], 5, { arc: .9 }).then(() => travel(dog, [new THREE.Vector3(-side * 8, -1.6, -2)], 8)).then(() => { dog.userData.stop(); dog.removeFromParent(); });
 }
 async function animate(ev: GameEvent[], after: GameState) {
   for (const e of ev) { await animateOne(e, after); await tutorAfter(e); }
@@ -644,12 +641,15 @@ async function animateOne(e: GameEvent, after: GameState) {
       return;
     case 'draw': {
       if (!e.cards.length) return say('¡No quedan cartas en el mazo!', .8);
-      for (const id of e.cards) {
-        disp.cards[e.p]++;
-        const c = takeFromDeck(); refresh();
-        if (e.p === 0) await toHand(c, id, .5); else await toFan(e.p, c, .4);
-      }
-      return;
+      const draw = async () => {
+        for (const id of e.cards) {
+          disp.cards[e.p]++;
+          const c = takeFromDeck(); refresh();
+          if (e.p === 0) await toHand(c, id, .5); else await toFan(e.p, c, .4);
+        }
+      };
+      if (lastCard === C.PERRO) return dogScare(e.p, draw);
+      return draw();
     }
     case 'deckOut': return say('¡Se acabó el mazo!', 1);
     case 'migas': {
@@ -702,7 +702,6 @@ async function animateOne(e: GameEvent, after: GameState) {
     case 'immune': return say(e.p === 0 ? 'La Paloma blanca te protege' : `La Paloma blanca protege a ${who(e.p)}`, .8);
     case 'discard': {
       disp.cards[e.p]--;
-      if (e.reason === 'perro') return dogSteal(e.p, e.card);
       const c = fromHand(e.p, e.card); refresh();
       await fly(c.group, { p: c.group.position.clone().setY(1.2), q: camQ(stage, true), s: .9 }, .3, 0);
       return toDiscard(c);
@@ -1014,7 +1013,7 @@ async function boot() {
   setupDeckPicking(canvas); setupHandMenu(); setupHandSorting();
   addEventListener('resize', () => layoutHand(false));
   (window as unknown as { __amigas: unknown }).__amigas = { state: () => G, deckXY: () => stage.worldToScreen(DECK_POS.clone().setY(.1)), waiting: () => waitingHuman, auto: () => { const a = chooseAction(G, 'normal'); if (a) humanAct(a); },
-    fx: { pile: (n: number) => { disp.center = n; refresh(); }, botin: botinGordo, gull: gullArrive, poop: poopOn, caca: poopCenter, dog: (t: Player) => dogSteal(t, G.hands[t][0]), rain: rainStart, endRain } };
+    fx: { pile: (n: number) => { disp.center = n; refresh(); }, botin: botinGordo, gull: gullArrive, poop: poopOn, caca: poopCenter, dog: (t: Player) => dogScare(t, () => wait(.5)), rain: rainStart, endRain } };
 
   $('#hud').style.visibility = 'hidden';
   $('#start').hidden = false; $('#bar').style.display = 'none'; $('#loadtxt').style.display = 'none';

@@ -45,7 +45,7 @@ Tras la quinta ronda, gana el nido con más migas. En caso de empate, gana quien
 - La Paloma blanca y la Estatua se quedan delante de ti hasta que empieza tu próximo turno.
 
 ### Cartas que te afectan
-Son estas. Un Loro que copia una de ellas cuenta como esa carta (se puede usar el Escondite y la Paloma blanca protege igual): Contenedor, Cagada en el hombro, En el cable de luz, Paloma coja, Niños corriendo, Lluvia, Perro al ataque, Bandada en la plaza, Paloma mensajera y Palomas dando vueltas.
+Son estas. Un Loro que copia una de ellas cuenta como esa carta (se puede usar el Escondite y la Paloma blanca protege igual): Contenedor, Cagada en el hombro, En el cable de luz, Paloma coja, Niños corriendo, Perro al ataque, Bandada en la plaza, Paloma mensajera y Palomas dando vueltas.
 
 No te afectan las que solo tocan el centro o al que la juega (Abuelo del banco, Abuelo de oro, Gaviota, Caca en el parabrisas...), ni la Mesa de restaurante.
 
@@ -55,12 +55,12 @@ No te afectan las que solo tocan el centro o al que la juega (Abuelo del banco, 
 - Si era tu última carta, te quedas sin cartas.
 - Contra la Cagada en el hombro: quien la jugó no gana nada (no coge la miga del centro).
 - Si la carta te elegía a ti, se pierde: quien la jugó no puede elegir a otro.
-- No libra de la Estatua.
+- No libra de la Estatua ni de la Lluvia.
 
 ### Paloma blanca
 - Hasta que empieza tu próximo turno, las cartas que te afectan no te afectan, y nadie puede elegirte.
 - Si al jugar una carta no queda nadie a quien elegir, la carta no hace nada.
-- No libra de la Estatua.
+- No libra de la Estatua ni de la Lluvia.
 
 ### Otras cartas
 - **Paloma con miga:** pones 1 miga de la reserva en el centro y coges 1 de la reserva para ti, que se queda delante de ti (se puede robar, como las demás).
@@ -70,7 +70,8 @@ No te afectan las que solo tocan el centro o al que la juega (Abuelo del banco, 
 - **Gaviota atracadora:** cambias las migas que tienes delante (no las del nido) por todas las del centro.
 - **Cagada en el hombro:** si eliges a alguien sin migas delante, coges 1 del centro.
 - **Mesa de restaurante:** si hay menos migas en el centro que jugadores, se quedan sin miga los más lentos.
-- **Perro al ataque:** si el elegido tiene migas delante, el perro devuelve 1 a la reserva. Si no tiene, descarta 1 de sus cartas al azar.
+- **Perro al ataque:** si el elegido tiene migas delante, el perro devuelve 1 a la reserva. Si no tiene, roba 1 carta (como con la Paloma coja).
+- **Lluvia:** descartar te acerca a quedarte sin cartas, así que no es un ataque: nadie se libra, ni con el Escondite ni con la Paloma blanca.
 - **Estatua llena de cacas:** dura hasta que empieza tu próximo turno.
 - **Bandada en la plaza:** las dos cartas son al azar, la tuya y la del otro.
 - **Loro intruso:** copia la carta que jugó el jugador anterior en su turno. Un Escondite usado como reacción no cuenta. No hace nada si el anterior no jugó carta (robó o perdió el turno), o si jugó un Loro, una Paloma gris o un Escondite. Si copia el Abuelo de oro, coge también la miga de la reserva. Si copia una Paloma con miga, también se queda la miga para él. Si copia la Paloma blanca o la Estatua, el efecto dura hasta el próximo turno de quien jugó el Loro. Si copia el Abuelo del banco justo después, el centro estará vacío y no hay Botín gordo.

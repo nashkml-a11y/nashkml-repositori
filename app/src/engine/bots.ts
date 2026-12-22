@@ -76,7 +76,12 @@ function cardValue(s: GameState, me: Player, c: CardId, hand: CardId[]): number 
     case C.CACA: return (holdsCollector ? -0.4 : 0.35) * Math.min(2, center) + closeBonus;
     case C.CHARCO: return (hand.length >= 2 ? 0.7 : 0) + closeBonus;
     case C.LLUVIA: return 0.3 + closeBonus;
-    case C.PERRO: case C.COJA: return (minRival <= 2 ? 0.9 : 0.4) + closeBonus;
+    case C.PERRO: {
+      // Quita 1 miga a quien la tenga delante; si nadie tiene, hace robar como la Paloma coja
+      const hasFront = rivals(s, me).some(p => !s.blanca[p] && s.front[p] > 0);
+      return (hasFront ? 1 : minRival <= 2 ? 0.9 : 0.4) + closeBonus;
+    }
+    case C.COJA: return (minRival <= 2 ? 0.9 : 0.4) + closeBonus;
     case C.CABLE: return 0.3 + closeBonus;
     case C.ESTATUA: return 0.35 + closeBonus;
     case C.BANDADA: return 0.1 + closeBonus;
@@ -107,7 +112,7 @@ function bestTarget(s: GameState, me: Player, card: CardId, options: Player[]): 
   const by = (f: (p: Player) => number) => options.reduce((a, b) => (f(b) > f(a) ? b : a));
   switch (card) {
     case C.CAGADA: return by(p => s.front[p] + s.nest[p] * 0.01);
-    case C.PERRO: return by(p => s.front[p] * 10 + s.nest[p] * 0.01); // a quien más migas tiene delante
+    case C.PERRO: return by(p => s.front[p] * 10 - s.hands[p].length * 0.1 + s.nest[p] * 0.001); // a quien más migas tiene delante; si nadie, a quien menos cartas tiene
     case C.COJA: case C.MENSAJERA: return by(p => -s.hands[p].length + (s.front[p] + s.nest[p]) * 0.01);
     case C.CABLE: return options.includes(next(s, me)) ? next(s, me) : options[0];
     case C.BANDADA: return by(p => s.front[p] + s.nest[p]);
@@ -119,10 +124,9 @@ function worthHiding(s: GameState, me: Player, card: CardId): boolean {
   const n = s.hands[me].length;
   switch (card) {
     case C.CAGADA: return s.front[me] > 0;
-    case C.PERRO: return n <= 3;
+    case C.PERRO: return s.front[me] > 0 || n <= 3; // perder una miga o tener que robar
     case C.COJA: case C.CONTENEDOR: case C.NINOS: return n <= 3;
     case C.MENSAJERA: return n <= 3;
-    case C.LLUVIA: return false; // esconderse cuesta una carta igual que descartar: mejor guardar el Escondite
     case C.CABLE: return s.hands[me].filter(c => c === C.GRIS || c === C.CON_MIGA).length >= n - 1;
     default: return false;
   }

@@ -170,12 +170,10 @@ function exec(c: Ctx, st: Step) {
     case 'cable': s.cableNext[st.target] = true; c.ev.push({ t: 'cable', p: st.target }); return;
     case 'skip': (s.skipNext ??= s.hands.map(() => false))[st.p] = true; c.ev.push({ t: 'skip', p: st.p }); return;
     case 'perro': {
-      const h = s.hands[st.target];
-      // Si tiene migas delante, el perro se lleva 1 a la reserva; si no, le hace descartar 1 carta al azar
+      // Si tiene migas delante, el perro se lleva 1 a la reserva; si no, le hace robar 1 carta
+      // (quitarle una carta le acercaría a cerrar la ronda, que es una ventaja)
       if (s.front[st.target] > 0) { moveMigas(c, { p: st.target }, 'reserve', 1); return; }
-      if (!h.length) { c.ev.push({ t: 'noEffect', p: st.target, card: C.PERRO }); return; }
-      const [card] = h.splice(randInt(s, h.length), 1); s.discard.push(card);
-      c.ev.push({ t: 'discard', p: st.target, card, reason: 'perro' }); return;
+      return drawCards(c, st.target, 1);
     }
     case 'bandada': {
       const a = s.hands[st.by], b = s.hands[st.target];
@@ -203,10 +201,6 @@ function exec(c: Ctx, st: Step) {
         const [card] = s.hands[p].splice(i, 1); s.discard.push(card);
         c.ev.push({ t: 'discard', p, card, reason: 'lluvia' });
       }
-      return;
-    }
-    case 'mark': {
-      for (let i = s.stack.length - 1; i >= 0; i--) { const x = s.stack[i]; if (x.k === 'lluviaAsk') { x.ps.push(st.p); break; } }
       return;
     }
     case 'charco':
@@ -258,12 +252,8 @@ function effect(c: Ctx, card: CardId, by: Player) {
       return push(s, ...orderFrom(s, by).map((q): Step => q === by
         ? { k: 'draw', p: q, n: 1 }
         : { k: 'guard', card, by, target: q, then: [{ k: 'draw', p: q, n: 1 }] }));
-    case C.LLUVIA: {
-      // Primero cada rival decide si se protege; después todos los afectados eligen y descartan a la vez
-      s.stack.push({ k: 'lluviaAsk', ps: [by] });
-      return push(s, ...orderFrom(s, by).filter(q => q !== by)
-        .map((q): Step => ({ k: 'guard', card, by, target: q, then: [{ k: 'mark', p: q }] })));
-    }
+    // Todos eligen y descartan a la vez. Nadie se libra: descartar no es un ataque (te acerca a cerrar)
+    case C.LLUVIA: s.stack.push({ k: 'lluviaAsk', ps: orderFrom(s, by) }); return;
     case C.CHARCO: return push(s, { k: 'charco', p: by });
     case C.BANDADA: case C.MENSAJERA:
       if (!s.hands[by].length) return noEffect();

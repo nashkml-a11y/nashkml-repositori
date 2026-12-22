@@ -17,7 +17,7 @@ export const isSpecial = (c: CardId) => c !== C.GRIS && c !== C.CON_MIGA;
 
 /** Cartas de un rival que "te afectan" (Escondite y Paloma blanca protegen de ellas). */
 export const AFFECTS = new Set<CardId>([
-  C.CONTENEDOR, C.CAGADA, C.CABLE, C.COJA, C.NINOS, C.LLUVIA, C.PERRO, C.BANDADA, C.MENSAJERA, C.VUELTAS,
+  C.CONTENEDOR, C.CAGADA, C.CABLE, C.COJA, C.NINOS, C.PERRO, C.BANDADA, C.MENSAJERA, C.VUELTAS,
 ]);
 
 /** Cartas que obligan a elegir otro jugador. */

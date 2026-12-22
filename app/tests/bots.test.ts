@@ -82,6 +82,11 @@ describe('Rivales automáticos', () => {
       expect(chooseAction(s, 'normal', rng(1))).toEqual({ type: 'target', player: 0, target: t });
     }
   });
+  it('si nadie tiene migas delante, lanzan el Perro a quien menos cartas tiene', () => {
+    let s = scenario({ hands: [[C.PERRO, C.CON_MIGA], [C.CON_MIGA], [C.CON_MIGA, C.CON_MIGA]] });
+    s = apply(s, { type: 'play', player: 0, index: 0 }).state;
+    expect(chooseAction(s, 'normal', rng(1))).toEqual({ type: 'target', player: 0, target: 1 });
+  });
   it('si pueden jugar, juegan; si no, roban', () => {
     const s = scenario({ hands: [[C.GRIS, C.GRIS], [C.CON_MIGA], [C.CON_MIGA]], deck: [C.CON_MIGA] });
     for (const lv of ['normal', 'facil'] as Level[]) expect(chooseAction(s, lv, rng(1))?.type).toBe('draw');

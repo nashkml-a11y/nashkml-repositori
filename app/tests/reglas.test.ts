@@ -122,9 +122,9 @@ describe('Fin de ronda', () => {
     h.play(1, LLUVIA); for (const p of [1, 2, 3, 0]) h.discard(p, X);
     expect(h.events).toContainEqual({ t: 'closer', p: 2 });
   });
-  it('gana la miga extra aunque se quede sin cartas por la carta de otro (Perro)', () => {
-    const g = new Game(scenario({ hands: [[PERRO, X], [X], [X]] }));
-    g.play(0, PERRO); g.target(0, 1);
+  it('gana la miga extra aunque se quede sin cartas por la carta de otro (Lluvia)', () => {
+    const g = new Game(scenario({ hands: [[LLUVIA, X, X], [X], [X, X]] }));
+    g.play(0, LLUVIA); for (const p of [0, 1, 2]) g.discard(p, X);
     expect(g.events).toContainEqual({ t: 'closer', p: 1 });
   });
   it('al acabar: migas al nido, el centro a la reserva y se cancelan los efectos', () => {
@@ -330,13 +330,19 @@ describe('Escondite y Paloma blanca', () => {
       g.play(0, card); expect(g.s.pending).toMatchObject({ type: 'turn', player: 1 });
     }
   });
-  it('Niños corriendo y Lluvia: el Escondite libra solo a quien lo usa', () => {
+  it('Niños corriendo: el Escondite libra solo a quien lo usa', () => {
     const g = new Game(scenario({ hands: [[NINOS, X], [ESCONDITE, X], [X]] }));
     g.play(0, NINOS); g.escondite(1, true);
     expect(g.s.hands.map(h => h.length)).toEqual([2, 1, 2]);
-    const h = new Game(scenario({ hands: [[LLUVIA, X, X], [ESCONDITE, X], [X, X]] }));
-    h.play(0, LLUVIA); h.escondite(1, true); h.discard(0, X); h.discard(2, X);
-    expect(h.s.hands.map(x => x.length)).toEqual([1, 1, 1]);
+  });
+  it('de la Lluvia nadie se libra: ni con el Escondite ni con la Paloma blanca', () => {
+    const g = new Game(scenario({ hands: [[LLUVIA, X, X], [ESCONDITE, X], [X, X]] }));
+    g.s.blanca[2] = true;
+    g.play(0, LLUVIA);
+    expect(g.s.pending).toMatchObject({ type: 'discard', player: 0 });
+    g.discard(0, X); g.discard(1, X); g.discard(2, X);
+    expect(g.has('escondite')).toBe(false); expect(g.has('immune')).toBe(false);
+    expect(g.s.hands.map(x => x.length)).toEqual([1, 1, 1]);
   });
   it('Escondite como última carta: te quedas sin cartas y cierras', () => {
     const g = new Game(scenario({ hands: [[PERRO, X], [ESCONDITE], [X]] }));
@@ -351,15 +357,21 @@ describe('Escondite y Paloma blanca', () => {
     h.s.blanca[1] = true; h.s.blanca[2] = true;
     h.play(0, PERRO); expect(h.has('noEffect')).toBe(true); expect(h.s.turn).toBe(1);
   });
-  it('Perro: si el elegido tiene migas delante, devuelve 1 a la reserva y no le hace descartar', () => {
+  it('Perro: si el elegido tiene migas delante, devuelve 1 a la reserva y no le hace robar', () => {
     const g = new Game(scenario({ hands: [[PERRO, X], [X, X], [X]], front: [0, 2, 0] }));
     g.play(0, PERRO); g.target(0, 1);
-    expect(g.s.front).toEqual([0, 1, 0]); expect(g.s.hands[1].length).toBe(2); expect(g.has('discard')).toBe(false);
+    expect(g.s.front).toEqual([0, 1, 0]); expect(g.s.hands[1].length).toBe(2); expect(g.has('draw')).toBe(false);
   });
-  it('Perro: si el elegido no tiene migas delante, descarta 1 carta al azar', () => {
+  it('Perro: si el elegido no tiene migas delante, roba 1 carta', () => {
     const g = new Game(scenario({ hands: [[PERRO, X], [X, X], [X]] }));
     g.play(0, PERRO); g.target(0, 1);
-    expect(g.s.hands[1].length).toBe(1); expect(g.events).toContainEqual(expect.objectContaining({ t: 'discard', p: 1, reason: 'perro' }));
+    expect(g.s.hands[1].length).toBe(3); expect(g.events).toContainEqual(expect.objectContaining({ t: 'draw', p: 1 }));
+    expect(g.has('discard')).toBe(false);
+  });
+  it('Perro: a quien le queda 1 carta y no tiene migas no le hace cerrar, le hace robar', () => {
+    const g = new Game(scenario({ hands: [[PERRO, X, X], [X], [X]] }));
+    g.play(0, PERRO); g.target(0, 1);
+    expect(g.s.hands[1].length).toBe(2); expect(g.has('closer')).toBe(false); expect(g.s.turn).toBe(1);
   });
   it('la Paloma blanca protege de las cartas "para todos" y del Contenedor', () => {
     const g = new Game(scenario({ hands: [[NINOS, X], [X], [X]] }));
@@ -381,11 +393,6 @@ describe('Cartas de manos', () => {
   it('Paloma coja: el elegido roba 1', () => {
     const g = new Game(scenario({ hands: [[COJA, X], [X], [X]] }));
     g.play(0, COJA); g.target(0, 2); expect(g.s.hands[2].length).toBe(2);
-  });
-  it('Perro: descarta 1 carta al azar del elegido', () => {
-    const g = new Game(scenario({ hands: [[PERRO, X], [GRIS, ABUELO, X], [X]] }));
-    g.play(0, PERRO); g.target(0, 1);
-    expect(g.s.hands[1].length).toBe(2); expect(g.events.find(e => e.t === 'discard')).toMatchObject({ p: 1, reason: 'perro' });
   });
   it('Bandada: 1 carta al azar de cada mano, intercambiadas', () => {
     const g = new Game(scenario({ hands: [[BANDADA, ABUELO], [GAVIOTA, CACA], [X]] }));

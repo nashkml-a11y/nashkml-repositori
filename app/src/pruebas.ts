@@ -61,7 +61,7 @@ function describe(e: GameEvent): string | null {
     case 'expire': return `Se acaba el efecto de ${nm(e.card)} de ${who(e.p)}.`;
     case 'escondite': return e.p === 0 ? `Usas el Escondite: ${nm(e.card)} no te afecta.` : `${who(e.p)} usa el Escondite: ${nm(e.card)} no le afecta.`;
     case 'immune': return e.p === 0 ? 'Te protege la Paloma blanca.' : `${who(e.p)} está protegido por la Paloma blanca.`;
-    case 'discard': return `${e.p === 0 ? 'Descartas' : who(e.p) + ' descarta'} ${nm(e.card)}${e.reason === 'perro' ? ' (Perro)' : ''}.`;
+    case 'discard': return `${e.p === 0 ? 'Descartas' : who(e.p) + ' descarta'} ${nm(e.card)}.`;
     case 'swapCards': return e.a === 0 || e.b === 0
       ? `Intercambio: das ${nm(e.a === 0 ? e.aGave : e.bGave)} y recibes ${nm(e.a === 0 ? e.bGave : e.aGave)}.`
       : `${who(e.a)} y ${who(e.b)} intercambian una carta al azar.`;
